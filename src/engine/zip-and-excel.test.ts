@@ -123,11 +123,19 @@ test("ZIP stored members and streaming data descriptors are supported", () => {
   const zip = new Zip((error, data) => { if (error) throw error; chunks.push(data); });
   const member = new ZipDeflate("bank.xml");
   zip.add(member); member.push(strToU8(bankCamt([0])), true); zip.end();
-  const bytes = Buffer.concat(chunks);
+  // Since 0.8.4, fflate's streaming writer sets bit 3 (sizes in a data descriptor) in the local header but no longer in
+  // the central directory. The reader requires both headers' flags to agree, so such a file is refused; with the bit
+  // in both headers (copied below), the data descriptor is read.
+  const mismatched = Buffer.concat(chunks);
+  const central = mismatched.indexOf(Buffer.from([0x50, 0x4b, 0x01, 0x02]));
+  assert.equal(mismatched.readUInt16LE(6), 8);
+  const bytes = Buffer.from(mismatched);
+  bytes.writeUInt16LE(bytes.readUInt16LE(6), central + 8);
   const stored = zipSync({ "empty.txt": new Uint8Array(), "bank.xml": strToU8(bankCamt([0])) }, { level: 0 });
   for (const reader of engines) {
     assert.equal(reader.readBankFile(bytes).transactions[0].externalId, "ZIP-FICTION-1");
     assert.equal(reader.readBankFile(stored).transactions[0].externalId, "ZIP-FICTION-1");
+    assert.throws(() => reader.readBankFile(mismatched), { code: "zip" });
   }
 });
 

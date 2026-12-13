@@ -16,9 +16,9 @@
     "check:local-places-packed": "tsx scripts/check-local-places-packed.ts"
   },
   "dependencies": {
-    "csv-parse": "^5.6.0",
-    "fast-xml-parser": "^4.5.1",
-    "fflate": "0.8.2"
+    "csv-parse": "^7.0.3",
+    "fast-xml-parser": "^5.12.1",
+    "fflate": "0.8.4"
   },
   "devDependencies": {
     "@types/node": "^22.10.5",

@@ -104,16 +104,27 @@ async function packageFolder(input: string, own: string): Promise<string> {
   }
 }
 
+/** Licence files for bundled packages whose npm release ships none, each copied from the package's own repository.
+ * Found by name and exact version, so a new release of such a package stops the build until its licence is looked at
+ * again. */
+const keptLicences: Record<string, string> = {
+  // Publishes only src/ and README.md. Its repository's LICENSE (MIT): github.com/nodable/val-parsers at b89ecb0.
+  "@nodable/entities@3.1.0": "scripts/package-licences/nodable-entities-3.1.0.txt",
+};
+
 async function readPackage(dir: string): Promise<EnginePackage> {
   const manifest = JSON.parse(await readFile(join(dir, "package.json"), "utf8"));
   const file = (await readdir(dir)).find((name) => /^licen[cs]e(\.(md|txt))?$/i.test(name));
-  if (!file) throw new Error(`Engine package ${manifest.name} ships no licence file`);
+  const kept = keptLicences[`${manifest.name}@${manifest.version}`];
+  if (!file && !kept) throw new Error(`Engine package ${manifest.name} ships no licence file`);
   if (typeof manifest.license !== "string" || !manifest.license) {
     throw new Error(`Engine package ${manifest.name} names no licence in its package.json`);
   }
   const repository = typeof manifest.repository === "string" ? manifest.repository : manifest.repository?.url;
   const homepage = String(manifest.homepage ?? repository ?? "").replace(/^git\+/, "").replace(/\.git$/, "");
-  const text = (await readFile(join(dir, file), "utf8")).replace(/\r\n/g, "\n").trim();
+  const path = file ? join(dir, file) : fileURLToPath(new URL(kept, root));
+  const text = (await readFile(path, "utf8")).replace(/\r\n/g, "\n").trim();
+  if (!text) throw new Error(`Engine package ${manifest.name} has an empty licence file`);
   return { name: String(manifest.name), version: String(manifest.version), licence: manifest.license, homepage, text };
 }
 
