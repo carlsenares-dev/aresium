@@ -10,12 +10,14 @@ import { bundleEngineWithMetafile, enginePackages } from "../../scripts/build-en
 test("the engine's licence list names exactly the packages whose code is in the bundle, each with its licence", async () => {
   const { metafile } = await bundleEngineWithMetafile();
   const packages = await enginePackages(metafile);
-  assert.deepEqual(packages.map((p) => p.name), ["csv-parse", "fast-xml-parser", "fflate", "strnum"]);
+  assert.deepEqual(packages.map((p) => p.name), ["@nodable/entities", "anynum", "csv-parse", "fast-xml-parser", "fflate",
+    "is-unsafe", "path-expression-matcher", "strnum", "xml-naming"]);
   for (const p of packages) {
     assert.equal(p.licence, "MIT", p.name);
     assert.match(p.version, /^\d+\.\d+\.\d+/, p.name);
     assert.match(p.homepage, /^https:\/\/[^ ]+[^/.]$/, p.name);
-    assert.match(p.text, /^Copyright \(c\) \d{4} .+$/m, p.name);
+    // A year at least: path-expression-matcher's own licence names no holder after it.
+    assert.match(p.text, /^Copyright \(c\) \d{4}\b/m, p.name);
     assert.match(p.text, /Permission is hereby granted, free of charge/, p.name);
   }
 });
@@ -43,6 +45,28 @@ test("a package needs a licence file and a licence name; code left out of the bu
     assert.deepEqual(await enginePackages(record(input)), [{ name: "fictional-package", version: "1.0.0", licence: "MIT",
       homepage: "https://example.invalid/fictional-package",
       text: "Copyright (c) 2026 Fictional Author\n\nMade-up licence text." }]);
+  } finally {
+    await rm(dir, { recursive: true, force: true });
+  }
+});
+
+test("a package whose release ships no licence file takes the one kept beside the build, for its exact version only", async () => {
+  const dir = await mkdtemp(join(process.cwd(), "engine-licences-"));
+  try {
+    // A made-up folder under the name of the one package with a kept licence (scripts/package-licences/).
+    const folder = join(dir, "node_modules", "@nodable", "entities");
+    await mkdir(folder, { recursive: true });
+    const input = { [join(folder, "index.js")]: 1 };
+    await writeFile(join(folder, "package.json"), JSON.stringify({ name: "@nodable/entities", version: "3.1.0", license: "MIT" }));
+    const [kept] = await enginePackages(record(input));
+    assert.match(kept.text, /^MIT License\n\nCopyright \(c\) 2026 Nodable\n/);
+    assert.match(kept.text, /Permission is hereby granted, free of charge/);
+
+    await writeFile(join(folder, "package.json"), JSON.stringify({ name: "@nodable/entities", version: "3.1.1", license: "MIT" }));
+    await assert.rejects(enginePackages(record(input)), /@nodable\/entities ships no licence file/);
+
+    await writeFile(join(folder, "LICENSE"), "\r\n  \n");
+    await assert.rejects(enginePackages(record(input)), /@nodable\/entities has an empty licence file/);
   } finally {
     await rm(dir, { recursive: true, force: true });
   }
