@@ -38,19 +38,58 @@ test("CAMT text written with numeric references to the five XML characters reads
   }
 });
 
-test("CAMT: a DOCTYPE that declares entities is refused, alone or in a ZIP; one without declarations reads as without it", () => {
+const enc = (text: string) => new TextEncoder().encode(text);
+const noRef = (xml: string) => xml.replace(/<AcctSvcrRef>[^<]*<\/AcctSvcrRef>/g, "");
+
+// Version 5's DOCTYPE reader follows the quotes in a DOCTYPE, version 4's did not, so the two end it at different places
+// and read different statements from this file (A or B). Any DOCTYPE is refused, so neither is read.
+function quotesPastTheDoctype(): string {
+  const A = noRef(bankCamt([0])), B = noRef(bankCamt([1]));
+  const inner = (x: string) => x.replace(/^<Document[^>]*>/, "").replace(/<\/Document>$/, "");
+  const open = /^<Document[^>]*>/.exec(A)![0];
+  return `<!DOCTYPE Document '><!-- '>${open}<BkToCstmrStmt>${inner(inner(A).replace(/^<BkToCstmrStmt>/, "")
+    .replace(/<\/BkToCstmrStmt>$/, ""))}<X><!-- -->${B}<!-- '></X></BkToCstmrStmt></Document> -->`;
+}
+
+test("CAMT: any DOCTYPE is refused, alone or in a ZIP, with or without declarations", () => {
   const plain = bankCamt([0]);
-  // The second declaration's value holds a reference, which the parser's DOCTYPE reader leaves out of what it reports.
-  const declared = ['<!DOCTYPE Document [<!ENTITY shop "Fiktiv Markt">]>', '<!DOCTYPE Document [<!ENTITY shop "Fiktiv &amp; Markt">]>']
-    .map((doctype) => doctype + ustrd(plain, "&shop;"));
-  const bare = "<!DOCTYPE Document>" + plain;
+  const refused = [
+    "<!DOCTYPE Document>" + plain, // also pins that the parser hands every DOCTYPE to the decoder
+    '<!DOCTYPE Document SYSTEM "camt.dtd">' + plain,
+    "<!DOCTYPE Document []>" + plain,
+    '<!DOCTYPE Document [<!ENTITY shop "Fiktiv Markt">]>' + ustrd(plain, "&shop;"),
+    // A declaration whose value holds a reference, which the parser leaves out of what it hands the decoder.
+    '<!DOCTYPE Document [<!ENTITY shop "Fiktiv &amp; Markt">]>' + ustrd(plain, "&shop;"),
+    quotesPastTheDoctype(),
+  ];
+  for (const reader of engines) for (const xml of refused) {
+    assert.throws(() => reader.readBankFile(enc(xml)), { code: "camt" });
+    assert.throws(() => reader.readCamt(xml), { code: "camt" });
+    assert.throws(() => reader.parseCamt(xml), /has a DOCTYPE/);
+    assert.throws(() => reader.readBankFile(bankZip({ "bank.xml": xml })), { code: "camt" });
+    assert.throws(() => reader.readBankFile(bankZip({ "day1.xml": xml, "day2.xml": bankCamt([2]) })), { code: "camt" });
+  }
+});
+
+test("CAMT: DOCTYPE and ENTITY text inside a comment or CDATA is read as text", () => {
+  const plain = bankCamt([0]);
+  const read = (reader: typeof engine, xml: string) => json(reader.readBankFile(enc(xml)));
+  const declaration = '<!DOCTYPE d [<!ENTITY shop "x">]>';
   for (const reader of engines) {
-    for (const xml of declared) {
-      assert.throws(() => reader.readBankFile(new TextEncoder().encode(xml)), { code: "camt" });
-      assert.throws(() => reader.parseCamt(xml), /declares its own entities/);
-      assert.throws(() => reader.readBankFile(bankZip({ "bank.xml": xml })), { code: "camt" });
-      assert.throws(() => reader.readBankFile(bankZip({ "day1.xml": xml, "day2.xml": bankCamt([1]) })), { code: "camt" });
+    for (const note of ['<!ENTITY shop "x">', declaration]) {
+      assert.deepEqual(read(reader, plain.replace("<Ntry>", `<!-- ${note} --><Ntry>`)), read(reader, plain));
+      const cdata = read(reader, ustrd(plain, `<![CDATA[Ref ${note}]]>`));
+      assert.ok(cdata.transactions[0].description.includes(`Ref ${note}`), cdata.transactions[0].description);
+      const escaped = `Ref ${note}`.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+      assert.deepEqual(cdata, read(reader, ustrd(plain, escaped)));
     }
-    assert.deepEqual(json(reader.readBankFile(new TextEncoder().encode(bare))), json(reader.readBankFile(new TextEncoder().encode(plain))));
+  }
+});
+
+test("CAMT readers take text: bytes passed to them are refused", () => {
+  const plain = bankCamt([0]);
+  for (const reader of engines) for (const bytes of [enc(plain), Buffer.from(plain)]) {
+    assert.throws(() => reader.readCamt(bytes as unknown as string), { code: "camt" });
+    assert.throws(() => reader.parseCamt(bytes as unknown as string), { name: "TypeError" }); // the bundle's own class
   }
 });

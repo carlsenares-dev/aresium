@@ -17,22 +17,22 @@ const reference = /&(amp|#38|#x26|lt|#60|#x3C|gt|#62|#x3E|quot|#34|#x22|apos|#39
 export const decodeXmlReferences = (text: string): string =>
   text.includes("&") ? text.replace(reference, (_, name: string) => characters[name]) : text;
 
-const declares = (): never => { throw new Error("This XML file declares its own entities."); };
+const doctype = (): never => { throw new Error("This XML file has a DOCTYPE."); };
 
-/** The decoder every XMLParser in the readers uses (`entityDecoder`). The parser calls it for text and attribute
- * values, not for CDATA. The readers never expand entities a file declares: `parseXml` refuses such a file before
- * parsing, and the decoder refuses any declaration the parser hands it as well. */
+/** The decoder every XMLParser in the readers uses (`entityDecoder`). The parser calls `decode` for text and attribute
+ * values, not for CDATA, and `addInputEntities` once for each DOCTYPE it reads, with or without declarations: that
+ * call is where a bank file with a DOCTYPE is refused. */
 export const xmlEntities: EntityDecoderOptions = {
   setExternalEntities() {},
-  addInputEntities(entities) { if (Object.keys(entities ?? {}).length) declares(); },
+  addInputEntities() { doctype(); },
   reset() {},
   decode: decodeXmlReferences,
   setXmlVersion() {},
 };
 
-/** Parses a bank file's XML. A file that declares its own entities is refused by its text: the parser's DOCTYPE
- * reader leaves some declarations out (one whose value holds `&`), so what it reports is not enough to go by. */
+/** Parses a bank file's XML, given as text. The parser would decode bytes by itself (as UTF-8, whatever the file's
+ * encoding); the readers' own decoding in decode.ts is the only one. */
 export function parseXml(parser: XMLParser, text: string): any {
-  if (/<!ENTITY/i.test(text)) declares();
+  if (typeof text !== "string") throw new TypeError("XML is read from text, not bytes.");
   return parser.parse(text);
 }
