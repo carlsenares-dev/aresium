@@ -3,7 +3,7 @@ import { test } from "node:test";
 import { createContext, runInContext } from "node:vm";
 import { XMLParser } from "fast-xml-parser";
 import { bundleEngine } from "../../scripts/build-engine.js";
-import { bankCamt } from "../../eval/files/make-containers.js";
+import { bankCamt, bankZip } from "../../eval/files/make-containers.js";
 import * as engine from "./index.js";
 import { decodeXmlReferences, xmlEntities } from "./readers/xml-entities.js";
 
@@ -38,13 +38,19 @@ test("CAMT text written with numeric references to the five XML characters reads
   }
 });
 
-test("CAMT: a DOCTYPE that declares entities is refused; one without declarations reads as without it", () => {
+test("CAMT: a DOCTYPE that declares entities is refused, alone or in a ZIP; one without declarations reads as without it", () => {
   const plain = bankCamt([0]);
-  const declared = '<!DOCTYPE Document [<!ENTITY shop "Fiktiv Markt">]>' + ustrd(plain, "&shop;");
+  // The second declaration's value holds a reference, which the parser's DOCTYPE reader leaves out of what it reports.
+  const declared = ['<!DOCTYPE Document [<!ENTITY shop "Fiktiv Markt">]>', '<!DOCTYPE Document [<!ENTITY shop "Fiktiv &amp; Markt">]>']
+    .map((doctype) => doctype + ustrd(plain, "&shop;"));
   const bare = "<!DOCTYPE Document>" + plain;
   for (const reader of engines) {
-    assert.throws(() => reader.readBankFile(new TextEncoder().encode(declared)), { code: "camt" });
-    assert.throws(() => reader.parseCamt(declared));
+    for (const xml of declared) {
+      assert.throws(() => reader.readBankFile(new TextEncoder().encode(xml)), { code: "camt" });
+      assert.throws(() => reader.parseCamt(xml), /declares its own entities/);
+      assert.throws(() => reader.readBankFile(bankZip({ "bank.xml": xml })), { code: "camt" });
+      assert.throws(() => reader.readBankFile(bankZip({ "day1.xml": xml, "day2.xml": bankCamt([1]) })), { code: "camt" });
+    }
     assert.deepEqual(json(reader.readBankFile(new TextEncoder().encode(bare))), json(reader.readBankFile(new TextEncoder().encode(plain))));
   }
 });

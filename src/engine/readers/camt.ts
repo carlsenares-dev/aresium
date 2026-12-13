@@ -16,7 +16,7 @@ import { hashId, withOccurrences, type IdCandidate } from "./ids.js";
 import { accountName, BankFileError } from "./table.js";
 import { addAmounts, cleanText, negate, normalizeIban, parseAmountStrict, sameAmount, statementProblem } from "./values.js";
 import type { BankAccount, BankFile, BankTxn, StatementProblem } from "./types.js";
-import { xmlEntities } from "./xml-entities.js";
+import { parseXml, xmlEntities } from "./xml-entities.js";
 
 const parser = new XMLParser({
   ignoreAttributes: false,
@@ -140,7 +140,7 @@ function balances(stmt: Node): StatementBalances {
 
 export function readCamt(xml: string): BankFile {
   let doc: Node;
-  try { doc = parser.parse(xml); } catch { throw new BankFileError("camt", "This XML file could not be read."); }
+  try { doc = parseXml(parser, xml); } catch { throw new BankFileError("camt", "This XML file could not be read."); }
   const root = doc.Document;
   const container = root?.BkToCstmrStmt ?? root?.BkToCstmrAcctRpt ?? root?.BkToCstmrDbtCdtNtfctn;
   if (!container) throw new BankFileError("camt", "This XML file is not a CAMT bank statement (camt.052, .053 or .054).");

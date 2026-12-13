@@ -4,7 +4,7 @@ import { sha1 } from "./sha1.js";
 import { currencyCode, parseAmount } from "./util.js";
 import type { NormalizedTxn, ParsedFile } from "./types.js";
 import { ImportFileError } from "./errors.js";
-import { xmlEntities } from "../xml-entities.js";
+import { parseXml, xmlEntities } from "../xml-entities.js";
 
 const parser = new XMLParser({
   ignoreAttributes: false,
@@ -27,7 +27,7 @@ function textOf(node: unknown): string {
 }
 
 export function parseCamt(xml: string): ParsedFile {
-  const doc = parser.parse(xml);
+  const doc = parseXml(parser, xml);
   const root = doc.Document;
   if (!root) throw new ImportFileError("camtDocument");
 
