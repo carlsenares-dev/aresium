@@ -4,11 +4,13 @@ import { sha1 } from "./sha1.js";
 import { currencyCode, parseAmount } from "./util.js";
 import type { NormalizedTxn, ParsedFile } from "./types.js";
 import { ImportFileError } from "./errors.js";
+import { xmlEntities } from "../xml-entities.js";
 
 const parser = new XMLParser({
   ignoreAttributes: false,
   attributeNamePrefix: "@_",
   parseTagValue: false, // keep IBANs / amounts as strings
+  entityDecoder: xmlEntities,
 });
 
 function arr<T>(x: T | T[] | undefined | null): T[] {

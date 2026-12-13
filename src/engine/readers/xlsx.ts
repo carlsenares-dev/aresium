@@ -3,6 +3,7 @@ import { XMLParser, XMLValidator } from "fast-xml-parser";
 import { decodeBankFile } from "./decode.js";
 import { findProfile, profileLayout } from "./profiles.js";
 import { BankFileError } from "./table.js";
+import { xmlEntities } from "./xml-entities.js";
 
 const fail = (): never => { throw new BankFileError("xlsx", "This Excel workbook could not be read. Export it as CSV or save a new .xlsx file."); };
 // Bounds on what a sheet becomes, checked while it is built: the cells of the table, empty padding included, and the
@@ -13,7 +14,7 @@ export const XLSX_MAX_CELLS = 1_000_000;
 export const XLSX_MAX_TEXT = 25 * 1024 * 1024;
 const textCost = (value: string) => value.length + 3 + (value.match(/"/g)?.length ?? 0);
 const parser = new XMLParser({ ignoreAttributes: false, removeNSPrefix: true, parseTagValue: false,
-  trimValues: false, processEntities: true });
+  trimValues: false, processEntities: true, entityDecoder: xmlEntities });
 type Node = Record<string, any>;
 const arr = <T>(x: T | T[] | undefined): T[] => x === undefined ? [] : Array.isArray(x) ? x : [x];
 const text = (x: any): string => x == null ? "" : typeof x === "object" ? String(x["#text"] ?? "") : String(x);

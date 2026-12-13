@@ -125,7 +125,7 @@ test("ZIP stored members and streaming data descriptors are supported", () => {
   zip.add(member); member.push(strToU8(bankCamt([0])), true); zip.end();
   // Since 0.8.4, fflate's streaming writer sets bit 3 (sizes in a data descriptor) in the local header but no longer in
   // the central directory. The reader requires both headers' flags to agree, so such a file is refused; with the bit
-  // in both headers (copied below), the data descriptor is read.
+  // in both headers (copied below), the member imports. The reader takes sizes and CRC from the central directory.
   const mismatched = Buffer.concat(chunks);
   const central = mismatched.indexOf(Buffer.from([0x50, 0x4b, 0x01, 0x02]));
   assert.equal(mismatched.readUInt16LE(6), 8);
@@ -163,6 +163,19 @@ test("Excel General-format amounts, sparse cells, rich shared/inline strings and
     assert.equal(file.transactions[0].amount, "-12.30");
     assert.equal(file.transactions[0].description, "Öl & Süßwaren <receipt>");
     assert.equal(file.transactions[0].counterparty, "Fiktiv Markt");
+  }
+});
+
+test("Excel text written with numeric references to the five XML characters reads, and gets ids, as with named ones", () => {
+  const named = bankWorkbook(unknownRows());
+  const numeric = editWorkbook(named, "xl/worksheets/bookings.xml", (x) =>
+    x.replace("Öl &amp; Süßwaren &lt;receipt&gt;", "Öl &#38; Süßwaren &#x3C;receipt&#62;"));
+  assert.notDeepEqual(numeric, named);
+  for (const reader of engines) {
+    const layout = reader.readBankFile(named).needsLayout!.layout!;
+    const file = json(reader.readBankFile(named, [layout]));
+    assert.equal(file.transactions[0].description, "Öl & Süßwaren <receipt>");
+    assert.deepEqual(json(reader.readBankFile(numeric, [layout])), file);
   }
 });
 

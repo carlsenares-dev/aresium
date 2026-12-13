@@ -16,12 +16,14 @@ import { hashId, withOccurrences, type IdCandidate } from "./ids.js";
 import { accountName, BankFileError } from "./table.js";
 import { addAmounts, cleanText, negate, normalizeIban, parseAmountStrict, sameAmount, statementProblem } from "./values.js";
 import type { BankAccount, BankFile, BankTxn, StatementProblem } from "./types.js";
+import { xmlEntities } from "./xml-entities.js";
 
 const parser = new XMLParser({
   ignoreAttributes: false,
   attributeNamePrefix: "@_",
   parseTagValue: false, // keep IBANs and amounts as strings
   removeNSPrefix: true, // <ns2:Document> and friends
+  entityDecoder: xmlEntities,
 });
 
 type Node = Record<string, any>; // parsed XML: any shape

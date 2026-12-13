@@ -4,6 +4,7 @@ import { decodeBankFile } from "./decode.js";
 import { BankFileError } from "./table.js";
 import type { BankFile, BankTxn } from "./types.js";
 import { isZip } from "./zip.js";
+import { xmlEntities } from "./xml-entities.js";
 
 const noBank = (): never => { throw new BankFileError("zipNoBankFile", "The ZIP archive contains no CAMT, MT940 or CSV bank files."); };
 const accounts = (): never => { throw new BankFileError("zipAccounts", "The ZIP archive contains different accounts or its files cannot be confirmed as one account. Export one account at a time."); };
@@ -25,7 +26,8 @@ export function archiveBankTexts(files: Map<string, Uint8Array>, isBank: (text: 
 // existing single-account reader runs, without changing standalone imports or their ids.
 function memberAccounts(text: string): string[] {
   if (text.trimStart().startsWith("<")) {
-    const parser = new XMLParser({ ignoreAttributes: false, parseTagValue: false, removeNSPrefix: true });
+    const parser = new XMLParser({ ignoreAttributes: false, parseTagValue: false, removeNSPrefix: true,
+      entityDecoder: xmlEntities });
     let root;
     try { root = parser.parse(text).Document; }
     catch { throw new BankFileError("camt", "This XML file could not be read."); }
