@@ -8,7 +8,8 @@ Reads your bank's own export files, sorts the payments into categories, and coun
 </picture>
 
 This is the engine of **[Aresium](https://aresium.de/app)**, a personal finance app for the iPhone. The app runs it on the
-phone itself: no bank login, no account, and no server sees your payments.
+phone itself: no bank login, no account, and no server sees your payments. The app's code is in
+[empire-ios](https://github.com/carlsenares-dev/empire-ios).
 
 - **Reads what banks export.** CSV, Excel, CAMT, MT940 and ZIP files, from 17 banks and services, and from unknown ones after
   you confirm the columns.
