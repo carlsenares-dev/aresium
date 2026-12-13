@@ -1,0 +1,1864 @@
+{
+  "static sample": "e30dab08ca0634cf8206db12105bcd5685512de1fe1602a4a17cd1ad46d05075",
+  "banks/amex.csv.expected.json: reference source": "5db7d29a279b246d7da96739f6bff698c61a09cf0cadc1a7be779293011582b5",
+  "banks/amex.csv.expected.json: reference dashboard": "f44faff2efd5f35eb0fb2511d1a6404b25c54ad4b7e74193fb5791f3181f06e5",
+  "banks/amex.csv.expected.json: phone source": {
+    "digest": "e822786e3b767bb9e8a42f5051ebf48c0b142f2bd9b1ede368ca8e6f7c15df05",
+    "fields": [
+      "categories",
+      "months",
+      "transactions",
+      "databaseCategoryNames"
+    ]
+  },
+  "banks/amex.csv.expected.json: phone dashboard": {
+    "digest": "778694771caac4e5ec6c82d16767fa44a2f10b86a34eb3b9c581c0834c73f9e1",
+    "fields": [
+      "version",
+      "months",
+      "categories",
+      "pick",
+      "incomeBuckets",
+      "transactions",
+      "total",
+      "spend",
+      "income",
+      "today",
+      "currentMonth",
+      "nameGroups",
+      "summedLists",
+      "quickSort",
+      "ownNames",
+      "monthlyAverage",
+      "fixedCosts",
+      "overview",
+      "byMonth"
+    ]
+  },
+  "banks/barclays.csv.expected.json: reference source": "0e9c3066e378934bfe60083b1ab03db62ff447648d7bbe5bbca9450b50e19ca0",
+  "banks/barclays.csv.expected.json: reference dashboard": "02bfea225adec3c66d2d514ba540ee9415140950914f24ebdd5e5094884c4193",
+  "banks/barclays.csv.expected.json: phone source": {
+    "digest": "430db370fdc420b15c5c35c51b58bcb94facab954adac6bec060f49a60a94e1b",
+    "fields": [
+      "categories",
+      "months",
+      "transactions",
+      "databaseCategoryNames"
+    ]
+  },
+  "banks/barclays.csv.expected.json: phone dashboard": {
+    "digest": "2493b8a5a8c2c30e381c17c42a65825f2aff53579070f1b7184ecaeaf2f6378a",
+    "fields": [
+      "version",
+      "months",
+      "categories",
+      "pick",
+      "incomeBuckets",
+      "transactions",
+      "total",
+      "spend",
+      "income",
+      "today",
+      "currentMonth",
+      "nameGroups",
+      "summedLists",
+      "quickSort",
+      "ownNames",
+      "monthlyAverage",
+      "fixedCosts",
+      "overview",
+      "byMonth"
+    ]
+  },
+  "banks/c24.csv.expected.json: reference source": "81d1534c3ddb05e94d3c688120aad58cea014094f32dca8a22cd75d9f0671108",
+  "banks/c24.csv.expected.json: reference dashboard": "98d160198b43c62c6b7439240dfa6d3307e1123400714e53b097a799f252fedb",
+  "banks/c24.csv.expected.json: phone source": {
+    "digest": "f3d300ea10d13c12ee56703fb8d1f444cccd1aadb0f0fb05b01b3f2610baa767",
+    "fields": [
+      "categories",
+      "months",
+      "transactions",
+      "databaseCategoryNames"
+    ]
+  },
+  "banks/c24.csv.expected.json: phone dashboard": {
+    "digest": "b4f769756522eb7d03d902714f15e0575ca7ca1332b9e8938b0264ef57784cd9",
+    "fields": [
+      "version",
+      "months",
+      "categories",
+      "pick",
+      "incomeBuckets",
+      "transactions",
+      "total",
+      "spend",
+      "income",
+      "today",
+      "currentMonth",
+      "nameGroups",
+      "summedLists",
+      "quickSort",
+      "ownNames",
+      "monthlyAverage",
+      "fixedCosts",
+      "overview",
+      "byMonth"
+    ]
+  },
+  "banks/camt052-vr.xml.expected.json: reference source": "fc8e87b4212612187980d955fdf7997c524d21a3c796c6aa5ba5b40f2355c515",
+  "banks/camt052-vr.xml.expected.json: reference dashboard": "b92566d1b0cac2ab20a87c52899629ea9c3f743a65c6d6c933f623a5d8f05b60",
+  "banks/camt052-vr.xml.expected.json: phone source": {
+    "digest": "b5cc8d33141fd89747a3f970a0a222374f40507bbb6eeb56509a3ddec4f373e9",
+    "fields": [
+      "categories",
+      "months",
+      "transactions",
+      "databaseCategoryNames"
+    ]
+  },
+  "banks/camt052-vr.xml.expected.json: phone dashboard": {
+    "digest": "232456245b6f75bc231f5f86477fd1cc2924896765d62a08b27fdf66ab097576",
+    "fields": [
+      "version",
+      "months",
+      "categories",
+      "pick",
+      "incomeBuckets",
+      "transactions",
+      "total",
+      "spend",
+      "income",
+      "today",
+      "currentMonth",
+      "nameGroups",
+      "summedLists",
+      "quickSort",
+      "ownNames",
+      "monthlyAverage",
+      "fixedCosts",
+      "overview",
+      "byMonth"
+    ]
+  },
+  "banks/camt053-v08.xml.expected.json: reference source": "3fb0aeb5cf080c1397eec433d3f29401addbf8ea33ce7e151807d5a37786d5c2",
+  "banks/camt053-v08.xml.expected.json: reference dashboard": "eeb59ee77ed682f06b93fa85d3e0e4a11e8dcfe999a8915a79a13886ac97cc9c",
+  "banks/camt053-v08.xml.expected.json: phone source": {
+    "digest": "303b9568ae5eb03ad2cccc4d96354d4a45dc638e04f5dfed5d33b44ca9f5bde5",
+    "fields": [
+      "categories",
+      "months",
+      "transactions",
+      "databaseCategoryNames"
+    ]
+  },
+  "banks/camt053-v08.xml.expected.json: phone dashboard": {
+    "digest": "39a8c7b20458bff7c47e15d34a878402a2b7218e09d9eab5800d716e57ce6007",
+    "fields": [
+      "version",
+      "months",
+      "categories",
+      "pick",
+      "incomeBuckets",
+      "transactions",
+      "total",
+      "spend",
+      "income",
+      "today",
+      "currentMonth",
+      "nameGroups",
+      "summedLists",
+      "quickSort",
+      "ownNames",
+      "monthlyAverage",
+      "fixedCosts",
+      "overview",
+      "byMonth"
+    ]
+  },
+  "banks/camt054.xml.expected.json: reference source": "b39001b23b5cc918ccad01ff9b68fd72d918507356ce2fff2a0fe6386ac2a695",
+  "banks/camt054.xml.expected.json: reference dashboard": "5187541976180a8dec325484424ddb49d0c7482fbb67d971483e5777f9477af1",
+  "banks/camt054.xml.expected.json: phone source": {
+    "digest": "6edc3548f97ae5afe9d7eb028a28766f71eb620f7dc172b26a4401acce16cf69",
+    "fields": [
+      "categories",
+      "months",
+      "transactions",
+      "databaseCategoryNames"
+    ]
+  },
+  "banks/camt054.xml.expected.json: phone dashboard": {
+    "digest": "f1f329d382d41a654675c6182eccaed355b79f058f1783d282bd729679eea38f",
+    "fields": [
+      "version",
+      "months",
+      "categories",
+      "pick",
+      "incomeBuckets",
+      "transactions",
+      "total",
+      "spend",
+      "income",
+      "today",
+      "currentMonth",
+      "nameGroups",
+      "summedLists",
+      "quickSort",
+      "ownNames",
+      "monthlyAverage",
+      "fixedCosts",
+      "overview",
+      "byMonth"
+    ]
+  },
+  "banks/comdirect-visa.csv.expected.json: reference source": "ee703fb70b5c8359ce1c4ea50d1d60653f4447e64846ca2deeca11a43aed562d",
+  "banks/comdirect-visa.csv.expected.json: reference dashboard": "140afba2123a0833e2a9bbba9b3e93395fb53c1e3f087d4a6780a63cc128c62a",
+  "banks/comdirect-visa.csv.expected.json: phone source": {
+    "digest": "3e094a28a0360cb971c4b98f5def2c3540dfae37be672ec4f1d35c82b2ec22df",
+    "fields": [
+      "categories",
+      "months",
+      "transactions",
+      "databaseCategoryNames"
+    ]
+  },
+  "banks/comdirect-visa.csv.expected.json: phone dashboard": {
+    "digest": "e2aa5ef644aa0b3e4ef5e657e04950ebc1a9dcba1addbe28573b7e8557fd1568",
+    "fields": [
+      "version",
+      "months",
+      "categories",
+      "pick",
+      "incomeBuckets",
+      "transactions",
+      "total",
+      "spend",
+      "income",
+      "today",
+      "currentMonth",
+      "nameGroups",
+      "summedLists",
+      "quickSort",
+      "ownNames",
+      "monthlyAverage",
+      "fixedCosts",
+      "overview",
+      "byMonth"
+    ]
+  },
+  "banks/comdirect.csv.expected.json: reference source": "81c653731e3af534ad52e8372fc07a7450999597a77a4dab106faf23c860cab9",
+  "banks/comdirect.csv.expected.json: reference dashboard": "f4d136ae2ca2f611318204437a044b8aae141787eed17ed83e9df2714bad89a4",
+  "banks/comdirect.csv.expected.json: phone source": {
+    "digest": "3fb0ad6b46eae752b32b6ace7c035d6acd9d50e86b174c20d779a03ad757aace",
+    "fields": [
+      "categories",
+      "months",
+      "transactions",
+      "databaseCategoryNames"
+    ]
+  },
+  "banks/comdirect.csv.expected.json: phone dashboard": {
+    "digest": "64dd1cdbfa4b9371ea3818cc3d2c3ce789bed515a7aedfcaad9f792629a9cce3",
+    "fields": [
+      "version",
+      "months",
+      "categories",
+      "pick",
+      "incomeBuckets",
+      "transactions",
+      "total",
+      "spend",
+      "income",
+      "today",
+      "currentMonth",
+      "nameGroups",
+      "summedLists",
+      "quickSort",
+      "ownNames",
+      "monthlyAverage",
+      "fixedCosts",
+      "overview",
+      "byMonth"
+    ]
+  },
+  "banks/comdirect.sections.csv.expected.json: reference source": "81c653731e3af534ad52e8372fc07a7450999597a77a4dab106faf23c860cab9",
+  "banks/comdirect.sections.csv.expected.json: reference dashboard": "f4d136ae2ca2f611318204437a044b8aae141787eed17ed83e9df2714bad89a4",
+  "banks/comdirect.sections.csv.expected.json: phone source": {
+    "digest": "3fb0ad6b46eae752b32b6ace7c035d6acd9d50e86b174c20d779a03ad757aace",
+    "fields": [
+      "categories",
+      "months",
+      "transactions",
+      "databaseCategoryNames"
+    ]
+  },
+  "banks/comdirect.sections.csv.expected.json: phone dashboard": {
+    "digest": "64dd1cdbfa4b9371ea3818cc3d2c3ce789bed515a7aedfcaad9f792629a9cce3",
+    "fields": [
+      "version",
+      "months",
+      "categories",
+      "pick",
+      "incomeBuckets",
+      "transactions",
+      "total",
+      "spend",
+      "income",
+      "today",
+      "currentMonth",
+      "nameGroups",
+      "summedLists",
+      "quickSort",
+      "ownNames",
+      "monthlyAverage",
+      "fixedCosts",
+      "overview",
+      "byMonth"
+    ]
+  },
+  "banks/commerzbank.2020.csv.expected.json: reference source": "0461b9468fb8c4472e5cdd76eced8af4a8a6271e031db789eeff0d8f588f6cd2",
+  "banks/commerzbank.2020.csv.expected.json: reference dashboard": "0d36338905f7f17a560dc42ce0e3611bad407ab3f67944da7f3a99490e5d1b23",
+  "banks/commerzbank.2020.csv.expected.json: phone source": {
+    "digest": "a2ebdbf703818825e4def5acd0b4a27ddd51c3d00845e39a24528dbbb680e2a8",
+    "fields": [
+      "categories",
+      "months",
+      "transactions",
+      "databaseCategoryNames"
+    ]
+  },
+  "banks/commerzbank.2020.csv.expected.json: phone dashboard": {
+    "digest": "c98658c4ef18e4c1725eafbe871b19aed8a4c4e43b0fe1aaedbf8e3948077e11",
+    "fields": [
+      "version",
+      "months",
+      "categories",
+      "pick",
+      "incomeBuckets",
+      "transactions",
+      "total",
+      "spend",
+      "income",
+      "today",
+      "currentMonth",
+      "nameGroups",
+      "summedLists",
+      "quickSort",
+      "ownNames",
+      "monthlyAverage",
+      "fixedCosts",
+      "overview",
+      "byMonth"
+    ]
+  },
+  "banks/commerzbank.csv.expected.json: reference source": "f6bc609879d83e1e5af4ba3141726388b41bc1ea851c4c7c6120f21a9f7083a9",
+  "banks/commerzbank.csv.expected.json: reference dashboard": "a1d2cb3757a7eca41ea9b0284350ab3177adad25295e388cf4e738b0392364e9",
+  "banks/commerzbank.csv.expected.json: phone source": {
+    "digest": "5e3ce80c0ddf1d9b9ebaee8803146c470d27e265d3e59031aa767bcab684f8c5",
+    "fields": [
+      "categories",
+      "months",
+      "transactions",
+      "databaseCategoryNames"
+    ]
+  },
+  "banks/commerzbank.csv.expected.json: phone dashboard": {
+    "digest": "ac750fd1637fcd3702cbdf18c535cb6d40d4a9883f78930c2df90500d4efbe1c",
+    "fields": [
+      "version",
+      "months",
+      "categories",
+      "pick",
+      "incomeBuckets",
+      "transactions",
+      "total",
+      "spend",
+      "income",
+      "today",
+      "currentMonth",
+      "nameGroups",
+      "summedLists",
+      "quickSort",
+      "ownNames",
+      "monthlyAverage",
+      "fixedCosts",
+      "overview",
+      "byMonth"
+    ]
+  },
+  "banks/consorsbank.2018.csv.expected.json: reference source": "3f296192f4a39136242b05557a0a4b3d473392a105e8f1b32d6f6396563a681f",
+  "banks/consorsbank.2018.csv.expected.json: reference dashboard": "8bdb3e60fe4887c6ea5578f18cbb372e20401abda7ccb8d97b73e19dcf35df98",
+  "banks/consorsbank.2018.csv.expected.json: phone source": {
+    "digest": "e21bb2c17a61643237fd73a6743858d08f6226f2917a52612547e809eacbadf5",
+    "fields": [
+      "categories",
+      "months",
+      "transactions",
+      "databaseCategoryNames"
+    ]
+  },
+  "banks/consorsbank.2018.csv.expected.json: phone dashboard": {
+    "digest": "df9ac006ddcb3cffd8df6d30e93f0ce0ac5cdeee1fe3c01601280c435904d0fc",
+    "fields": [
+      "version",
+      "months",
+      "categories",
+      "pick",
+      "incomeBuckets",
+      "transactions",
+      "total",
+      "spend",
+      "income",
+      "today",
+      "currentMonth",
+      "nameGroups",
+      "summedLists",
+      "quickSort",
+      "ownNames",
+      "monthlyAverage",
+      "fixedCosts",
+      "overview",
+      "byMonth"
+    ]
+  },
+  "banks/consorsbank.csv.expected.json: reference source": "694bd4364c159d2cd953d1ac07d991bd612363d2579424fda19605511a078df6",
+  "banks/consorsbank.csv.expected.json: reference dashboard": "b5f192117185797abf1bb3559a3783b89b2e26d52f1384ab70e38a589259b29c",
+  "banks/consorsbank.csv.expected.json: phone source": {
+    "digest": "340ac1995110bc729297b97870458003de0b1735b16a4c5b8d824c116e9db81c",
+    "fields": [
+      "categories",
+      "months",
+      "transactions",
+      "databaseCategoryNames"
+    ]
+  },
+  "banks/consorsbank.csv.expected.json: phone dashboard": {
+    "digest": "99953c8690ec61c823c050abbd5aef8ef519e5abe68e23ab7361d96016ed5561",
+    "fields": [
+      "version",
+      "months",
+      "categories",
+      "pick",
+      "incomeBuckets",
+      "transactions",
+      "total",
+      "spend",
+      "income",
+      "today",
+      "currentMonth",
+      "nameGroups",
+      "summedLists",
+      "quickSort",
+      "ownNames",
+      "monthlyAverage",
+      "fixedCosts",
+      "overview",
+      "byMonth"
+    ]
+  },
+  "banks/deutsche-bank-old-en.csv.expected.json: reference source": "957cea57c89dc672f41180acc54672b849acb2c61afa2e378ac1c04b9195f3d9",
+  "banks/deutsche-bank-old-en.csv.expected.json: reference dashboard": "7d77699aa5a5f7c0c92a72e59bc0dc35328698fdc4dca0c599ccf4b96833a00e",
+  "banks/deutsche-bank-old-en.csv.expected.json: phone source": {
+    "digest": "803e2d49fb7908c63fc68bdca3c46d9323d2f69fbfe173cc95f093e69cb6f493",
+    "fields": [
+      "categories",
+      "months",
+      "transactions",
+      "databaseCategoryNames"
+    ]
+  },
+  "banks/deutsche-bank-old-en.csv.expected.json: phone dashboard": {
+    "digest": "9b422536bcdd1276ca34077c0ff2a2d4ad44b10b8c55e9a5d8dd1744e107c62a",
+    "fields": [
+      "version",
+      "months",
+      "categories",
+      "pick",
+      "incomeBuckets",
+      "transactions",
+      "total",
+      "spend",
+      "income",
+      "today",
+      "currentMonth",
+      "nameGroups",
+      "summedLists",
+      "quickSort",
+      "ownNames",
+      "monthlyAverage",
+      "fixedCosts",
+      "overview",
+      "byMonth"
+    ]
+  },
+  "banks/deutsche-bank-old.csv.expected.json: reference source": "797ed496b9f4354571caf452d113166a5993983a99c73a0b013e5a06c78e47ab",
+  "banks/deutsche-bank-old.csv.expected.json: reference dashboard": "62100d2477a9d228fb5b01876bc0bdfb7b8ac95b3d26ebc3bccf919683110982",
+  "banks/deutsche-bank-old.csv.expected.json: phone source": {
+    "digest": "501c290feba69e652a97343867273eae5ba1f3019698e73defde97dcd34ef9db",
+    "fields": [
+      "categories",
+      "months",
+      "transactions",
+      "databaseCategoryNames"
+    ]
+  },
+  "banks/deutsche-bank-old.csv.expected.json: phone dashboard": {
+    "digest": "0cd43531e999848247f5168f06d4a8ac33119df254aed6d963f50853038b8b1e",
+    "fields": [
+      "version",
+      "months",
+      "categories",
+      "pick",
+      "incomeBuckets",
+      "transactions",
+      "total",
+      "spend",
+      "income",
+      "today",
+      "currentMonth",
+      "nameGroups",
+      "summedLists",
+      "quickSort",
+      "ownNames",
+      "monthlyAverage",
+      "fixedCosts",
+      "overview",
+      "byMonth"
+    ]
+  },
+  "banks/deutsche-bank.csv.expected.json: reference source": "694bd4364c159d2cd953d1ac07d991bd612363d2579424fda19605511a078df6",
+  "banks/deutsche-bank.csv.expected.json: reference dashboard": "b5f192117185797abf1bb3559a3783b89b2e26d52f1384ab70e38a589259b29c",
+  "banks/deutsche-bank.csv.expected.json: phone source": {
+    "digest": "340ac1995110bc729297b97870458003de0b1735b16a4c5b8d824c116e9db81c",
+    "fields": [
+      "categories",
+      "months",
+      "transactions",
+      "databaseCategoryNames"
+    ]
+  },
+  "banks/deutsche-bank.csv.expected.json: phone dashboard": {
+    "digest": "99953c8690ec61c823c050abbd5aef8ef519e5abe68e23ab7361d96016ed5561",
+    "fields": [
+      "version",
+      "months",
+      "categories",
+      "pick",
+      "incomeBuckets",
+      "transactions",
+      "total",
+      "spend",
+      "income",
+      "today",
+      "currentMonth",
+      "nameGroups",
+      "summedLists",
+      "quickSort",
+      "ownNames",
+      "monthlyAverage",
+      "fixedCosts",
+      "overview",
+      "byMonth"
+    ]
+  },
+  "banks/deutsche-bank.postbank.csv.expected.json: reference source": "694bd4364c159d2cd953d1ac07d991bd612363d2579424fda19605511a078df6",
+  "banks/deutsche-bank.postbank.csv.expected.json: reference dashboard": "b5f192117185797abf1bb3559a3783b89b2e26d52f1384ab70e38a589259b29c",
+  "banks/deutsche-bank.postbank.csv.expected.json: phone source": {
+    "digest": "340ac1995110bc729297b97870458003de0b1735b16a4c5b8d824c116e9db81c",
+    "fields": [
+      "categories",
+      "months",
+      "transactions",
+      "databaseCategoryNames"
+    ]
+  },
+  "banks/deutsche-bank.postbank.csv.expected.json: phone dashboard": {
+    "digest": "99953c8690ec61c823c050abbd5aef8ef519e5abe68e23ab7361d96016ed5561",
+    "fields": [
+      "version",
+      "months",
+      "categories",
+      "pick",
+      "incomeBuckets",
+      "transactions",
+      "total",
+      "spend",
+      "income",
+      "today",
+      "currentMonth",
+      "nameGroups",
+      "summedLists",
+      "quickSort",
+      "ownNames",
+      "monthlyAverage",
+      "fixedCosts",
+      "overview",
+      "byMonth"
+    ]
+  },
+  "banks/dkb-old.csv.expected.json: reference source": "157a12f660d6b76da2d4b9f88d6419182d5da7a7251edf9618f210e5b02d538c",
+  "banks/dkb-old.csv.expected.json: reference dashboard": "d54736cad9da8fc58934256b8140050433c336a8545a5d3962b7b7870e5542f4",
+  "banks/dkb-old.csv.expected.json: phone source": {
+    "digest": "8d9a6cbf1b22f61060daf744c08be5e1d08a2750eee3d9d97136b5f571870197",
+    "fields": [
+      "categories",
+      "months",
+      "transactions",
+      "databaseCategoryNames"
+    ]
+  },
+  "banks/dkb-old.csv.expected.json: phone dashboard": {
+    "digest": "c58a44d2fcd7f557819d166171843fcdd77eda52d21a23e7356fe262a2a652ad",
+    "fields": [
+      "version",
+      "months",
+      "categories",
+      "pick",
+      "incomeBuckets",
+      "transactions",
+      "total",
+      "spend",
+      "income",
+      "today",
+      "currentMonth",
+      "nameGroups",
+      "summedLists",
+      "quickSort",
+      "ownNames",
+      "monthlyAverage",
+      "fixedCosts",
+      "overview",
+      "byMonth"
+    ]
+  },
+  "banks/dkb-visa-old.csv.expected.json: reference source": "bea25ccda1b7c83647a72d7a92614ba4ae1eff78a4428082f4ee29219b12c1fc",
+  "banks/dkb-visa-old.csv.expected.json: reference dashboard": "9b787b68e82b62462a11352f7e07e1cbe1ca2c4d7bdb706b1366e55a79756318",
+  "banks/dkb-visa-old.csv.expected.json: phone source": {
+    "digest": "f86776647c68b0cbd22520f895f5564abf443af002d97fa2b5423a9741a43895",
+    "fields": [
+      "categories",
+      "months",
+      "transactions",
+      "databaseCategoryNames"
+    ]
+  },
+  "banks/dkb-visa-old.csv.expected.json: phone dashboard": {
+    "digest": "0b05b63c28f3debed73cc12b6296e34f1da2a0d3e88f17aef7adaf2bf71d2d0f",
+    "fields": [
+      "version",
+      "months",
+      "categories",
+      "pick",
+      "incomeBuckets",
+      "transactions",
+      "total",
+      "spend",
+      "income",
+      "today",
+      "currentMonth",
+      "nameGroups",
+      "summedLists",
+      "quickSort",
+      "ownNames",
+      "monthlyAverage",
+      "fixedCosts",
+      "overview",
+      "byMonth"
+    ]
+  },
+  "banks/dkb-visa.csv.expected.json: reference source": "4cae630b49d6accc71b5287d6eacf2cd842fc359227178791f056a17aa11a5b6",
+  "banks/dkb-visa.csv.expected.json: reference dashboard": "a93e7ad7df396967f749f69fc2f23e8e56621dd3cc231f55be114fbdc83b49d1",
+  "banks/dkb-visa.csv.expected.json: phone source": {
+    "digest": "e1aa38044bc930d1bdb1a890d3b3ec3e2f17a8b6da11506b532a330b2c5c11f6",
+    "fields": [
+      "categories",
+      "months",
+      "transactions",
+      "databaseCategoryNames"
+    ]
+  },
+  "banks/dkb-visa.csv.expected.json: phone dashboard": {
+    "digest": "d79808cdda7e40603994c04d5d04fd35852b11a6185b0a7851154fea655c81d8",
+    "fields": [
+      "version",
+      "months",
+      "categories",
+      "pick",
+      "incomeBuckets",
+      "transactions",
+      "total",
+      "spend",
+      "income",
+      "today",
+      "currentMonth",
+      "nameGroups",
+      "summedLists",
+      "quickSort",
+      "ownNames",
+      "monthlyAverage",
+      "fixedCosts",
+      "overview",
+      "byMonth"
+    ]
+  },
+  "banks/dkb.2023.csv.expected.json: reference source": "8db9217e2597783ae2960db700efbb24f7ec886c7035ab29937865d23a6d7c5d",
+  "banks/dkb.2023.csv.expected.json: reference dashboard": "85e32b531dd182cad8437ebeb6b95f31643c3f8d29133394b991ffff027a03a6",
+  "banks/dkb.2023.csv.expected.json: phone source": {
+    "digest": "2947d80be2b32bc7184bcbfc6098fd8eb1e973cdc976ef3198b04c1f354504a8",
+    "fields": [
+      "categories",
+      "months",
+      "transactions",
+      "databaseCategoryNames"
+    ]
+  },
+  "banks/dkb.2023.csv.expected.json: phone dashboard": {
+    "digest": "20c6d249e67cb5231a9a7aa6f29acb09b72816c1783955b4144ea3ac951b612d",
+    "fields": [
+      "version",
+      "months",
+      "categories",
+      "pick",
+      "incomeBuckets",
+      "transactions",
+      "total",
+      "spend",
+      "income",
+      "today",
+      "currentMonth",
+      "nameGroups",
+      "summedLists",
+      "quickSort",
+      "ownNames",
+      "monthlyAverage",
+      "fixedCosts",
+      "overview",
+      "byMonth"
+    ]
+  },
+  "banks/dkb.2024-comma.csv.expected.json: reference source": "f640b33f510b36081457ada7b084a6e274414e3eed60f7ccae8ccc974a354821",
+  "banks/dkb.2024-comma.csv.expected.json: reference dashboard": "eeba87a87033ee66abf8560732d5305f449cb2dea085ff9822f8f24b78bc7eb4",
+  "banks/dkb.2024-comma.csv.expected.json: phone source": {
+    "digest": "1d3e534d9e7847764f6a1b65381c617dd2e7e088bd6ce3cbcbdf5bf456104de0",
+    "fields": [
+      "categories",
+      "months",
+      "transactions",
+      "databaseCategoryNames"
+    ]
+  },
+  "banks/dkb.2024-comma.csv.expected.json: phone dashboard": {
+    "digest": "6ec608e3af101e5ec3aeedb0f603b9a91ec7204d0004aef95ac5ad6138a09822",
+    "fields": [
+      "version",
+      "months",
+      "categories",
+      "pick",
+      "incomeBuckets",
+      "transactions",
+      "total",
+      "spend",
+      "income",
+      "today",
+      "currentMonth",
+      "nameGroups",
+      "summedLists",
+      "quickSort",
+      "ownNames",
+      "monthlyAverage",
+      "fixedCosts",
+      "overview",
+      "byMonth"
+    ]
+  },
+  "banks/dkb.csv.expected.json: reference source": "694bd4364c159d2cd953d1ac07d991bd612363d2579424fda19605511a078df6",
+  "banks/dkb.csv.expected.json: reference dashboard": "b5f192117185797abf1bb3559a3783b89b2e26d52f1384ab70e38a589259b29c",
+  "banks/dkb.csv.expected.json: phone source": {
+    "digest": "340ac1995110bc729297b97870458003de0b1735b16a4c5b8d824c116e9db81c",
+    "fields": [
+      "categories",
+      "months",
+      "transactions",
+      "databaseCategoryNames"
+    ]
+  },
+  "banks/dkb.csv.expected.json: phone dashboard": {
+    "digest": "99953c8690ec61c823c050abbd5aef8ef519e5abe68e23ab7361d96016ed5561",
+    "fields": [
+      "version",
+      "months",
+      "categories",
+      "pick",
+      "incomeBuckets",
+      "transactions",
+      "total",
+      "spend",
+      "income",
+      "today",
+      "currentMonth",
+      "nameGroups",
+      "summedLists",
+      "quickSort",
+      "ownNames",
+      "monthlyAverage",
+      "fixedCosts",
+      "overview",
+      "byMonth"
+    ]
+  },
+  "banks/ing.2026.csv.expected.json: reference source": "62d19a0f746a58e621ff182ebcd5cf980e7803ca28af920cc69bab9b9b296fc6",
+  "banks/ing.2026.csv.expected.json: reference dashboard": "575b7bcd67ceec0bf4b525f0345c330ce973783f84075ed408390827d82da546",
+  "banks/ing.2026.csv.expected.json: phone source": {
+    "digest": "6d2bd026631b9590874b1be2612676aeb4ed214116cb5d8169505747594b9084",
+    "fields": [
+      "categories",
+      "months",
+      "transactions",
+      "databaseCategoryNames"
+    ]
+  },
+  "banks/ing.2026.csv.expected.json: phone dashboard": {
+    "digest": "a931fb61ccc0ba9f31fa138a62876a5cc0363992bb285ae71d1c17eb5a7e00ea",
+    "fields": [
+      "version",
+      "months",
+      "categories",
+      "pick",
+      "incomeBuckets",
+      "transactions",
+      "total",
+      "spend",
+      "income",
+      "today",
+      "currentMonth",
+      "nameGroups",
+      "summedLists",
+      "quickSort",
+      "ownNames",
+      "monthlyAverage",
+      "fixedCosts",
+      "overview",
+      "byMonth"
+    ]
+  },
+  "banks/ing.csv.expected.json: reference source": "c81da986a328e7e48eaf5a3177303461d5e912514a33f3a2c5e18aceef58c4d9",
+  "banks/ing.csv.expected.json: reference dashboard": "2fa972826be09256287d266ae6e797a4c635ad6615ad2611be6e53794033d05e",
+  "banks/ing.csv.expected.json: phone source": {
+    "digest": "a9940bd89c87da10b1ee71977d2782ea6ec2e31552346937672b4f4ce6c7b6e8",
+    "fields": [
+      "categories",
+      "months",
+      "transactions",
+      "databaseCategoryNames"
+    ]
+  },
+  "banks/ing.csv.expected.json: phone dashboard": {
+    "digest": "e6fc6d0700baacb859a71f5cea69e01fb75eeaebae03e57f2175b9492d300a19",
+    "fields": [
+      "version",
+      "months",
+      "categories",
+      "pick",
+      "incomeBuckets",
+      "transactions",
+      "total",
+      "spend",
+      "income",
+      "today",
+      "currentMonth",
+      "nameGroups",
+      "summedLists",
+      "quickSort",
+      "ownNames",
+      "monthlyAverage",
+      "fixedCosts",
+      "overview",
+      "byMonth"
+    ]
+  },
+  "banks/mt940.sta.expected.json: reference source": "4c3350c59f5b46eb438cde3753a51aa9761026cc611756b09916c0da43b4d75a",
+  "banks/mt940.sta.expected.json: reference dashboard": "cd72773cb1fe7a8210c9cfeb4d63fef9fe53a94847f061d4bd6f13c31ea05bbd",
+  "banks/mt940.sta.expected.json: phone source": {
+    "digest": "7258f18692676b2b59e5d1f3bde22d11c97cf64b0c5f788220e1d30f4fa794aa",
+    "fields": [
+      "categories",
+      "months",
+      "transactions",
+      "databaseCategoryNames"
+    ]
+  },
+  "banks/mt940.sta.expected.json: phone dashboard": {
+    "digest": "3ace8f94efd256714798bc95d6abdd9ee719dfa2dc8dd41e7ee5c0a77a552d63",
+    "fields": [
+      "version",
+      "months",
+      "categories",
+      "pick",
+      "incomeBuckets",
+      "transactions",
+      "total",
+      "spend",
+      "income",
+      "today",
+      "currentMonth",
+      "nameGroups",
+      "summedLists",
+      "quickSort",
+      "ownNames",
+      "monthlyAverage",
+      "fixedCosts",
+      "overview",
+      "byMonth"
+    ]
+  },
+  "banks/n26-old.csv.expected.json: reference source": "fab8a46bb22bbf8125f68ff37fe422dfbd64a78c80f3edc60375acfb13d86fc9",
+  "banks/n26-old.csv.expected.json: reference dashboard": "4e24600254e741702abb76f649c6487a02b6bc536ea7dd56d56c3e9321e7b9ee",
+  "banks/n26-old.csv.expected.json: phone source": {
+    "digest": "7c321c87c2a9173fcd6b3fa42c61e4fad10642a9b54086acf78434b2d5af068a",
+    "fields": [
+      "categories",
+      "months",
+      "transactions",
+      "databaseCategoryNames"
+    ]
+  },
+  "banks/n26-old.csv.expected.json: phone dashboard": {
+    "digest": "e1d682b4a8fb34a105baf3e862d14e3353c4b081b4a560d28952f25902c6529d",
+    "fields": [
+      "version",
+      "months",
+      "categories",
+      "pick",
+      "incomeBuckets",
+      "transactions",
+      "total",
+      "spend",
+      "income",
+      "today",
+      "currentMonth",
+      "nameGroups",
+      "summedLists",
+      "quickSort",
+      "ownNames",
+      "monthlyAverage",
+      "fixedCosts",
+      "overview",
+      "byMonth"
+    ]
+  },
+  "banks/n26-old.de.csv.expected.json: reference source": "7892aa33575193a801e88e8f05cb9d7e372a2e6561fff82be2beb6cd0c6af2f2",
+  "banks/n26-old.de.csv.expected.json: reference dashboard": "429d3021fc601b64acd3825889c1ec20946eb96f44700197caafa1a4e02e02b1",
+  "banks/n26-old.de.csv.expected.json: phone source": {
+    "digest": "62bf776b93b90fa301aa7bbcb6a9f0a43f33d806652473842a48c7e6c845490d",
+    "fields": [
+      "categories",
+      "months",
+      "transactions",
+      "databaseCategoryNames"
+    ]
+  },
+  "banks/n26-old.de.csv.expected.json: phone dashboard": {
+    "digest": "5f84d1c48239eab137272a366c5af6a0bfbd99f978bd4f2bb321ab2ab9ee138a",
+    "fields": [
+      "version",
+      "months",
+      "categories",
+      "pick",
+      "incomeBuckets",
+      "transactions",
+      "total",
+      "spend",
+      "income",
+      "today",
+      "currentMonth",
+      "nameGroups",
+      "summedLists",
+      "quickSort",
+      "ownNames",
+      "monthlyAverage",
+      "fixedCosts",
+      "overview",
+      "byMonth"
+    ]
+  },
+  "banks/n26.csv.expected.json: reference source": "267ef8c477126025a8f32f30029d95b27e34519257b35dc72a65980266136cac",
+  "banks/n26.csv.expected.json: reference dashboard": "400b6c5392738023eaafb8c15e038e9b6178c19459d092eab768efcce18f5bc0",
+  "banks/n26.csv.expected.json: phone source": {
+    "digest": "0e46a4be949fdf02a8a681d127834dd0a821c85c185bb29ea1e8c8f1263e3fac",
+    "fields": [
+      "categories",
+      "months",
+      "transactions",
+      "databaseCategoryNames"
+    ]
+  },
+  "banks/n26.csv.expected.json: phone dashboard": {
+    "digest": "5e6b6b71099a50e3f2b4296f06608688ae4db0ec7e29f359d04aecc10d100179",
+    "fields": [
+      "version",
+      "months",
+      "categories",
+      "pick",
+      "incomeBuckets",
+      "transactions",
+      "total",
+      "spend",
+      "income",
+      "today",
+      "currentMonth",
+      "nameGroups",
+      "summedLists",
+      "quickSort",
+      "ownNames",
+      "monthlyAverage",
+      "fixedCosts",
+      "overview",
+      "byMonth"
+    ]
+  },
+  "banks/paypal-activity-en.csv.expected.json: reference source": "cd0b25f01b12bf08d6d7f9386067a8f066eadfa858b54e1bf4234719e05cabda",
+  "banks/paypal-activity-en.csv.expected.json: reference dashboard": "cdca4a3e9ea28384cbdaeba8bcc1016df17ca188ba8d2437f6a1f88d13e5c0ad",
+  "banks/paypal-activity-en.csv.expected.json: phone source": {
+    "digest": "044c792137eff30ff12fb6eb379f8f0264bdc3cb0157b61743676a951bb2318e",
+    "fields": [
+      "categories",
+      "months",
+      "transactions",
+      "databaseCategoryNames"
+    ]
+  },
+  "banks/paypal-activity-en.csv.expected.json: phone dashboard": {
+    "digest": "41ecee0cd16b9ab010370a434fa2f909f35541878c151a22a07888ccea4f9bfe",
+    "fields": [
+      "version",
+      "months",
+      "categories",
+      "pick",
+      "incomeBuckets",
+      "transactions",
+      "total",
+      "spend",
+      "income",
+      "today",
+      "currentMonth",
+      "nameGroups",
+      "summedLists",
+      "quickSort",
+      "ownNames",
+      "monthlyAverage",
+      "fixedCosts",
+      "overview",
+      "byMonth"
+    ]
+  },
+  "banks/paypal-statement-de.csv.expected.json: reference source": "8a1cb200e0220ceb638984a173cf53de1408f4ae3cd16affac1440aa5c4e3f52",
+  "banks/paypal-statement-de.csv.expected.json: reference dashboard": "2da2c5a4010edf182f5aa249aca461732551cc14e871d49f0619407653a52d97",
+  "banks/paypal-statement-de.csv.expected.json: phone source": {
+    "digest": "114d345b83478eb0e42db926aeeccbc65f3c1e8fc95d680497b75350f4fa0666",
+    "fields": [
+      "categories",
+      "months",
+      "transactions",
+      "databaseCategoryNames"
+    ]
+  },
+  "banks/paypal-statement-de.csv.expected.json: phone dashboard": {
+    "digest": "f2aa7ab815d0c24655ae32dd2e2e1bcddb9094c571e61510fb6c92d758c8b362",
+    "fields": [
+      "version",
+      "months",
+      "categories",
+      "pick",
+      "incomeBuckets",
+      "transactions",
+      "total",
+      "spend",
+      "income",
+      "today",
+      "currentMonth",
+      "nameGroups",
+      "summedLists",
+      "quickSort",
+      "ownNames",
+      "monthlyAverage",
+      "fixedCosts",
+      "overview",
+      "byMonth"
+    ]
+  },
+  "banks/postbank-old.csv.expected.json: reference source": "167d33c84a1152cd3995e17fd72875b5d41ab17fef58181747c37223d3e7dc4c",
+  "banks/postbank-old.csv.expected.json: reference dashboard": "97614d7d352f4a8e1cb07953e74b32a4dfaa5252050d6394dfe2d8109c1bdf8a",
+  "banks/postbank-old.csv.expected.json: phone source": {
+    "digest": "bc43f353375ef95334ddc15f7503a336c66084e2fa5fc84357b5ee2af8f96d62",
+    "fields": [
+      "categories",
+      "months",
+      "transactions",
+      "databaseCategoryNames"
+    ]
+  },
+  "banks/postbank-old.csv.expected.json: phone dashboard": {
+    "digest": "7ec032920caa7acf42c4cef6b235d559945d2c6c5a3de09291c01e105f464be2",
+    "fields": [
+      "version",
+      "months",
+      "categories",
+      "pick",
+      "incomeBuckets",
+      "transactions",
+      "total",
+      "spend",
+      "income",
+      "today",
+      "currentMonth",
+      "nameGroups",
+      "summedLists",
+      "quickSort",
+      "ownNames",
+      "monthlyAverage",
+      "fixedCosts",
+      "overview",
+      "byMonth"
+    ]
+  },
+  "banks/revolut.csv.expected.json: reference source": "71c33f8ccfd40e739011f185e608ee762e5690a088cfe98222929b642e105555",
+  "banks/revolut.csv.expected.json: reference dashboard": "ac393ee5779ef36d99a27d54a3e91ceee8ae3a863902e0b6bf757817066bd5f0",
+  "banks/revolut.csv.expected.json: phone source": {
+    "digest": "2b6563f5632608d2dab2bf59a873e88808aff195a8ab8f3450c5862787f69ed5",
+    "fields": [
+      "categories",
+      "months",
+      "transactions",
+      "databaseCategoryNames"
+    ]
+  },
+  "banks/revolut.csv.expected.json: phone dashboard": {
+    "digest": "4e4a2c84eec83a90cd8511ec8a60e296b503596475c8a4cef3712c16587289c3",
+    "fields": [
+      "version",
+      "months",
+      "categories",
+      "pick",
+      "incomeBuckets",
+      "transactions",
+      "total",
+      "spend",
+      "income",
+      "today",
+      "currentMonth",
+      "nameGroups",
+      "summedLists",
+      "quickSort",
+      "ownNames",
+      "monthlyAverage",
+      "fixedCosts",
+      "overview",
+      "byMonth"
+    ]
+  },
+  "banks/revolut.de.csv.expected.json: reference source": "507fab0f76fd227fa7a6310669daa2e277a17ef2a7b583d0150d75c62a36a0fd",
+  "banks/revolut.de.csv.expected.json: reference dashboard": "219accab8ebfa7f135e5f30c76aedde733d101f74465d206857770ad1d2a56e9",
+  "banks/revolut.de.csv.expected.json: phone source": {
+    "digest": "a40cda31c1fac8c1d50fad4f479667287f99fea0142619fc75e503eb7a9f91e9",
+    "fields": [
+      "categories",
+      "months",
+      "transactions",
+      "databaseCategoryNames"
+    ]
+  },
+  "banks/revolut.de.csv.expected.json: phone dashboard": {
+    "digest": "d565b1ebe06268eae024fa57254426285795cc8a094c8c3f3814f301ac92fdb2",
+    "fields": [
+      "version",
+      "months",
+      "categories",
+      "pick",
+      "incomeBuckets",
+      "transactions",
+      "total",
+      "spend",
+      "income",
+      "today",
+      "currentMonth",
+      "nameGroups",
+      "summedLists",
+      "quickSort",
+      "ownNames",
+      "monthlyAverage",
+      "fixedCosts",
+      "overview",
+      "byMonth"
+    ]
+  },
+  "banks/sparkasse-camt.csv.expected.json: reference source": "b76c1cdb4228c549a9b68acb8b1e1cde8ed829f3fdca2fa5c8ecaf4b828285c1",
+  "banks/sparkasse-camt.csv.expected.json: reference dashboard": "826548d6e5a0bac23b4385021244959b60d51b7c90fa16c5f9a2a1064624db69",
+  "banks/sparkasse-camt.csv.expected.json: phone source": {
+    "digest": "a9940bd89c87da10b1ee71977d2782ea6ec2e31552346937672b4f4ce6c7b6e8",
+    "fields": [
+      "categories",
+      "months",
+      "transactions",
+      "databaseCategoryNames"
+    ]
+  },
+  "banks/sparkasse-camt.csv.expected.json: phone dashboard": {
+    "digest": "e6fc6d0700baacb859a71f5cea69e01fb75eeaebae03e57f2175b9492d300a19",
+    "fields": [
+      "version",
+      "months",
+      "categories",
+      "pick",
+      "incomeBuckets",
+      "transactions",
+      "total",
+      "spend",
+      "income",
+      "today",
+      "currentMonth",
+      "nameGroups",
+      "summedLists",
+      "quickSort",
+      "ownNames",
+      "monthlyAverage",
+      "fixedCosts",
+      "overview",
+      "byMonth"
+    ]
+  },
+  "banks/sparkasse-mt940.csv.expected.json: reference source": "e112efd7ece376b8060c639e4d70bf520a305cc9eb3430bd2e63e4c4ad02668c",
+  "banks/sparkasse-mt940.csv.expected.json: reference dashboard": "ff119fa47633a49e6db3cd5d0e7a59c55203cdd8dcf4707b64cbb8d19ea7bec3",
+  "banks/sparkasse-mt940.csv.expected.json: phone source": {
+    "digest": "4cc3bba3493a5951f982b333c6aaa2c49ca43df952409884d6685c50237ee8f1",
+    "fields": [
+      "categories",
+      "months",
+      "transactions",
+      "databaseCategoryNames"
+    ]
+  },
+  "banks/sparkasse-mt940.csv.expected.json: phone dashboard": {
+    "digest": "bdf47e07d0d693e886bf4d5e8bf5e430851efa00a2f8cf6c889a1f9d1a9786ac",
+    "fields": [
+      "version",
+      "months",
+      "categories",
+      "pick",
+      "incomeBuckets",
+      "transactions",
+      "total",
+      "spend",
+      "income",
+      "today",
+      "currentMonth",
+      "nameGroups",
+      "summedLists",
+      "quickSort",
+      "ownNames",
+      "monthlyAverage",
+      "fixedCosts",
+      "overview",
+      "byMonth"
+    ]
+  },
+  "banks/targobank.csv.expected.json: reference source": "0ea50d41810b3d401213622e4485f5b2f83373eb4ac412f9f8c64665d08b6da8",
+  "banks/targobank.csv.expected.json: reference dashboard": "578b01857325caaf1d4f52f6891adeb4d2f3d92453ebe5e618c340f65345bdd1",
+  "banks/targobank.csv.expected.json: phone source": {
+    "digest": "635430ab66210a176fc845d9af36475903ddb288ac6152fc5d10a8ef01d4beac",
+    "fields": [
+      "categories",
+      "months",
+      "transactions",
+      "databaseCategoryNames"
+    ]
+  },
+  "banks/targobank.csv.expected.json: phone dashboard": {
+    "digest": "7e7a370b5bc6912caaf48bb9c73cbbc86ea2a9de1644a404da270f92269a4133",
+    "fields": [
+      "version",
+      "months",
+      "categories",
+      "pick",
+      "incomeBuckets",
+      "transactions",
+      "total",
+      "spend",
+      "income",
+      "today",
+      "currentMonth",
+      "nameGroups",
+      "summedLists",
+      "quickSort",
+      "ownNames",
+      "monthlyAverage",
+      "fixedCosts",
+      "overview",
+      "byMonth"
+    ]
+  },
+  "banks/targobank.point.csv.expected.json: reference source": "c91dcb3f45b3028d690a372bd96bf39c28a37db3aba69ca4134642cc94746af2",
+  "banks/targobank.point.csv.expected.json: reference dashboard": "b1d3082088e42c4d7bd6ef54513609c43db1c1bfcdd99a2de82535702132da8f",
+  "banks/targobank.point.csv.expected.json: phone source": {
+    "digest": "7235d3b750fb4e64a80dfeebc14e996dd410aa702ddc92dd9a477a8d27989b03",
+    "fields": [
+      "categories",
+      "months",
+      "transactions",
+      "databaseCategoryNames"
+    ]
+  },
+  "banks/targobank.point.csv.expected.json: phone dashboard": {
+    "digest": "9b8f63ae85944637d24dbf1ee7075772e28b7ff70d72996e5973ce6a77cd77af",
+    "fields": [
+      "version",
+      "months",
+      "categories",
+      "pick",
+      "incomeBuckets",
+      "transactions",
+      "total",
+      "spend",
+      "income",
+      "today",
+      "currentMonth",
+      "nameGroups",
+      "summedLists",
+      "quickSort",
+      "ownNames",
+      "monthlyAverage",
+      "fixedCosts",
+      "overview",
+      "byMonth"
+    ]
+  },
+  "banks/trade-republic.csv.expected.json: reference source": "b7dab152cbcd0f14e10d8a4b860873c0d8e1a272c223416cca5c68f8ea5b7e8b",
+  "banks/trade-republic.csv.expected.json: reference dashboard": "71c1f9af791553c5da65ca8b894882e5fa4594c95c3cfc8088fe5184bc3a49b3",
+  "banks/trade-republic.csv.expected.json: phone source": {
+    "digest": "ab377926dbd14d5182c0b69ec4854730f90d508cda5d98660030b2f2c4ef538a",
+    "fields": [
+      "categories",
+      "months",
+      "transactions",
+      "databaseCategoryNames"
+    ]
+  },
+  "banks/trade-republic.csv.expected.json: phone dashboard": {
+    "digest": "c74cf49788bf2e7614b6a0ff95484968830a1fafe0f0e1652fbf76497f5a9aea",
+    "fields": [
+      "version",
+      "months",
+      "categories",
+      "pick",
+      "incomeBuckets",
+      "transactions",
+      "total",
+      "spend",
+      "income",
+      "today",
+      "currentMonth",
+      "nameGroups",
+      "summedLists",
+      "quickSort",
+      "ownNames",
+      "monthlyAverage",
+      "fixedCosts",
+      "overview",
+      "byMonth"
+    ]
+  },
+  "banks/trade-republic.semicolon.csv.expected.json: reference source": "f152ebc233442ae0a03ea4101d572e512d2a6854189f32c035cb19f90ac9ca55",
+  "banks/trade-republic.semicolon.csv.expected.json: reference dashboard": "ba470489f44a67318959339305e5d9ef94fdc6be27fba6f72f479cc54c6dce85",
+  "banks/trade-republic.semicolon.csv.expected.json: phone source": {
+    "digest": "706c33f2904e1bb917cb1950c06682e16f8bddea20a23d5e6950c2a10d591f57",
+    "fields": [
+      "categories",
+      "months",
+      "transactions",
+      "databaseCategoryNames"
+    ]
+  },
+  "banks/trade-republic.semicolon.csv.expected.json: phone dashboard": {
+    "digest": "a143748c7c6792a617956ea342a737800e68f2cc1c45d5adf4f00e7c475d08b1",
+    "fields": [
+      "version",
+      "months",
+      "categories",
+      "pick",
+      "incomeBuckets",
+      "transactions",
+      "total",
+      "spend",
+      "income",
+      "today",
+      "currentMonth",
+      "nameGroups",
+      "summedLists",
+      "quickSort",
+      "ownNames",
+      "monthlyAverage",
+      "fixedCosts",
+      "overview",
+      "byMonth"
+    ]
+  },
+  "banks/unknown-english.csv.expected.json: reference source": "3bd9436e616a02538038c13437a2ac96076b8fa1b9fb8bfcc200c8d0a11cd40a",
+  "banks/unknown-english.csv.expected.json: reference dashboard": "5f91c08cc1859336e6b245929e95ca96743c687e8fff9cf33bf320caaa90819d",
+  "banks/unknown-english.csv.expected.json: phone source": {
+    "digest": "23e489a50f762ac28615c36167bc5ef3417672b326e713c7e0800fa9b03bd08a",
+    "fields": [
+      "categories",
+      "months",
+      "transactions",
+      "databaseCategoryNames"
+    ]
+  },
+  "banks/unknown-english.csv.expected.json: phone dashboard": {
+    "digest": "83242f4bac8d036b3494695f2382dc454162bed80d7ee1772513c65010e45028",
+    "fields": [
+      "version",
+      "months",
+      "categories",
+      "pick",
+      "incomeBuckets",
+      "transactions",
+      "total",
+      "spend",
+      "income",
+      "today",
+      "currentMonth",
+      "nameGroups",
+      "summedLists",
+      "quickSort",
+      "ownNames",
+      "monthlyAverage",
+      "fixedCosts",
+      "overview",
+      "byMonth"
+    ]
+  },
+  "banks/unknown-fiktivbank.csv.expected.json: reference source": "3bd9436e616a02538038c13437a2ac96076b8fa1b9fb8bfcc200c8d0a11cd40a",
+  "banks/unknown-fiktivbank.csv.expected.json: reference dashboard": "5f91c08cc1859336e6b245929e95ca96743c687e8fff9cf33bf320caaa90819d",
+  "banks/unknown-fiktivbank.csv.expected.json: phone source": {
+    "digest": "23e489a50f762ac28615c36167bc5ef3417672b326e713c7e0800fa9b03bd08a",
+    "fields": [
+      "categories",
+      "months",
+      "transactions",
+      "databaseCategoryNames"
+    ]
+  },
+  "banks/unknown-fiktivbank.csv.expected.json: phone dashboard": {
+    "digest": "83242f4bac8d036b3494695f2382dc454162bed80d7ee1772513c65010e45028",
+    "fields": [
+      "version",
+      "months",
+      "categories",
+      "pick",
+      "incomeBuckets",
+      "transactions",
+      "total",
+      "spend",
+      "income",
+      "today",
+      "currentMonth",
+      "nameGroups",
+      "summedLists",
+      "quickSort",
+      "ownNames",
+      "monthlyAverage",
+      "fixedCosts",
+      "overview",
+      "byMonth"
+    ]
+  },
+  "banks/volksbank-2021.csv.expected.json: reference source": "06fa1f01825ce1662127b0f93e08d3e3e6d9c1983c35773fcdd8064896a640db",
+  "banks/volksbank-2021.csv.expected.json: reference dashboard": "e14bcb418afa404a46e8300cbe3ae75a9f21fb9ad250f458df302462241e295b",
+  "banks/volksbank-2021.csv.expected.json: phone source": {
+    "digest": "5055c6e3beb17d46d925c6ca1451b3d4decd8f0e32750f35d54434664adc08e1",
+    "fields": [
+      "categories",
+      "months",
+      "transactions",
+      "databaseCategoryNames"
+    ]
+  },
+  "banks/volksbank-2021.csv.expected.json: phone dashboard": {
+    "digest": "a99832a87d4f61e512771d0ecc3fedca815b48be46e4a3fc3893d77cc0aae5cc",
+    "fields": [
+      "version",
+      "months",
+      "categories",
+      "pick",
+      "incomeBuckets",
+      "transactions",
+      "total",
+      "spend",
+      "income",
+      "today",
+      "currentMonth",
+      "nameGroups",
+      "summedLists",
+      "quickSort",
+      "ownNames",
+      "monthlyAverage",
+      "fixedCosts",
+      "overview",
+      "byMonth"
+    ]
+  },
+  "banks/volksbank-classic.csv.expected.json: reference source": "81f4dcd32ecd57847f9914c220f39f0ecf3a8024f61e8de1c225e90b3580c586",
+  "banks/volksbank-classic.csv.expected.json: reference dashboard": "d0d44949f4de1786173ee13a030a3e0ec87a1ae5fd42102a670927b69b0f755a",
+  "banks/volksbank-classic.csv.expected.json: phone source": {
+    "digest": "9b7d6c7268d0c077a557ade6674cb9eed4ba6364654d169046bbbad71b29d007",
+    "fields": [
+      "categories",
+      "months",
+      "transactions",
+      "databaseCategoryNames"
+    ]
+  },
+  "banks/volksbank-classic.csv.expected.json: phone dashboard": {
+    "digest": "e565908e4574cfea72389710575a8f9c53a169114b934fa53429fedc0682d402",
+    "fields": [
+      "version",
+      "months",
+      "categories",
+      "pick",
+      "incomeBuckets",
+      "transactions",
+      "total",
+      "spend",
+      "income",
+      "today",
+      "currentMonth",
+      "nameGroups",
+      "summedLists",
+      "quickSort",
+      "ownNames",
+      "monthlyAverage",
+      "fixedCosts",
+      "overview",
+      "byMonth"
+    ]
+  },
+  "banks/volksbank.2022.csv.expected.json: reference source": "b065f53f7728e7f8eb7cc73ffc91b8192745568b3773278fdc2a65f9b2d0620c",
+  "banks/volksbank.2022.csv.expected.json: reference dashboard": "7bb3996cfe5a8cb81fb9c476e7539d9aae23f0a7f2a00ff6344aab9e8eda0888",
+  "banks/volksbank.2022.csv.expected.json: phone source": {
+    "digest": "93f53e20879f61b3569a3a1057f5cf37857ab04ba58658a3e415c87f0d4b2282",
+    "fields": [
+      "categories",
+      "months",
+      "transactions",
+      "databaseCategoryNames"
+    ]
+  },
+  "banks/volksbank.2022.csv.expected.json: phone dashboard": {
+    "digest": "2b2691b311c228318753df2e4a9bc2a55a724b56685e33603edbc07ce4dcda14",
+    "fields": [
+      "version",
+      "months",
+      "categories",
+      "pick",
+      "incomeBuckets",
+      "transactions",
+      "total",
+      "spend",
+      "income",
+      "today",
+      "currentMonth",
+      "nameGroups",
+      "summedLists",
+      "quickSort",
+      "ownNames",
+      "monthlyAverage",
+      "fixedCosts",
+      "overview",
+      "byMonth"
+    ]
+  },
+  "banks/volksbank.csv.expected.json: reference source": "3fb0aeb5cf080c1397eec433d3f29401addbf8ea33ce7e151807d5a37786d5c2",
+  "banks/volksbank.csv.expected.json: reference dashboard": "eeb59ee77ed682f06b93fa85d3e0e4a11e8dcfe999a8915a79a13886ac97cc9c",
+  "banks/volksbank.csv.expected.json: phone source": {
+    "digest": "303b9568ae5eb03ad2cccc4d96354d4a45dc638e04f5dfed5d33b44ca9f5bde5",
+    "fields": [
+      "categories",
+      "months",
+      "transactions",
+      "databaseCategoryNames"
+    ]
+  },
+  "banks/volksbank.csv.expected.json: phone dashboard": {
+    "digest": "39a8c7b20458bff7c47e15d34a878402a2b7218e09d9eab5800d716e57ce6007",
+    "fields": [
+      "version",
+      "months",
+      "categories",
+      "pick",
+      "incomeBuckets",
+      "transactions",
+      "total",
+      "spend",
+      "income",
+      "today",
+      "currentMonth",
+      "nameGroups",
+      "summedLists",
+      "quickSort",
+      "ownNames",
+      "monthlyAverage",
+      "fixedCosts",
+      "overview",
+      "byMonth"
+    ]
+  },
+  "banks/volksbank.sparda.csv.expected.json: reference source": "74beaf7a3037ef9dd91c3539a5209f4a0575042b8ed6dc32a6c2f3582390355b",
+  "banks/volksbank.sparda.csv.expected.json: reference dashboard": "d1d06206333cdf01330eaf3f29fa0896f1bea1a80e4fd1dcf905c0c686339eca",
+  "banks/volksbank.sparda.csv.expected.json: phone source": {
+    "digest": "cb6a4971ac473cd7c1f42929d2652e048bdc98bcab7e3ae36cb964294b97ecb6",
+    "fields": [
+      "categories",
+      "months",
+      "transactions",
+      "databaseCategoryNames"
+    ]
+  },
+  "banks/volksbank.sparda.csv.expected.json: phone dashboard": {
+    "digest": "6e1f506c28a1b208c53411613618cf566f15c88f8c3cd1080e87423a58b8c034",
+    "fields": [
+      "version",
+      "months",
+      "categories",
+      "pick",
+      "incomeBuckets",
+      "transactions",
+      "total",
+      "spend",
+      "income",
+      "today",
+      "currentMonth",
+      "nameGroups",
+      "summedLists",
+      "quickSort",
+      "ownNames",
+      "monthlyAverage",
+      "fixedCosts",
+      "overview",
+      "byMonth"
+    ]
+  },
+  "camt.xml.expected.json: reference source": "536592009599e729a1b5804de4ede09d8434a480a03945d42ca04bf9ca2fb589",
+  "camt.xml.expected.json: reference dashboard": "edbf149d57b7fa10e89ce6704eaa0a4a1af8ba2963f6a9113de6c16f1993dffe",
+  "camt.xml.expected.json: phone source": {
+    "digest": "8fe44afb54f19c0bd73dfdb8a640e20d6da7bfe1dd8b5b26c41014f7f00a8e3c",
+    "fields": [
+      "categories",
+      "months",
+      "transactions",
+      "databaseCategoryNames"
+    ]
+  },
+  "camt.xml.expected.json: phone dashboard": {
+    "digest": "c2f287afc6d673616ad159be1ac1822b9bd1488834370c00edbdf8fe6f26ddb8",
+    "fields": [
+      "version",
+      "months",
+      "categories",
+      "pick",
+      "incomeBuckets",
+      "transactions",
+      "total",
+      "spend",
+      "income",
+      "today",
+      "currentMonth",
+      "nameGroups",
+      "summedLists",
+      "quickSort",
+      "ownNames",
+      "monthlyAverage",
+      "fixedCosts",
+      "overview",
+      "byMonth"
+    ]
+  },
+  "paypal.csv.expected.json: reference source": "6462d1631b062d473dd4ca64ab0d726da87b1325002441746a2cc52ea33a96c8",
+  "paypal.csv.expected.json: reference dashboard": "7f0f418c46cbe6503de6bfe5a6c602e0381aa1c8b3572bd65dccda044d3879ca",
+  "paypal.csv.expected.json: phone source": {
+    "digest": "7c007dc843e27937d55b8f25612fae477af69b43690e61b8f19319fbc421fbb6",
+    "fields": [
+      "categories",
+      "months",
+      "transactions",
+      "databaseCategoryNames"
+    ]
+  },
+  "paypal.csv.expected.json: phone dashboard": {
+    "digest": "a0b52364b63d6c03a3b8d642d29762535935faedd0e0769f39670b07830a9f01",
+    "fields": [
+      "version",
+      "months",
+      "categories",
+      "pick",
+      "incomeBuckets",
+      "transactions",
+      "total",
+      "spend",
+      "income",
+      "today",
+      "currentMonth",
+      "nameGroups",
+      "summedLists",
+      "quickSort",
+      "ownNames",
+      "monthlyAverage",
+      "fixedCosts",
+      "overview",
+      "byMonth"
+    ]
+  },
+  "vrbank.csv.expected.json: reference source": "b39f1bce60ba00109bc4b72674f0521d82199bb907b15e51cd6e3bd965198b82",
+  "vrbank.csv.expected.json: reference dashboard": "f4644329bb3045ce4ea9180f1657f6e5f5f7ab03163be04b468f89bffee3cfbe",
+  "vrbank.csv.expected.json: phone source": {
+    "digest": "8fe44afb54f19c0bd73dfdb8a640e20d6da7bfe1dd8b5b26c41014f7f00a8e3c",
+    "fields": [
+      "categories",
+      "months",
+      "transactions",
+      "databaseCategoryNames"
+    ]
+  },
+  "vrbank.csv.expected.json: phone dashboard": {
+    "digest": "c2f287afc6d673616ad159be1ac1822b9bd1488834370c00edbdf8fe6f26ddb8",
+    "fields": [
+      "version",
+      "months",
+      "categories",
+      "pick",
+      "incomeBuckets",
+      "transactions",
+      "total",
+      "spend",
+      "income",
+      "today",
+      "currentMonth",
+      "nameGroups",
+      "summedLists",
+      "quickSort",
+      "ownNames",
+      "monthlyAverage",
+      "fixedCosts",
+      "overview",
+      "byMonth"
+    ]
+  },
+  "static sample: reference source": "7812480f8c9dedd4510a798a1facef6e227cedd7c90fce84a5f32984c1515f19",
+  "static sample: reference dashboard": "1601337f176d6a2bad1b07be52b68c8589422e675f3b69f0591a2abb4a925f12",
+  "static sample: phone source": "4968534977385648b9086fd35bb75a19bcc9102bc3290b0056363ccd3db73d34",
+  "static sample: phone dashboard": "db3ad229bbd2aa52c3b73d72c6128fe79d80e72c0e1f1591009fffbdbfb5e76b",
+  "uncovered debit and tomorrow: reference source": "2bbc8cf9fbe19dcf758978d0a378023207b926161cc3847fe61305c8f8fabf1c",
+  "uncovered debit and tomorrow: reference dashboard": "a0d168a6c1b94b8d311c279af0674002f61a37d970571b84dd51e72e6fb3a1a1",
+  "uncovered debit and tomorrow: phone source": {
+    "digest": "d5283bf1f8e35d334d05ad0be70b969f4d01f5da12c549f8628e3d132d9e4036",
+    "fields": [
+      "categories",
+      "months",
+      "transactions",
+      "databaseCategoryNames"
+    ]
+  },
+  "uncovered debit and tomorrow: phone dashboard": {
+    "digest": "a89ca50091cbbaf907564d9f51177310fb4e72136a625eae706db005498f2511",
+    "fields": [
+      "version",
+      "months",
+      "categories",
+      "pick",
+      "incomeBuckets",
+      "transactions",
+      "total",
+      "spend",
+      "income",
+      "today",
+      "currentMonth",
+      "nameGroups",
+      "summedLists",
+      "quickSort",
+      "ownNames",
+      "monthlyAverage",
+      "fixedCosts",
+      "overview",
+      "byMonth"
+    ]
+  },
+  "uncertain same-day closing: reference source": "0acce702a7016d614127182fb621bde3ecdc617962559767043f4613414e44c3",
+  "uncertain same-day closing: reference dashboard": "5cca6707c76504156bd099d84d1d9b1e4585aa4bc2f794db55e89f41ed52cb33",
+  "uncertain same-day closing: phone source": {
+    "digest": "86477b01dbb11ebdfbd709945258d6a76dc48bac389754a882a261126c8a41dd",
+    "fields": [
+      "categories",
+      "months",
+      "transactions",
+      "databaseCategoryNames"
+    ]
+  },
+  "uncertain same-day closing: phone dashboard": {
+    "digest": "11960e5ed6a30c2bedbbaa708712943bbfad9f7c8c658643c73ce81d1028fcde",
+    "fields": [
+      "version",
+      "months",
+      "categories",
+      "pick",
+      "incomeBuckets",
+      "transactions",
+      "total",
+      "spend",
+      "income",
+      "today",
+      "currentMonth",
+      "nameGroups",
+      "summedLists",
+      "quickSort",
+      "ownNames",
+      "monthlyAverage",
+      "fixedCosts",
+      "overview",
+      "byMonth"
+    ]
+  },
+  "receipt joined to tomorrow: reference source": "361473787fa358dc2fc11800f6db20789d85fa7b030b6177243a46eb88d022b0",
+  "receipt joined to tomorrow: reference dashboard": "882bc6cbde7f737a8128c503241de9161d5f9f1509d087a0a82112e4032a7563",
+  "receipt joined to tomorrow: phone source": {
+    "digest": "7c282a3a5b9c037d33ed8c9c65ac810bfbef4fa4b9e89fa5914c0e5c91749317",
+    "fields": [
+      "categories",
+      "months",
+      "transactions",
+      "databaseCategoryNames",
+      "cash"
+    ]
+  },
+  "receipt joined to tomorrow: phone dashboard": {
+    "digest": "916f68fc740dc37e54c254e0634389e5c98f6280ccc1b364766562cd9022dc4d",
+    "fields": [
+      "version",
+      "months",
+      "categories",
+      "pick",
+      "incomeBuckets",
+      "transactions",
+      "total",
+      "spend",
+      "income",
+      "cash",
+      "today",
+      "currentMonth",
+      "nameGroups",
+      "summedLists",
+      "quickSort",
+      "ownNames",
+      "monthlyAverage",
+      "fixedCosts",
+      "overview",
+      "byMonth"
+    ]
+  }
+}

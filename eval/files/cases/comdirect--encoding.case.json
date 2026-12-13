@@ -1,0 +1,48 @@
+{
+  "version": 1,
+  "file": "comdirect--encoding.csv",
+  "seed": 78,
+  "bank": "comdirect",
+  "kind": "encoding-utf8-bom",
+  "situation": "A bank download or spreadsheet uses a different text encoding and line ending.",
+  "change": "utf8-bom; \"\\r\\n\" record endings; unchanged cells.",
+  "provenance": {
+    "method": "original",
+    "fixture": "comdirect.csv",
+    "reference": "comdirect.csv.expected.json",
+    "sha256": "69adb819e4b14329042b1cb4b1477acce8a1d1e396d672d669a4e3d85e598de7"
+  },
+  "expected": {
+    "outcome": "read",
+    "payments": [
+      {
+        "date": "2026-02-06",
+        "amountCents": -3640,
+        "currency": "EUR",
+        "counterparty": "Stadtwerke Nebeltal",
+        "text": "Abschlag Strom Februar"
+      },
+      {
+        "date": "2026-02-05",
+        "amountCents": -320,
+        "currency": "EUR",
+        "counterparty": null,
+        "text": "CAFE MÄRCHEN MUSTERSTADT 2026-02-05T08:10:00"
+      },
+      {
+        "date": "2026-02-03",
+        "amountCents": 180000,
+        "currency": "EUR",
+        "counterparty": "Fiktiv Werke GmbH",
+        "text": "Gehalt Februar 2026"
+      }
+    ]
+  },
+  "reimport": {
+    "originalIds": [
+      "e03f998c9d986cd47a289a8d",
+      "c9b0da3813775cc8d5396d83",
+      "839d0fec43e17ba493898127"
+    ]
+  }
+}

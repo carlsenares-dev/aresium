@@ -1,0 +1,48 @@
+{
+  "version": 1,
+  "file": "n26-old--export-extra.csv",
+  "seed": 78,
+  "bank": "n26-old",
+  "kind": "preamble",
+  "situation": "The bank adds account, period and balance lines above its table.",
+  "change": "preamble",
+  "provenance": {
+    "method": "original",
+    "fixture": "n26-old.csv",
+    "reference": "n26-old.csv.expected.json",
+    "sha256": "e651b90cfc1cad095d4ae28f0c299395123e84cfa814649382ce9a26a44580b2"
+  },
+  "expected": {
+    "outcome": "read",
+    "payments": [
+      {
+        "date": "2022-03-06",
+        "amountCents": -3640,
+        "currency": "EUR",
+        "counterparty": "Stadtwerke Nebeltal",
+        "text": "Abschlag Strom März"
+      },
+      {
+        "date": "2022-03-05",
+        "amountCents": -1400,
+        "currency": "EUR",
+        "counterparty": "Fiktiv Markt",
+        "text": "Fiktiv Markt"
+      },
+      {
+        "date": "2022-03-03",
+        "amountCents": 180000,
+        "currency": "EUR",
+        "counterparty": "Fiktiv Werke GmbH",
+        "text": "Gehalt März"
+      }
+    ]
+  },
+  "reimport": {
+    "originalIds": [
+      "c4587ad8abe312316c675845",
+      "dc5173b16de52b2592fbca44",
+      "2252f4dd28eb5cad9bf0a5be"
+    ]
+  }
+}

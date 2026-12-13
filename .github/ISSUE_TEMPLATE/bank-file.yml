@@ -1,0 +1,36 @@
+name: A bank file is read wrong, or a bank is missing
+description: The engine refuses a file, reads it wrong, or doesn't know the layout.
+labels: [bank file]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        **Everything here is public. Please never post a real export or screenshot.** Rebuild the rows with invented
+        names, amounts, dates and account numbers, and keep the format exactly as your bank writes it.
+  - type: input
+    id: bank
+    attributes:
+      label: Bank and kind of export
+      placeholder: "Example bank, current account, CSV"
+    validations:
+      required: true
+  - type: textarea
+    id: rows
+    attributes:
+      label: The header line and two or three invented rows
+      render: text
+    validations:
+      required: true
+  - type: textarea
+    id: wrong
+    attributes:
+      label: What happens, and what should happen
+    validations:
+      required: true
+  - type: checkboxes
+    id: invented
+    attributes:
+      label: Before you send it
+      options:
+        - label: All names, amounts, dates and account numbers above are invented.
+          required: true

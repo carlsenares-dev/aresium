@@ -1,0 +1,378 @@
+{
+  "codes" : [
+    "V0;FIKTIV-KASSE-02;Kassenbeleg-V1;Beleg^11.90_21.40_0.00_0.00_0.00^33.30:Unbar;4711;9421;2025-11-06T13:31:02.000Z;2025-11-06T13:31:05.000Z;ecdsa-plain-SHA384;unixTime;ZmlrdGl2ZSBTaWduYXR1ciwga2VpbmUgZWNodGU=;ZmlrdGl2ZXIgU2NobMO8c3NlbA=="
+  ],
+  "observations" : [
+    {
+      "height" : 0.025,
+      "text" : "QUARZMARKT FUNKEN",
+      "width" : 0.415,
+      "x" : 0.266,
+      "y" : 0.087
+    },
+    {
+      "height" : 0.018,
+      "text" : "Beispielweg 7",
+      "width" : 0.232,
+      "x" : 0.364,
+      "y" : 0.118
+    },
+    {
+      "height" : 0.019,
+      "text" : "00000 Lichtquell",
+      "width" : 0.301,
+      "x" : 0.331,
+      "y" : 0.139
+    },
+    {
+      "height" : 0.024,
+      "text" : "USt-IdNr. DE000000000",
+      "width" : 0.374,
+      "x" : 0.295,
+      "y" : 0.16
+    },
+    {
+      "height" : 0.013,
+      "text" : "EUR",
+      "width" : 0.057,
+      "x" : 0.749,
+      "y" : 0.196
+    },
+    {
+      "height" : 0.017,
+      "text" : "1,20 A",
+      "width" : 0.11,
+      "x" : 0.696,
+      "y" : 0.217
+    },
+    {
+      "height" : 0.018,
+      "text" : "BIO VOLLMILCH 1L",
+      "width" : 0.284,
+      "x" : 0.161,
+      "y" : 0.223
+    },
+    {
+      "height" : 0.015,
+      "text" : "3,40 А",
+      "width" : 0.105,
+      "x" : 0.7,
+      "y" : 0.241
+    },
+    {
+      "height" : 0.02,
+      "text" : "DINKELBROT 500G",
+      "width" : 0.269,
+      "x" : 0.161,
+      "y" : 0.244
+    },
+    {
+      "height" : 0.016,
+      "text" : "2,80 A",
+      "width" : 0.106,
+      "x" : 0.7,
+      "y" : 0.262
+    },
+    {
+      "height" : 0.018,
+      "text" : "ÄPFEL ELSTAR 1KG",
+      "width" : 0.284,
+      "x" : 0.166,
+      "y" : 0.267
+    },
+    {
+      "height" : 0.017,
+      "text" : "4,00 A",
+      "width" : 0.105,
+      "x" : 0.704,
+      "y" : 0.284
+    },
+    {
+      "height" : 0.018,
+      "text" : "GOUDA JUNG 400G",
+      "width" : 0.268,
+      "x" : 0.166,
+      "y" : 0.289
+    },
+    {
+      "height" : 0.015,
+      "text" : "10,00 A",
+      "width" : 0.126,
+      "x" : 0.684,
+      "y" : 0.308
+    },
+    {
+      "height" : 0.019,
+      "text" : "KAFFEE BOHNEN 1KG",
+      "width" : 0.301,
+      "x" : 0.165,
+      "y" : 0.311
+    },
+    {
+      "height" : 0.015,
+      "text" : "11,65",
+      "width" : 0.073,
+      "x" : 0.704,
+      "y" : 0.33
+    },
+    {
+      "height" : 0.019,
+      "text" : "SPÜLMITTEL 500ML",
+      "width" : 0.281,
+      "x" : 0.169,
+      "y" : 0.333
+    },
+    {
+      "height" : 0.017,
+      "text" : "0,25",
+      "width" : 0.073,
+      "x" : 0.704,
+      "y" : 0.351
+    },
+    {
+      "height" : 0.013,
+      "text" : "B",
+      "width" : 0.024,
+      "x" : 0.789,
+      "y" : 0.351
+    },
+    {
+      "height" : 0.014,
+      "text" : "PFAND",
+      "width" : 0.089,
+      "x" : 0.17,
+      "y" : 0.36
+    },
+    {
+      "height" : 0.02,
+      "text" : "EUR 33,30",
+      "width" : 0.19,
+      "x" : 0.623,
+      "y" : 0.396
+    },
+    {
+      "height" : 0.017,
+      "text" : "SUMME",
+      "width" : 0.109,
+      "x" : 0.17,
+      "y" : 0.405
+    },
+    {
+      "height" : 0.006,
+      "text" : "===========",
+      "width" : 0.182,
+      "x" : 0.619,
+      "y" : 0.427
+    },
+    {
+      "height" : 0.011,
+      "text" : "=============",
+      "width" : 0.231,
+      "x" : 0.174,
+      "y" : 0.431
+    },
+    {
+      "height" : 0.017,
+      "text" : "EUR 33,30",
+      "width" : 0.162,
+      "x" : 0.656,
+      "y" : 0.446
+    },
+    {
+      "height" : 0.017,
+      "text" : "Geg. girocard",
+      "width" : 0.231,
+      "x" : 0.174,
+      "y" : 0.452
+    },
+    {
+      "height" : 0.016,
+      "text" : "Brutto",
+      "width" : 0.11,
+      "x" : 0.664,
+      "y" : 0.48
+    },
+    {
+      "height" : 0.013,
+      "text" : "Steuer",
+      "width" : 0.109,
+      "x" : 0.522,
+      "y" : 0.485
+    },
+    {
+      "height" : 0.013,
+      "text" : "Netto",
+      "width" : 0.089,
+      "x" : 0.384,
+      "y" : 0.487
+    },
+    {
+      "height" : 0.014,
+      "text" : "Steuer",
+      "width" : 0.11,
+      "x" : 0.174,
+      "y" : 0.489
+    },
+    {
+      "height" : 0.017,
+      "text" : "21,40",
+      "width" : 0.097,
+      "x" : 0.676,
+      "y" : 0.504
+    },
+    {
+      "height" : 0.015,
+      "text" : "1,40",
+      "width" : 0.073,
+      "x" : 0.559,
+      "y" : 0.506
+    },
+    {
+      "height" : 0.015,
+      "text" : "20,00",
+      "width" : 0.093,
+      "x" : 0.385,
+      "y" : 0.508
+    },
+    {
+      "height" : 0.017,
+      "text" : "7,0%",
+      "width" : 0.085,
+      "x" : 0.219,
+      "y" : 0.511
+    },
+    {
+      "height" : 0.013,
+      "text" : "A",
+      "width" : 0.024,
+      "x" : 0.174,
+      "y" : 0.513
+    },
+    {
+      "height" : 0.017,
+      "text" : "11,90",
+      "width" : 0.073,
+      "x" : 0.7,
+      "y" : 0.526
+    },
+    {
+      "height" : 0.017,
+      "text" : "1,90",
+      "width" : 0.077,
+      "x" : 0.559,
+      "y" : 0.528
+    },
+    {
+      "height" : 0.017,
+      "text" : "10,00",
+      "width" : 0.073,
+      "x" : 0.405,
+      "y" : 0.53
+    },
+    {
+      "height" : 0.018,
+      "text" : "в 19,0%",
+      "width" : 0.126,
+      "x" : 0.178,
+      "y" : 0.532
+    },
+    {
+      "height" : 0.016,
+      "text" : "Kasse 2",
+      "width" : 0.126,
+      "x" : 0.664,
+      "y" : 0.56
+    },
+    {
+      "height" : 0.015,
+      "text" : "Bon 4711",
+      "width" : 0.142,
+      "x" : 0.494,
+      "y" : 0.562
+    },
+    {
+      "height" : 0.013,
+      "text" : "14:31",
+      "width" : 0.089,
+      "x" : 0.372,
+      "y" : 0.567
+    },
+    {
+      "height" : 0.017,
+      "text" : "06.11.2025",
+      "width" : 0.183,
+      "x" : 0.178,
+      "y" : 0.568
+    },
+    {
+      "height" : 0.015,
+      "text" : "*** Kundenbeleg ***",
+      "width" : 0.336,
+      "x" : 0.336,
+      "y" : 0.599
+    },
+    {
+      "height" : 0.018,
+      "text" : "kontaktlos",
+      "width" : 0.18,
+      "x" : 0.647,
+      "y" : 0.618
+    },
+    {
+      "height" : 0.015,
+      "text" : "girocard",
+      "width" : 0.147,
+      "x" : 0.182,
+      "y" : 0.626
+    },
+    {
+      "height" : 0.015,
+      "text" : "00000000",
+      "width" : 0.143,
+      "x" : 0.684,
+      "y" : 0.641
+    },
+    {
+      "height" : 0.017,
+      "text" : "Terminal-ID",
+      "width" : 0.199,
+      "x" : 0.182,
+      "y" : 0.647
+    },
+    {
+      "height" : 0.017,
+      "text" : "33,30",
+      "width" : 0.094,
+      "x" : 0.737,
+      "y" : 0.662
+    },
+    {
+      "height" : 0.018,
+      "text" : "Betrag EUR",
+      "width" : 0.18,
+      "x" : 0.186,
+      "y" : 0.669
+    },
+    {
+      "height" : 0.018,
+      "text" : "Zahlung erfolgt",
+      "width" : 0.264,
+      "x" : 0.376,
+      "y" : 0.688
+    },
+    {
+      "height" : 0.019,
+      "text" : "Ihren Einkauf!",
+      "width" : 0.248,
+      "x" : 0.534,
+      "y" : 0.885
+    },
+    {
+      "height" : 0.02,
+      "text" : "Vielen Dank für",
+      "width" : 0.273,
+      "x" : 0.254,
+      "y" : 0.889
+    }
+  ]
+}

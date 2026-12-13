@@ -1,0 +1,53 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 400" role="img" aria-labelledby="t"><title id="t">A bank export, the same payments sorted into categories, and the month counted</title>
+<rect x="10" y="60" width="400" height="300" rx="18" fill="#F6F6F8" stroke="#E3E3E8"/>
+<text x="10" y="38" font-family="-apple-system,BlinkMacSystemFont,'Segoe UI',Helvetica,Arial,sans-serif" font-size="17" fill="#6B6B76" font-weight="600">Your bank’s file</text>
+<rect x="470" y="60" width="350" height="300" rx="18" fill="#F6F6F8" stroke="#E3E3E8"/>
+<text x="470" y="38" font-family="-apple-system,BlinkMacSystemFont,'Segoe UI',Helvetica,Arial,sans-serif" font-size="17" fill="#6B6B76" font-weight="600">Sorted</text>
+<rect x="880" y="60" width="310" height="300" rx="18" fill="#F6F6F8" stroke="#E3E3E8"/>
+<text x="880" y="38" font-family="-apple-system,BlinkMacSystemFont,'Segoe UI',Helvetica,Arial,sans-serif" font-size="17" fill="#6B6B76" font-weight="600">Counted</text>
+<text x="34" y="104" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,monospace" font-size="13.5" fill="#6B6B76">Buchungstag;Empfänger;Betrag</text>
+<text x="34" y="148" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,monospace" font-size="13.5" fill="#17171C">02.06.2025;Supermarkt Quarzstadt;-42,00</text>
+<circle cx="500" cy="99" r="7" fill="#2E9E6B"/>
+<text x="520" y="104" font-family="-apple-system,BlinkMacSystemFont,'Segoe UI',Helvetica,Arial,sans-serif" font-size="17" fill="#17171C" font-weight="600">Supermarkt Quarzstadt</text>
+<text x="520" y="124" font-family="-apple-system,BlinkMacSystemFont,'Segoe UI',Helvetica,Arial,sans-serif" font-size="13.5" fill="#6B6B76">Groceries</text>
+<text x="796" y="104" font-family="-apple-system,BlinkMacSystemFont,'Segoe UI',Helvetica,Arial,sans-serif" font-size="17" fill="#17171C" text-anchor="end">€42.00</text>
+<text x="34" y="192" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,monospace" font-size="13.5" fill="#17171C">03.06.2025;Miete Juni;-900,00</text>
+<circle cx="500" cy="153" r="7" fill="#7A5AF8"/>
+<text x="520" y="158" font-family="-apple-system,BlinkMacSystemFont,'Segoe UI',Helvetica,Arial,sans-serif" font-size="17" fill="#17171C" font-weight="600">Miete Juni</text>
+<text x="520" y="178" font-family="-apple-system,BlinkMacSystemFont,'Segoe UI',Helvetica,Arial,sans-serif" font-size="13.5" fill="#6B6B76">Rent</text>
+<text x="796" y="158" font-family="-apple-system,BlinkMacSystemFont,'Segoe UI',Helvetica,Arial,sans-serif" font-size="17" fill="#17171C" text-anchor="end">€900.00</text>
+<text x="34" y="236" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,monospace" font-size="13.5" fill="#17171C">05.06.2025;Stadtwerke Strom;-60,00</text>
+<circle cx="500" cy="207" r="7" fill="#C9952B"/>
+<text x="520" y="212" font-family="-apple-system,BlinkMacSystemFont,'Segoe UI',Helvetica,Arial,sans-serif" font-size="17" fill="#17171C" font-weight="600">Stadtwerke Strom</text>
+<text x="520" y="232" font-family="-apple-system,BlinkMacSystemFont,'Segoe UI',Helvetica,Arial,sans-serif" font-size="13.5" fill="#6B6B76">Utilities</text>
+<text x="796" y="212" font-family="-apple-system,BlinkMacSystemFont,'Segoe UI',Helvetica,Arial,sans-serif" font-size="17" fill="#17171C" text-anchor="end">€60.00</text>
+<text x="34" y="280" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,monospace" font-size="13.5" fill="#17171C">06.06.2025;Café Lumen;-8,00</text>
+<circle cx="500" cy="261" r="7" fill="#E2703A"/>
+<text x="520" y="266" font-family="-apple-system,BlinkMacSystemFont,'Segoe UI',Helvetica,Arial,sans-serif" font-size="17" fill="#17171C" font-weight="600">Café Lumen</text>
+<text x="520" y="286" font-family="-apple-system,BlinkMacSystemFont,'Segoe UI',Helvetica,Arial,sans-serif" font-size="13.5" fill="#6B6B76">Coffee &amp; snacks</text>
+<text x="796" y="266" font-family="-apple-system,BlinkMacSystemFont,'Segoe UI',Helvetica,Arial,sans-serif" font-size="17" fill="#17171C" text-anchor="end">€8.00</text>
+<text x="34" y="324" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,monospace" font-size="13.5" fill="#17171C">09.06.2025;Verkehrsbetriebe Ticket;-50,00</text>
+<circle cx="500" cy="315" r="7" fill="#2F7FD6"/>
+<text x="520" y="320" font-family="-apple-system,BlinkMacSystemFont,'Segoe UI',Helvetica,Arial,sans-serif" font-size="17" fill="#17171C" font-weight="600">Verkehrsbetriebe Ticket</text>
+<text x="520" y="340" font-family="-apple-system,BlinkMacSystemFont,'Segoe UI',Helvetica,Arial,sans-serif" font-size="13.5" fill="#6B6B76">Bus &amp; train</text>
+<text x="796" y="320" font-family="-apple-system,BlinkMacSystemFont,'Segoe UI',Helvetica,Arial,sans-serif" font-size="17" fill="#17171C" text-anchor="end">€50.00</text>
+<text x="906" y="104" font-family="-apple-system,BlinkMacSystemFont,'Segoe UI',Helvetica,Arial,sans-serif" font-size="15" fill="#6B6B76">June 2025</text>
+<text x="906" y="146" font-family="-apple-system,BlinkMacSystemFont,'Segoe UI',Helvetica,Arial,sans-serif" font-size="38" fill="#C8102E" font-weight="700">€1,060</text>
+<text x="906" y="182" font-family="-apple-system,BlinkMacSystemFont,'Segoe UI',Helvetica,Arial,sans-serif" font-size="14" fill="#17171C">Rent</text>
+<text x="1164" y="182" font-family="-apple-system,BlinkMacSystemFont,'Segoe UI',Helvetica,Arial,sans-serif" font-size="14" fill="#6B6B76" text-anchor="end">€900</text>
+<rect x="906" y="190" width="258" height="6" rx="3" fill="#E8E8EE"/><rect x="906" y="190" width="258" height="6" rx="3" fill="#7A5AF8"/>
+<text x="906" y="218" font-family="-apple-system,BlinkMacSystemFont,'Segoe UI',Helvetica,Arial,sans-serif" font-size="14" fill="#17171C">Utilities</text>
+<text x="1164" y="218" font-family="-apple-system,BlinkMacSystemFont,'Segoe UI',Helvetica,Arial,sans-serif" font-size="14" fill="#6B6B76" text-anchor="end">€60</text>
+<rect x="906" y="226" width="258" height="6" rx="3" fill="#E8E8EE"/><rect x="906" y="226" width="17" height="6" rx="3" fill="#C9952B"/>
+<text x="906" y="254" font-family="-apple-system,BlinkMacSystemFont,'Segoe UI',Helvetica,Arial,sans-serif" font-size="14" fill="#17171C">Bus &amp; train</text>
+<text x="1164" y="254" font-family="-apple-system,BlinkMacSystemFont,'Segoe UI',Helvetica,Arial,sans-serif" font-size="14" fill="#6B6B76" text-anchor="end">€50</text>
+<rect x="906" y="262" width="258" height="6" rx="3" fill="#E8E8EE"/><rect x="906" y="262" width="14" height="6" rx="3" fill="#2F7FD6"/>
+<text x="906" y="290" font-family="-apple-system,BlinkMacSystemFont,'Segoe UI',Helvetica,Arial,sans-serif" font-size="14" fill="#17171C">Groceries</text>
+<text x="1164" y="290" font-family="-apple-system,BlinkMacSystemFont,'Segoe UI',Helvetica,Arial,sans-serif" font-size="14" fill="#6B6B76" text-anchor="end">€42</text>
+<rect x="906" y="298" width="258" height="6" rx="3" fill="#E8E8EE"/><rect x="906" y="298" width="12" height="6" rx="3" fill="#2E9E6B"/>
+<text x="906" y="326" font-family="-apple-system,BlinkMacSystemFont,'Segoe UI',Helvetica,Arial,sans-serif" font-size="14" fill="#17171C">Coffee &amp; snacks</text>
+<text x="1164" y="326" font-family="-apple-system,BlinkMacSystemFont,'Segoe UI',Helvetica,Arial,sans-serif" font-size="14" fill="#6B6B76" text-anchor="end">€8</text>
+<rect x="906" y="334" width="258" height="6" rx="3" fill="#E8E8EE"/><rect x="906" y="334" width="6" height="6" rx="3" fill="#E2703A"/>
+<path d="M424 210h26m-9-9l9 9l-9 9" fill="none" stroke="#C8102E" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M834 210h26m-9-9l9 9l-9 9" fill="none" stroke="#C8102E" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>

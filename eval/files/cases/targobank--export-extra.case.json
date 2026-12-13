@@ -1,0 +1,48 @@
+{
+  "version": 1,
+  "file": "targobank--export-extra.csv",
+  "seed": 78,
+  "bank": "targobank",
+  "kind": "empty-rows",
+  "situation": "A spreadsheet saves unused rows at the end.",
+  "change": "empty-rows",
+  "provenance": {
+    "method": "original",
+    "fixture": "targobank.csv",
+    "reference": "targobank.csv.expected.json",
+    "sha256": "e1e200ba946f6e6cccc9227316c3c0b0cad8ed78f3da1ea4ca5a9df2a756b2f1"
+  },
+  "expected": {
+    "outcome": "read",
+    "payments": [
+      {
+        "date": "2026-02-06",
+        "amountCents": -3640,
+        "currency": "EUR",
+        "counterparty": null,
+        "text": "LASTSCHRIFT STADTWERKE NEBELTAL DE89990000010000707070 TESTDEFFXXX ABSCHLAG STROM FEBRUAR"
+      },
+      {
+        "date": "2026-02-04",
+        "amountCents": -2317,
+        "currency": "EUR",
+        "counterparty": null,
+        "text": "KARTENZAHLUNG FIKTIV MARKT MUSTERSTADT"
+      },
+      {
+        "date": "2026-02-03",
+        "amountCents": 180000,
+        "currency": "EUR",
+        "counterparty": null,
+        "text": "GUTSCHRIFT FIKTIV WERKE GMBH DE96100500000000123456 BELADEBEXXX GEHALT FEBRUAR 2026"
+      }
+    ]
+  },
+  "reimport": {
+    "originalIds": [
+      "902febcfd805f405628724e8",
+      "6a4f7e3daa01427455249889",
+      "03658c17dcec32704504e834"
+    ]
+  }
+}

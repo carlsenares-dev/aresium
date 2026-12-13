@@ -1,0 +1,9 @@
+node_modules/
+dist/
+eval/files/out/
+eval/sorting/judging/
+eval/sorting/disputed*.jsonl
+eval/history.csv
+.cache/local-places/
+data/local-places/de.json
+data/local-places/*.places.bin

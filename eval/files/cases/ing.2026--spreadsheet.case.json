@@ -1,0 +1,40 @@
+{
+  "version": 1,
+  "file": "ing.2026--spreadsheet.csv",
+  "seed": 78,
+  "bank": "ing",
+  "kind": "quotes-minimal",
+  "situation": "Excel or Numbers saves the downloaded statement again with local CSV settings.",
+  "change": "quotes-minimal; cells preserved, quotes retained wherever CSV syntax requires them.",
+  "provenance": {
+    "method": "original",
+    "fixture": "ing.2026.csv",
+    "reference": "ing.2026.csv.expected.json",
+    "sha256": "d1114194c9a0151e394dbae9161f2f5fcb36bb2c47dc82d23c0d1260f5114db8"
+  },
+  "expected": {
+    "outcome": "read",
+    "payments": [
+      {
+        "date": "2026-10-06",
+        "amountCents": -3640,
+        "currency": "EUR",
+        "counterparty": "Stadtwerke Nebeltal",
+        "text": "Abschlag Strom Oktober"
+      },
+      {
+        "date": "2026-10-05",
+        "amountCents": -2499,
+        "currency": "EUR",
+        "counterparty": "Fiktiv Buchladen",
+        "text": "Einkauf Bücher"
+      }
+    ]
+  },
+  "reimport": {
+    "originalIds": [
+      "d2b57f704082b3fe18a05480",
+      "459a45c2f578a03831716c4c"
+    ]
+  }
+}

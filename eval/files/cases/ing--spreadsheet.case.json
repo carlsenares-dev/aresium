@@ -1,0 +1,56 @@
+{
+  "version": 1,
+  "file": "ing--spreadsheet.csv",
+  "seed": 78,
+  "bank": "ing",
+  "kind": "trailing-columns",
+  "situation": "Excel or Numbers saves the downloaded statement again with local CSV settings.",
+  "change": "trailing-columns; cells preserved, quotes retained wherever CSV syntax requires them.",
+  "provenance": {
+    "method": "original",
+    "fixture": "ing.csv",
+    "reference": "ing.csv.expected.json",
+    "sha256": "77b05cfc7794eae29ffde9067e7679d990d85db2b5ccb2e785832d86df4f7a8b"
+  },
+  "expected": {
+    "outcome": "read",
+    "payments": [
+      {
+        "date": "2026-02-06",
+        "amountCents": -3640,
+        "currency": "EUR",
+        "counterparty": "Stadtwerke Nebeltal",
+        "text": "Abschlag Strom Februar"
+      },
+      {
+        "date": "2026-02-05",
+        "amountCents": -320,
+        "currency": "EUR",
+        "counterparty": "Café Märchen",
+        "text": "Lastschrift"
+      },
+      {
+        "date": "2026-02-05",
+        "amountCents": -320,
+        "currency": "EUR",
+        "counterparty": "Café Märchen",
+        "text": "Lastschrift"
+      },
+      {
+        "date": "2026-02-03",
+        "amountCents": 180000,
+        "currency": "EUR",
+        "counterparty": "Fiktiv Werke GmbH",
+        "text": "Gehalt Februar 2026"
+      }
+    ]
+  },
+  "reimport": {
+    "originalIds": [
+      "a510f528124dae26021c6e9f",
+      "f2059353ab90b82999e98536",
+      "b2b572cbcb53f7efc386e160",
+      "8137aaa870ad320805cf24f3"
+    ]
+  }
+}

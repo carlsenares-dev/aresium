@@ -1,0 +1,56 @@
+{
+  "version": 1,
+  "file": "volksbank--excel-iso.csv",
+  "seed": 78,
+  "bank": "volksbank",
+  "kind": "excel-iso",
+  "situation": "Numbers saves ISO dates and decimal points.",
+  "change": "iso dates; en-plain amounts; comma CSV.",
+  "provenance": {
+    "method": "original",
+    "fixture": "volksbank.csv",
+    "reference": "volksbank.csv.expected.json",
+    "sha256": "42842c0f03bbcc7a30401f43c6a214fb8b2389eb60fc63349ca87699d7103347"
+  },
+  "expected": {
+    "outcome": "read",
+    "payments": [
+      {
+        "date": "2026-02-03",
+        "amountCents": 180000,
+        "currency": "EUR",
+        "counterparty": "Fiktiv Werke GmbH",
+        "text": "Gehalt Februar 2026"
+      },
+      {
+        "date": "2026-02-04",
+        "amountCents": -320,
+        "currency": "EUR",
+        "counterparty": "Café Märchen",
+        "text": "Kartenzahlung girocard"
+      },
+      {
+        "date": "2026-02-04",
+        "amountCents": -320,
+        "currency": "EUR",
+        "counterparty": "Café Märchen",
+        "text": "Kartenzahlung girocard"
+      },
+      {
+        "date": "2026-02-06",
+        "amountCents": -3640,
+        "currency": "EUR",
+        "counterparty": "Stadtwerke Nebeltal",
+        "text": "Abschlag Strom Februar"
+      }
+    ]
+  },
+  "reimport": {
+    "originalIds": [
+      "0b75121c6c0407c10abd9144",
+      "8969d092dab6da71f66c166d",
+      "10d6e24d93d9f091e2619319",
+      "dfbf2d8c9df956b9039b9084"
+    ]
+  }
+}

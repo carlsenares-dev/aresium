@@ -1,0 +1,48 @@
+{
+  "version": 1,
+  "file": "sparkasse-mt940--encoding.csv",
+  "seed": 78,
+  "bank": "sparkasse-mt940",
+  "kind": "encoding-latin15",
+  "situation": "A bank download or spreadsheet uses a different text encoding and line ending.",
+  "change": "latin15; \"\\r\" record endings; unchanged cells.",
+  "provenance": {
+    "method": "original",
+    "fixture": "sparkasse-mt940.csv",
+    "reference": "sparkasse-mt940.csv.expected.json",
+    "sha256": "9b66a799e4367e8c3b8b9c208a0bc8560ccdd8693e5e7da55b71944f093d1fe6"
+  },
+  "expected": {
+    "outcome": "read",
+    "payments": [
+      {
+        "date": "2026-02-06",
+        "amountCents": -3640,
+        "currency": "EUR",
+        "counterparty": "Stadtwerke Nebeltal",
+        "text": "Abschlag Strom Februar"
+      },
+      {
+        "date": "2026-02-04",
+        "amountCents": -65000,
+        "currency": "EUR",
+        "counterparty": "Erika Mustermann",
+        "text": "Miete Februar Wohnung 3 DATUM 04.02.2026, 09.12 UHR"
+      },
+      {
+        "date": "2026-02-03",
+        "amountCents": 180000,
+        "currency": "EUR",
+        "counterparty": "Fiktiv Werke GmbH",
+        "text": "Gehalt Februar 2026"
+      }
+    ]
+  },
+  "reimport": {
+    "originalIds": [
+      "262e106aad7745154eddf922",
+      "2a7805c1c5ed2598c667b2c4",
+      "e27f985b8ddbdc138ad57b51"
+    ]
+  }
+}

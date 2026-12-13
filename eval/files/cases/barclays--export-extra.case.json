@@ -1,0 +1,48 @@
+{
+  "version": 1,
+  "file": "barclays--export-extra.csv",
+  "seed": 78,
+  "bank": "barclays",
+  "kind": "preamble",
+  "situation": "The bank adds account, period and balance lines above its table.",
+  "change": "preamble",
+  "provenance": {
+    "method": "original",
+    "fixture": "barclays.csv",
+    "reference": "barclays.csv.expected.json",
+    "sha256": "04e03f950f8825274d8d557e46993c8a48119f67ff1c978dc3bba26f2b500750"
+  },
+  "expected": {
+    "outcome": "read",
+    "payments": [
+      {
+        "date": "2026-02-04",
+        "amountCents": 10000,
+        "currency": "EUR",
+        "counterparty": "Gutschrift",
+        "text": "Gutschrift"
+      },
+      {
+        "date": "2026-02-02",
+        "amountCents": -161925,
+        "currency": "EUR",
+        "counterparty": "Fiktiv Reisebüro",
+        "text": "FIKTIV REISEBUERO HAMBURG DE"
+      },
+      {
+        "date": "2026-02-01",
+        "amountCents": -2317,
+        "currency": "EUR",
+        "counterparty": "Fiktiv Markt",
+        "text": "FIKTIV MARKT MUSTERSTADT DE"
+      }
+    ]
+  },
+  "reimport": {
+    "originalIds": [
+      "FICT0000000003",
+      "FICT0000000002",
+      "FICT0000000001"
+    ]
+  }
+}

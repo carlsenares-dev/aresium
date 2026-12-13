@@ -1,0 +1,25 @@
+name: A payment is sorted wrong
+description: A shop or a kind of payment lands in the wrong category, or in none.
+labels: [sorting]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        **Everything here is public.** The shop's name is enough. Leave out amounts, dates, towns and account numbers.
+  - type: input
+    id: text
+    attributes:
+      label: The shop, as it appears in the payment text
+      placeholder: "FIKTIVSHOP SAGT DANKE"
+    validations:
+      required: true
+  - type: input
+    id: category
+    attributes:
+      label: The category it gets now, and the one you'd expect
+    validations:
+      required: true
+  - type: textarea
+    id: more
+    attributes:
+      label: Anything else
