@@ -1,8 +1,9 @@
 import { cardMerchant, merchantKey, type SortingPayment } from "./merchant.js";
 import { shopWords, withoutShopReferences } from "./shop-words.js";
+import { inEnglishScope } from "./scope.js";
 import { shopIdentities } from "./shop-identity.js";
-import { starterCategory } from "./starter-rules.js";
-import { OWN_TRANSFERS, ownTransfers, type TransferPayment } from "./transfers.js";
+import { starterDecision, type StarterDecision } from "./starter-rules.js";
+import { isPotTransfer, OWN_TRANSFERS, ownTransfers, type TransferPayment } from "./transfers.js";
 import { findLocalPlace, resolveLocalPlaces, type LocalPlacesInput } from "./local-places.js";
 import { DEFAULT_CATEGORIES, BUILT_IN_CATEGORIES } from "../categories.js";
 import { tradeRepublicCardCategory, tradeRepublicCategory, tradeRepublicRow } from "./trade-republic.js";
@@ -11,17 +12,31 @@ export type Learned = Readonly<Record<string, string>>;
 export type SortResult = { categoryId: string | null; source: "structural" | "learned" | "starter" | null };
 
 const defaultSpending = new Set(DEFAULT_CATEGORIES.filter((category) => category.kind === "spend").map((category) => category.id));
+// Savings & investing and Own transfers: a payment sorted into one leaves the totals.
+const leavesTotals = new Set([...DEFAULT_CATEGORIES, ...BUILT_IN_CATEGORIES].filter((category) => category.kind === "transfer")
+  .map((category) => category.id));
+/** The starter decision's category, when the person has it. */
+const offered = ({ categoryId }: StarterDecision, categories: readonly { id: string }[]) =>
+  categoryId !== null && categories.some((c) => c.id === categoryId) ? categoryId : null;
 // A subset of the starter Salary rules with clear payroll meaning in the payment purpose.
 const clearSalaryWords = new Set([
   "arbeitsentgelt", "ausbildungsverguetung", "aushilfslohn", "entgeltabrechnung", "gehalt",
   "gehaltsabrechnung", "gehaltszahlung", "lohn", "lohnabrechnung", "lohnzahlung", "nettogehalt", "nettolohn",
   "verdienstabrechnung",
 ]);
+// The English Salary words with the same meaning, for payments in the English scope (./scope.ts) only; "net pay"
+// counts as the two words together.
+const clearEnglishSalaryWords = new Set(["payroll", "salary", "wages"]);
 // Erstattung can be inside a compound such as Kostenerstattungsbetrag.
 const reimbursementWord = /^(?:\p{L}*erstattung|auslagen|spesen|reisekosten|fahrtkosten|refund|reimbursement|expenses)/u;
 function hasClearSalaryWord(payment: SortingPayment): boolean {
-  return [payment.description, payment.bookingText]
-    .some((text) => text && shopWords(withoutShopReferences(text)).some((word) => clearSalaryWords.has(word)));
+  const english = inEnglishScope(payment);
+  return [payment.description, payment.bookingText].some((text) => {
+    if (!text) return false;
+    const words = shopWords(withoutShopReferences(text));
+    return words.some((word, i) => clearSalaryWords.has(word)
+      || (english && (clearEnglishSalaryWords.has(word) || (word === "net" && words[i + 1] === "pay"))));
+  });
 }
 
 function mentionsReimbursement(payment: SortingPayment): boolean {
@@ -53,10 +68,16 @@ export function sortPayments(payments: readonly TransferPayment[], options: {
   const shops = shopIdentities(distinct);
   const identities = new Map(distinct.map((key, index) => [key, shops[index]]));
   const rememberedShops = new Map<string, string>();
+  // For payments in the English scope (./scope.ts): a choice that takes payments out of the totals reaches only its own
+  // merchant key, never another line of the same shop (a card bill's or a bank's of the shop's name); a choice that
+  // counts still does, also beside such a choice.
+  const countedShops = new Map<string, string>();
   for (const key of learnedKeys) {
     const identity = identities.get(key)!;
     // No correction timestamps are available: the lexical first valid key breaks conflicts deterministically.
-    if (identity && allowed.has(learned[key]) && !rememberedShops.has(identity)) rememberedShops.set(identity, learned[key]);
+    if (!identity || !allowed.has(learned[key])) continue;
+    if (!rememberedShops.has(identity)) rememberedShops.set(identity, learned[key]);
+    if (!leavesTotals.has(learned[key]) && !countedShops.has(identity)) countedShops.set(identity, learned[key]);
   }
   return payments.map((payment, index) => {
     const bankRow = tradeRepublicRow(payment.raw);
@@ -68,11 +89,16 @@ export function sortPayments(payments: readonly TransferPayment[], options: {
     }
     const transfer = bankCategory ? null : transfers[index];
     if (transfer && transfer.rule !== "account-iban") return { categoryId: OWN_TRANSFERS, source: "structural" };
+    if (!bankCategory && isPotTransfer(payment)) return { categoryId: OWN_TRANSFERS, source: "structural" };
     if (bankCategory === null && !transfer) return { categoryId: null, source: null };
     const key = keys[index];
-    // An exact rule, even for a removed category, blocks fallback to somebody else's choice at this shop.
+    let decision: StarterDecision | undefined;
+    const starter = () => decision ??= starterDecision(payment, towns);
+    // An exact rule, even for a removed category, blocks fallback to somebody else's choice at this shop. In the English
+    // scope a line the reading takes for no shop at all (a card bill to the shop's card) takes only its own choice.
     const remembered = !key ? null : Object.hasOwn(learned, key) ? learned[key]
-      : rememberedShops.get(identities.get(key)!);
+      : !inEnglishScope(payment) ? rememberedShops.get(identities.get(key)!)
+      : starter().notAShop ? undefined : countedShops.get(identities.get(key)!);
     const amount = payment.amount ?? 0;
     // Payments out to a name learned as Salary fall through to the built-in list and other fallbacks,
     // so salary paid back stays out of Salary.
@@ -81,7 +107,7 @@ export function sortPayments(payments: readonly TransferPayment[], options: {
       // Only default spending categories have a known spending kind here. Custom categories keep their priority.
       // Check the full starter list so a recognized salary still surfaces when Salary is disabled.
       if (!bankCategory && Number.isFinite(amount) && amount > 0 && defaultSpending.has(remembered) && hasClearSalaryWord(payment)
-        && starterCategory(payment, allStarterCategories, towns) === "salary" && !mentionsReimbursement(payment)) {
+        && offered(starter(), allStarterCategories) === "salary" && !mentionsReimbursement(payment)) {
         return allowed.has("salary") ? { categoryId: "salary", source: "starter" } : { categoryId: null, source: null };
       }
       return { categoryId: remembered, source: "learned" };
@@ -90,8 +116,9 @@ export function sortPayments(payments: readonly TransferPayment[], options: {
     // A match to a disabled category still blocks less specific rules.
     const cardCategory = tradeRepublicCardCategory(bankRow);
     const starterCategories = localPlaces || cardCategory ? allStarterCategories : options.categories;
-    const proposed = bankCategory ?? starterCategory(payment, starterCategories, towns) ?? cardCategory
-      ?? (localPlaces ? findLocalPlace(payment, localPlaces)?.categoryId : undefined);
+    // A line the reading takes for no shop (a card bill, a payment to a person) reaches no merchant code or local place.
+    const proposed = bankCategory ?? offered(starter(), starterCategories)
+      ?? (starter().notAShop ? null : cardCategory ?? (localPlaces ? findLocalPlace(payment, localPlaces)?.categoryId : undefined));
     const categoryId = proposed && allowed.has(proposed) ? proposed : null;
     return { categoryId, source: categoryId ? "starter" : null };
   });

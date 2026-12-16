@@ -1,12 +1,14 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { buildShopList, NSI, refreshShopRules, type ShopList } from "../../scripts/build-shop-list.js";
+import { buildShopList, ENGLISH, NSI, refreshShopRules, type ShopList } from "../../scripts/build-shop-list.js";
 import { DENY, MARKETPLACES, MERCHANTS, NO_BRANCHES, PLAIN_VOWEL_WORDS, RULES, SHORT_BRANDS } from "../../scripts/shop-list.de.js";
+import * as english from "../../scripts/shop-list.en.js";
 import { BUILT_IN_CATEGORIES, DEFAULT_CATEGORIES, sortPayments, STARTER_RULES, starterCategory } from "./index.js";
 import { compileShopList } from "./sorting/shop-matcher.js";
 import { compactLength, shopSpellings, shopWords } from "./sorting/shop-words.js";
 import { findShop } from "./sorting/starter-rules.js";
 import shopFile from "./sorting/shops.de.json" with { type: "json" };
+import englishFile from "./sorting/shops.en.json" with { type: "json" };
 
 // Every text below is made up in the formats German banks print.
 const branch = (length: number) => "8".repeat(length);
@@ -502,4 +504,180 @@ test("the generator: German locations only, deny list, short names, family-name 
   const twice = buildShopList(nsi({ "brands/shop/supermarket": [item("Zweifach Beispiel", ["de"])],
     "brands/amenity/fuel": [item("Zweifach Beispiel", ["de"])] }));
   assert.deepEqual(twice.conflicts, ["zweifach beispiel: groceries, car-fuel"]);
+});
+
+// The English list (scripts/shop-list.en.ts), tried after the German one for payments imported under a GBP or USD home.
+const englishList = englishFile as unknown as ShopList;
+const key = (name: string) => shopWords(name).join(" ");
+
+test("both lists come from the same pinned NSI file and carry the same licence notice", () => {
+  assert.deepEqual(englishList.nsi, list.nsi);
+  assert.equal(englishList.nsi.sha256, NSI.sha256);
+  assert.match(englishList.about, /name-suggestion-index/);
+  assert.match(englishList.about, /GBP or USD/);
+});
+
+test("the English list file is the generator's output: hand-written rules in order, brands only when they ship", () => {
+  assert.deepEqual(englishList.rules, english.RULES);
+  assert.deepEqual([...englishList.merchants].sort(), [...english.MERCHANTS].sort());
+  assert.deepEqual(englishList.noBranches, english.NO_BRANCHES);
+  assert.deepEqual(englishList.plainVowelWords, english.PLAIN_VOWEL_WORDS);
+  assert.deepEqual(englishList.reading, english.READING);
+  assert.equal(englishList.brands.length > 0, english.SHIP_BRANDS);
+  const ids = new Set(all.map((c) => c.id));
+  for (const part of [englishList.rules, englishList.merchants, englishList.brands]) for (const entry of part) {
+    if (part === englishList.brands) assert.equal(entry.length, 2);
+    else assert.ok(["out", "in", "both"].includes(entry[2] as string), `${entry[0]}: ${entry[2]}`);
+    assert.ok(ids.has(entry[0]), entry[0]);
+    assert.ok(entry[1].length > 0 && entry[1].every((name) => typeof name === "string" && name.trim() === name), entry[0]);
+  }
+  const stale = { ...englishList, rules: [], merchants: [], noBranches: [], plainVowelWords: [] };
+  assert.deepEqual(refreshShopRules(stale, ENGLISH), englishList);
+  // A part the decisions no longer write leaves the list.
+  const outdated = { ...englishList, unsorted: ["quarz bank"], firstWordBrands: [] } as ShopList;
+  assert.deepEqual(refreshShopRules(outdated, ENGLISH), englishList);
+  // Without the brands the offline refresh leaves none behind.
+  const withoutBrands = refreshShopRules(englishList, { ...ENGLISH, shipBrands: false });
+  assert.deepEqual(withoutBrands.brands, []);
+});
+
+test("the reading's tables are the English list's own and never touch pay, rent, taxes or transfers", () => {
+  // The German list's file has no reading: its matcher reads every line as it always has.
+  assert.equal(Object.hasOwn(list, "reading"), false);
+  const reading = englishList.reading!;
+  const ids = new Set(all.map((c) => c.id));
+  const kept = ["salary", "taxes", "rent", "savings-investing", "own-transfers"];
+  for (const id of [...reading.shopCategories, ...reading.personCategories ?? [], ...reading.movesFrom, ...Object.keys(reading.moves)]) {
+    assert.ok(ids.has(id), id);
+    assert.ok(!kept.includes(id), id);
+  }
+  for (const id of Object.keys(reading.moves)) assert.ok(reading.shopCategories.includes(id), id);
+  for (const phrase of [...reading.billPhrases, ...reading.cardWords, ...reading.personWords, ...reading.processors,
+    ...reading.purchasePrefixes, ...Object.values(reading.moves).flat()]) {
+    assert.equal(key(phrase), phrase, phrase);
+  }
+});
+
+test("no English rule, merchant, brand or conflict decision sorts into Savings & investing or Own transfers", () => {
+  const transfers = new Set(all.filter((c) => c.kind === "transfer").map((c) => c.id));
+  assert.deepEqual([...transfers].sort(), ["own-transfers", "savings-investing"]);
+  for (const [id, names] of [...englishList.rules, ...englishList.merchants, ...englishList.brands]) {
+    assert.ok(!transfers.has(id), `${id}: ${names.join(", ")}`);
+  }
+  for (const [name, id] of Object.entries(english.NSI_CONFLICTS)) assert.ok(id === null || !transfers.has(id), name);
+  for (const id of Object.values(english.OSM_CATEGORIES)) assert.ok(!transfers.has(id), id);
+});
+
+test("English names of three characters or fewer are on the English short-brand list, each its own word", () => {
+  const short = new Set(english.SHORT_BRANDS.map(key));
+  for (const rule of compileShopList(englishList).rules) {
+    if (compactLength(rule.pattern) <= 3) assert.ok(short.has(key(rule.pattern)), rule.pattern);
+    assert.ok(compactLength(rule.pattern) >= 2, rule.pattern);
+  }
+  const m = compileShopList({ rules: english.RULES, merchants: english.MERCHANTS, brands: [] });
+  assert.equal(m.match({ counterparty: "BT GROUP PLC", amount: -40 }), "internet-phone");
+  assert.equal(m.match({ counterparty: "BTX Beispiel", amount: -40 }), null);
+  assert.equal(m.match({ counterparty: "IRS USATAXPYMT", amount: -600 }), "taxes");
+  assert.equal(m.match({ counterparty: "FIRST BIRSTALL", amount: -6 }), null);
+});
+
+test("no English brand is denied, names a marketplace, repeats a hand-written name or is a name the German list sorts", () => {
+  const deny = new Set(english.DENY.map(key)), marketplaces = new Set(english.MARKETPLACES.map(key));
+  const handWritten = new Set([...english.RULES, ...english.MERCHANTS].flatMap(([, names]) => names.flatMap((n) => shopSpellings(n, new Set()))));
+  const german = compileShopList(list);
+  for (const [, names] of englishList.brands) for (const name of names) {
+    assert.ok(!deny.has(key(name)), name);
+    assert.ok(!shopWords(name).some((w) => marketplaces.has(w)), name);
+    assert.ok(!shopSpellings(name, new Set()).some((s) => handWritten.has(s)), name);
+    assert.equal(german.match({ counterparty: name }), null, name);
+  }
+  // Within the English list a spelling belongs to one category.
+  const owner = new Map<string, string>();
+  for (const rule of compileShopList(englishList).rules) for (const spelling of shopSpellings(rule.pattern, new Set())) {
+    const before = owner.get(spelling);
+    assert.ok(before === undefined || before === rule.categoryId, `${rule.pattern}: ${before} and ${rule.categoryId}`);
+    owner.set(spelling, rule.categoryId);
+  }
+  // The decisions themselves: every denied, short, single and conflicting name is written as the build compares it.
+  for (const name of [...english.DENY, ...english.SHORT_BRANDS, ...english.KEEP_SINGLE, ...Object.keys(english.NSI_CONFLICTS)]) {
+    assert.ok(key(name).length > 0, name);
+  }
+});
+
+test("the English generator: UK and US areas only, the German list first, deny list, short names, conflicts decided", () => {
+  const item = (name: string, include: string[], exclude: string[] = []) =>
+    ({ displayName: name, locationSet: { include, exclude }, tags: { name, brand: name } });
+  const nsi = (items: Record<string, unknown[]>) => ({ _meta: { version: NSI.version }, nsi: Object.fromEntries(
+    Object.entries(items).map(([path, items]) => [path, { items }])) }) as Parameters<typeof buildShopList>[0];
+  const input = nsi({
+    "brands/shop/supermarket": [item("Quarzmart", ["gb"]), item("Lumenmart", ["us-ca.geojson"]), item("Nordmart", ["154"]),
+      item("Westmart", ["021"]), item("Fernmart", ["fr"]), item("Weltmart", ["001"]), item("Kanadamart", ["021"], ["us"]),
+      item("Tesco", ["gb"]), item("Target", ["us"]), item("Jigsaw", ["gb"]), item("Xy", ["gb"]), item("Penny", ["gb"])],
+    "brands/shop/bakery": [item("Quarzcrust", ["gb"])],
+  });
+  const { list: built, dropped, conflicts } = buildShopList(input, ENGLISH, list);
+  assert.deepEqual(built.brands, english.SHIP_BRANDS ? [["groceries", ["lumenmart", "nordmart", "quarzmart", "westmart"]]] : []);
+  assert.deepEqual(built.rules, english.RULES);
+  assert.deepEqual(dropped["kept by the German list"], ["penny", "tesco"]);
+  assert.deepEqual(dropped["covered by a hand-written rule of another category"], ["target (groceries; rule: shopping)"]);
+  assert.deepEqual(dropped["deny list"], ["jigsaw"]);
+  assert.deepEqual(dropped["three characters or fewer"], ["xy"]);
+  assert.deepEqual(dropped["one word in a family-name trade"], ["quarzcrust"]);
+  assert.deepEqual(conflicts, []);
+  const off = buildShopList(input, { ...ENGLISH, shipBrands: false }, list).list;
+  assert.deepEqual(off.brands, []);
+  const twice = buildShopList(nsi({ "brands/shop/supermarket": [item("Zweifach Beispiel", ["us"])],
+    "brands/amenity/fuel": [item("Zweifach Beispiel", ["gb"])] }), ENGLISH, list);
+  assert.deepEqual(twice.conflicts, ["zweifach beispiel: groceries, car-fuel"]);
+});
+
+test("the English generator takes no aliases from facilities run or sponsored by others: charging, bike and car sharing", () => {
+  const item = (name: string, include: string[], matchNames: string[]) =>
+    ({ displayName: name, locationSet: { include }, tags: { name, brand: name }, matchNames });
+  const input = { _meta: { version: NSI.version }, nsi: {
+    "brands/amenity/charging_station": { items: [item("Quarz Charge", ["gb"], ["quarz buses", "quarz group"])] },
+    "brands/amenity/bicycle_rental": { items: [item("Lumen Bikes", ["us"], ["lumen health insurance plan", "lumen region"])] },
+    "operators/amenity/car_sharing": { items: [item("Quarz Car Club", ["gb"], ["quarz energy supply"])] },
+    // A shop's aliases are other spellings of the shop itself: they stay.
+    "brands/shop/supermarket": { items: [item("Quarz Foods", ["gb"], ["quarz food market"])] },
+  } } as Parameters<typeof buildShopList>[0];
+  const names = buildShopList(input, ENGLISH, list).list.brands.flatMap(([id, ns]) => ns.map((n) => `${id}: ${n}`));
+  assert.deepEqual(names.sort(), english.SHIP_BRANDS ? ["car-fuel: quarz charge", "groceries: quarz food market",
+    "groceries: quarz foods", "taxi-sharing: lumen bikes", "taxi-sharing: quarz car club"] : []);
+  // Operator aliases that would sort the wrong payments are not in the shipped list either.
+  const shipped = new Set(englishList.brands.flatMap(([, ns]) => ns.map(key)));
+  for (const name of ["first bus", "first group", "metro boston", "blue cross blue shield of massachusetts bcbsma", "esb energy"]) {
+    assert.ok(!shipped.has(name), name);
+  }
+});
+
+test("the English generator leaves out cities, counties, councils and their departments: they collect more than fares", () => {
+  const operator = (name: string) => ({ displayName: name, locationSet: { include: ["us"] }, tags: { operator: name } });
+  const input = { _meta: { version: NSI.version }, nsi: { "transit/route/bus": { items: [
+    operator("City of Quarzford"), operator("Lumen County"), operator("Quarzford Department of Transportation"),
+    operator("Quarzford City Council"), operator("Lumen County Transit"), operator("City of Lumen Transit System"),
+    operator("Quarzford Department of Public Transportation"), operator("Confederated Tribes of the Quarz Reservation"),
+    operator("Quarz Tribes of Lumen Transit"),
+  ] } } } as Parameters<typeof buildShopList>[0];
+  const { list: built, dropped } = buildShopList(input, ENGLISH, list);
+  assert.deepEqual(dropped["a city, county or council"], ["city of quarzford", "confederated tribes of the quarz reservation",
+    "lumen county", "quarzford city council", "quarzford department of transportation"]);
+  assert.deepEqual(built.brands, english.SHIP_BRANDS ? [["bus-train", ["city of lumen transit system", "lumen county transit",
+    "quarz tribes of lumen transit", "quarzford department of public transportation"]]] : []);
+  for (const [, names] of englishList.brands) {
+    for (const name of names) assert.ok(!english.PUBLIC_BODY.test(key(name)), name);
+  }
+});
+
+test("the English list ships its one-word NSI names with the others; neither list keeps a part of its own for them", () => {
+  assert.ok(englishList.brands.some(([, names]) => names.some((name) => shopWords(name).length === 1)) === english.SHIP_BRANDS);
+  const item = (name: string) => ({ displayName: name, locationSet: { include: ["gb"] }, tags: { name, brand: name } });
+  const input = { _meta: { version: NSI.version }, nsi: { "brands/shop/supermarket": { items: [item("Quarzmart"), item("Quarz Foods")] } } } as
+    Parameters<typeof buildShopList>[0];
+  const { list: built } = buildShopList(input, ENGLISH, list);
+  assert.deepEqual(built.brands, english.SHIP_BRANDS ? [["groceries", ["quarz foods", "quarzmart"]]] : []);
+  for (const file of [list, englishList, built]) {
+    assert.equal(Object.hasOwn(file, "firstWordBrands"), false);
+    assert.equal(Object.hasOwn(file, "unsorted"), false);
+  }
 });

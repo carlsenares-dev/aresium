@@ -3,7 +3,8 @@ import { readFileSync } from "node:fs";
 import { test } from "node:test";
 import ts from "typescript";
 import names from "../../eval/sorting/person-names.json" with { type: "json" };
-import * as lists from "../../scripts/shop-list.de.js";
+import * as germanLists from "../../scripts/shop-list.de.js";
+import * as englishLists from "../../scripts/shop-list.en.js";
 import { DEFAULT_CATEGORIES, sortPayments } from "./index.js";
 import { byPriority } from "./sorting/shop-matcher.js";
 
@@ -17,13 +18,15 @@ function ordered(label: string, names: readonly string[]) {
 }
 
 test("shop names are alphabetical within each priority block", () => {
-  for (const [label, list] of Object.entries(lists)) {
-    if (label === "RULES" || label === "MERCHANTS") continue;
-    ordered(label, Array.isArray(list) ? list : Object.keys(list));
-  }
-  for (const [category, names, , ranks] of [...lists.RULES, ...lists.MERCHANTS]) {
-    ordered(category, names);
-    assert.deepEqual([...ranks].sort((a, b) => a - b), names.map((_, i) => i + 1));
+  for (const lists of [germanLists, englishLists]) {
+    for (const [label, list] of Object.entries(lists)) {
+      if (label === "RULES" || label === "MERCHANTS" || typeof list !== "object") continue;
+      ordered(label, Array.isArray(list) ? list : Object.keys(list));
+    }
+    for (const [category, names, , ranks] of [...lists.RULES, ...lists.MERCHANTS]) {
+      ordered(category, names);
+      assert.deepEqual([...ranks].sort((a, b) => a - b), names.map((_, i) => i + 1));
+    }
   }
 });
 

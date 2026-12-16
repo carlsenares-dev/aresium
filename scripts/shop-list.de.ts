@@ -295,7 +295,7 @@ export type Block = [string, string[], Direction, number[], "provider"?];
 
 // Several names can occur in one payment. Lower numbers win ties within the block and determine
 // STARTER_RULES order. A directional provider also identifies the shop for stored corrections.
-function block(category: string, direction: Direction, priorities: Record<string, number>, provider?: "provider"): Block {
+export function block(category: string, direction: Direction, priorities: Record<string, number>, provider?: "provider"): Block {
   const result: Block = [category, Object.keys(priorities), direction, Object.values(priorities)];
   if (provider) result.push(provider);
   return result;

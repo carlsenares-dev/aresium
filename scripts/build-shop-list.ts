@@ -1,17 +1,20 @@
-// Builds src/engine/sorting/shops.de.json, Aresium's built-in shop list: the German rules written by hand
-// (scripts/shop-list.de.ts) and brands from OpenStreetMap's name-suggestion-index (NSI), at a pinned version.
-// The full build checks and reads the pinned input in data/name-suggestion-index.
+// Builds Aresium's built-in shop lists from rules written by hand and brands from OpenStreetMap's
+// name-suggestion-index (NSI), at a pinned version:
+// - src/engine/sorting/shops.de.json from scripts/shop-list.de.ts, for every payment;
+// - src/engine/sorting/shops.en.json from scripts/shop-list.en.ts, tried after the German list for payments imported
+//   under a GBP or USD home (src/engine/sorting/starter-rules.ts).
+// Both come from the same NSI file, so the one licence notice covers both. The full build checks and reads the pinned
+// input in data/name-suggestion-index.
 import { createHash } from "node:crypto";
 import { readFile, writeFile } from "node:fs/promises";
 import { pathToFileURL } from "node:url";
 import { gunzipSync } from "node:zlib";
 import { DEFAULT_CATEGORIES, BUILT_IN_CATEGORIES } from "../src/engine/categories.js";
-import { compileShopList } from "../src/engine/sorting/shop-matcher.js";
+import { compileShopList, type ShopListData, type ShopReading } from "../src/engine/sorting/shop-matcher.js";
 import { compactLength, shopWords } from "../src/engine/sorting/shop-words.js";
-import {
-  DENY, KEEP_SINGLE, MARKETPLACES, MERCHANTS, NO_BRANCHES, NSI_CONFLICTS, OSM_CATEGORIES, PLAIN_VOWEL_WORDS, RULES,
-  SHORT_BRANDS, SURNAME_TRADES, type Block,
-} from "./shop-list.de.js";
+import * as germanDecisions from "./shop-list.de.js";
+import type { Block } from "./shop-list.de.js";
+import * as englishDecisions from "./shop-list.en.js";
 
 export const NSI = {
   name: "name-suggestion-index",
@@ -32,7 +35,6 @@ export const NSI = {
 } as const;
 
 const root = new URL("../", import.meta.url);
-export const SHOP_LIST_FILE = new URL("src/engine/sorting/shops.de.json", root);
 const nsiFile = new URL("data/name-suggestion-index/nsi.min.json.gz", root);
 
 export type ShopList = {
@@ -45,32 +47,125 @@ export type ShopList = {
   merchants: Block[];
   /** Merchants without numbered branches: a number after their name is not a branch. */
   noBranches: string[];
+  /** How the list's matcher reads a line (ShopReading); only in lists whose decisions have READING. */
+  reading?: ShopReading;
   /** NSI brands by category; within NSI the more specific (longer) name wins. */
   brands: [string, string[]][];
   /** Plain-vowel spellings never used because they are other words. */
   plainVowelWords: string[];
 };
 
-function handWrittenBlocks(): Pick<ShopList, "rules" | "merchants" | "noBranches" | "plainVowelWords"> {
+type NsiItem = { displayName: string; locationSet: { include?: unknown[]; exclude?: unknown[] };
+  matchNames?: string[]; tags: Record<string, string>; fromTemplate?: boolean };
+type NsiFile = { _meta: { version: string }; nsi: Record<string, { items: NsiItem[] }> };
+
+/** Every decision one list is built from, in the shape of scripts/shop-list.de.ts. */
+export type Decisions = {
+  OSM_CATEGORIES: Readonly<Record<string, string>>;
+  SURNAME_TRADES: readonly string[];
+  KEEP_SINGLE: readonly string[];
+  SHORT_BRANDS: readonly string[];
+  PLAIN_VOWEL_WORDS: readonly string[];
+  MARKETPLACES: readonly string[];
+  DENY: readonly string[];
+  NSI_CONFLICTS: Readonly<Record<string, string | null>>;
+  RULES: readonly Block[];
+  MERCHANTS: readonly Block[];
+  NO_BRANCHES: readonly string[];
+  /** NSI paths whose matchNames are left out: facilities whose aliases name an operator or sponsor. */
+  FACILITIES?: readonly string[];
+  /** NSI names of a city, county or council as such, left out. */
+  PUBLIC_BODY?: RegExp;
+  /** How the list's matcher reads a line, written into the list as it is. */
+  READING?: ShopReading;
+};
+
+/** One built-in list: where its decisions and its file are, which NSI brands are its own, and how it describes itself. */
+export type Market = {
+  decisions: Decisions;
+  /** The decisions file, as error messages name it. */
+  source: string;
+  file: URL;
+  about: string;
+  /** The NSI tags that hold a brand's names, besides its matchNames; transit lists use their network and operator. */
+  nameTags: readonly string[];
+  inArea(item: NsiItem): boolean;
+  /** Whether the NSI brands ship; without them the list holds only its hand-written part. */
+  shipBrands: boolean;
+};
+
+const licenceNote = "Brand data © name-suggestion-index contributors, BSD-3-Clause (licence below).";
+
+function codes(list: unknown[] | undefined): string[] {
+  return (list ?? []).map((code) => String(code).toLowerCase());
+}
+
+// Germany, Europe, the European Union, Western Europe, the world, a German state, or a German brand's own area.
+const GERMAN_AREAS = new Set([
+  "001", "150", "155", "aldi-sued.geojson", "de", "eu", "konsum-dresden.geojson", "konsum-leipzig.geojson",
+  "stadtmobil-suedbaden.geojson",
+]);
+function inGermany(item: NsiItem): boolean {
+  if (codes(item.locationSet.exclude).includes("de")) return false;
+  return codes(item.locationSet.include).some((code) => GERMAN_AREAS.has(code) || code.startsWith("de-"));
+}
+
+// The UK and the US, a sub-area of either ("gb-sct", "us-ca.geojson"), Northern America ("021") or Northern Europe
+// ("154"): englishDecisions.AREAS. A code counts unless its own country is excluded.
+function inUkOrUs(item: NsiItem): boolean {
+  const excluded = codes(item.locationSet.exclude);
+  const country = (code: string) => code === "021" ? "us" : code === "154" ? "gb" : code.slice(0, 2);
+  return codes(item.locationSet.include).some((code) =>
+    (englishDecisions.AREAS.includes(code) || code.startsWith("gb-") || code.startsWith("us-"))
+    && !excluded.includes(country(code)));
+}
+
+export const GERMAN: Market = {
+  decisions: germanDecisions,
+  source: "scripts/shop-list.de.ts",
+  file: new URL("src/engine/sorting/shops.de.json", root),
+  about: "Aresium's built-in shop list for Germany. Generated by scripts/build-shop-list.ts from scripts/shop-list.de.ts "
+    + `and the name-suggestion-index (nsi); do not edit by hand. ${licenceNote}`,
+  nameTags: ["name", "brand", "name:de", "brand:de"],
+  inArea: inGermany,
+  shipBrands: true,
+};
+
+export const ENGLISH: Market = {
+  decisions: englishDecisions,
+  source: "scripts/shop-list.en.ts",
+  file: new URL("src/engine/sorting/shops.en.json", root),
+  about: "Aresium's built-in shop list for the UK and the US, tried after the German list for payments imported under a "
+    + "GBP or USD home. Generated by scripts/build-shop-list.ts from scripts/shop-list.en.ts and the "
+    + `name-suggestion-index (nsi); do not edit by hand. ${licenceNote}`,
+  nameTags: ["name", "brand", "name:en", "brand:en"],
+  inArea: inUkOrUs,
+  shipBrands: englishDecisions.SHIP_BRANDS,
+};
+
+export const SHOP_LIST_FILE = GERMAN.file;
+
+function handWrittenBlocks({ RULES, MERCHANTS, NO_BRANCHES, PLAIN_VOWEL_WORDS, READING }: Decisions):
+  Pick<ShopList, "rules" | "merchants" | "noBranches" | "reading" | "plainVowelWords"> {
   return {
     rules: [...RULES],
     merchants: [...MERCHANTS].sort(byCategory),
     noBranches: [...NO_BRANCHES],
+    ...READING ? { reading: READING } : {},
     plainVowelWords: [...PLAIN_VOWEL_WORDS],
   };
 }
 
 /** Refresh hand-written rules without fetching NSI or changing its pinned brands. */
-export function refreshShopRules(before: ShopList | null): ShopList {
+export function refreshShopRules(before: ShopList | null, market: Market = GERMAN): ShopList {
   if (!before || before.nsi.sha256 !== NSI.sha256 || before.nsi.version !== NSI.version) {
     throw new Error("Offline refresh needs an existing shop list from the pinned NSI version");
   }
-  return { ...before, ...handWrittenBlocks() };
+  // Turning the brands back on needs the full build: offline, a list without them stays without them. Every other part
+  // comes from the decisions, so a part they no longer write leaves the list too.
+  const { plainVowelWords, ...written } = handWrittenBlocks(market.decisions);
+  return { about: before.about, nsi: before.nsi, ...written, brands: market.shipBrands ? before.brands : [], plainVowelWords };
 }
-
-type NsiItem = { displayName: string; locationSet: { include?: unknown[]; exclude?: unknown[] };
-  matchNames?: string[]; tags: Record<string, string>; fromTemplate?: boolean };
-type NsiFile = { _meta: { version: string }; nsi: Record<string, { items: NsiItem[] }> };
 
 const sha256 = (data: string) => createHash("sha256").update(data).digest("hex");
 export async function loadNsi(): Promise<NsiFile> {
@@ -81,19 +176,10 @@ export async function loadNsi(): Promise<NsiFile> {
   return file;
 }
 
-// Germany, Europe, the European Union, Western Europe, the world, a German state, or a German brand's own area.
-const GERMAN_AREAS = new Set([
-  "001", "150", "155", "aldi-sued.geojson", "de", "eu", "konsum-dresden.geojson", "konsum-leipzig.geojson",
-  "stadtmobil-suedbaden.geojson",
-]);
-function inGermany(item: NsiItem): boolean {
-  const codes = (list: unknown[] | undefined) => (list ?? []).map((code) => String(code).toLowerCase());
-  if (codes(item.locationSet.exclude).includes("de")) return false;
-  return codes(item.locationSet.include).some((code) => GERMAN_AREAS.has(code) || code.startsWith("de-"));
-}
-function itemNames(path: string, item: NsiItem): string[] {
-  const keys = path.startsWith("transit/") ? ["network", "operator"] : ["name", "brand", "name:de", "brand:de"];
-  return [...keys.map((key) => item.tags[key]), ...(item.matchNames ?? [])].filter((name): name is string => !!name);
+function itemNames(path: string, item: NsiItem, market: Market): string[] {
+  const keys = path.startsWith("transit/") ? ["network", "operator"] : market.nameTags;
+  const aliases = market.decisions.FACILITIES?.includes(path) ? [] : item.matchNames ?? [];
+  return [...keys.map((key) => item.tags[key]), ...aliases].filter((name): name is string => !!name);
 }
 
 const key = (name: string) => shopWords(name).join(" ");
@@ -105,8 +191,14 @@ const byCategory = (a: readonly [string, ...unknown[]], b: readonly [string, ...
 
 export type BuildReport = { list: ShopList; dropped: Record<string, string[]>; conflicts: string[] };
 
-/** Pure: the shop list from the NSI file and the decisions. Fails on an unknown category or an undecided conflict. */
-export function buildShopList(nsi: NsiFile): BuildReport {
+/**
+ * Pure: one market's shop list from the NSI file and its decisions. Fails on an unknown category or an undecided
+ * conflict. `germanList`, for a list tried after the German one: an NSI name the German list already sorts is left to
+ * it, since its rules and merchants come first and a brand of the same name keeps its German place.
+ */
+export function buildShopList(nsi: NsiFile, market: Market = GERMAN, germanList?: ShopListData): BuildReport {
+  const { DENY, KEEP_SINGLE, MARKETPLACES, MERCHANTS, NO_BRANCHES, NSI_CONFLICTS, OSM_CATEGORIES, PLAIN_VOWEL_WORDS,
+    PUBLIC_BODY, RULES, SHORT_BRANDS, SURNAME_TRADES } = market.decisions;
   const known = new Set(categoryOrder);
   const ids = [...Object.values(OSM_CATEGORIES), ...RULES.map(([id]) => id), ...MERCHANTS.map(([id]) => id),
     ...Object.values(NSI_CONFLICTS).filter((id): id is string => id !== null)];
@@ -121,21 +213,27 @@ export function buildShopList(nsi: NsiFile): BuildReport {
   // Without an amount every rule counts, whichever direction it is for.
   const handWritten = compileShopList({ rules: RULES, merchants: MERCHANTS, noBranches: NO_BRANCHES, brands: [],
     plainVowelWords: PLAIN_VOWEL_WORDS });
+  const german = germanList ? compileShopList(germanList) : null;
   const dropped: Record<string, Set<string>> = {};
   const drop = (reason: string, name: string) => (dropped[reason] ??= new Set()).add(name);
   // key → { the spelling kept in the file, the categories its items point to }
   const found = new Map<string, { name: string; categories: Set<string> }>();
   for (const [path, categoryId] of Object.entries(OSM_CATEGORIES)) {
     for (const item of nsi.nsi[path]?.items ?? []) {
-      if (item.fromTemplate || !inGermany(item)) continue; // car makes copied into car repair; other countries
-      for (const raw of itemNames(path, item)) {
+      if (item.fromTemplate || !market.inArea(item)) continue; // car makes copied into car repair; other countries
+      for (const raw of itemNames(path, item, market)) {
         const name = raw.normalize("NFC").toLowerCase().trim();
         const k = key(name);
         const words = k.split(" ");
+        const kept = german?.match({ counterparty: name }) ?? null;
         if (!/^[a-z0-9&+ ]+$/u.test(k)) drop("not in Latin letters", name);
         else if (!/[a-z]/u.test(k)) drop("no letters", name);
         else if (words.some((w) => marketplaces.has(w))) drop("marketplace or payment service", name);
+        else if (kept === categoryId) drop("kept by the German list", name);
+        // Reported separately, for review: the German list sorts this name into another category.
+        else if (kept) drop("kept by the German list in another category", `${name} (${categoryId}; German list: ${kept})`);
         else if (deny.has(k)) drop("deny list", name);
+        else if (PUBLIC_BODY?.test(k)) drop("a city, county or council", name);
         else if (compactLength(name) <= 3 && !short.has(k)) drop("three characters or fewer", name);
         else if (words.length === 1 && SURNAME_TRADES.includes(path) && !keepSingle.has(k)) drop("one word in a family-name trade", name);
         else {
@@ -171,13 +269,12 @@ export function buildShopList(nsi: NsiFile): BuildReport {
     names.add(name);
     brands.set(categoryId, names);
   }
-  const { plainVowelWords, ...written } = handWrittenBlocks();
+  const { plainVowelWords, ...written } = handWrittenBlocks(market.decisions);
   const list: ShopList = {
-    about: "Aresium's built-in shop list for Germany. Generated by scripts/build-shop-list.ts from scripts/shop-list.de.ts "
-      + "and the name-suggestion-index (nsi); do not edit by hand. Brand data © name-suggestion-index contributors, BSD-3-Clause (licence below).",
+    about: market.about,
     nsi: { ...NSI },
     ...written,
-    brands: [...brands].map(([id, names]) => [id, [...names].sort()] as [string, string[]]).sort(byCategory),
+    brands: !market.shipBrands ? [] : [...brands].map(([id, names]) => [id, [...names].sort()] as [string, string[]]).sort(byCategory),
     plainVowelWords,
   };
   return { list, conflicts, dropped: Object.fromEntries(Object.entries(dropped).map(([reason, names]) => [reason, [...names].sort()])) };
@@ -185,23 +282,22 @@ export function buildShopList(nsi: NsiFile): BuildReport {
 
 function count(list: ShopList): Map<string, number> {
   const counts = new Map<string, number>();
-  for (const [id, names] of [...list.rules, ...list.merchants, ...list.brands]) counts.set(id, (counts.get(id) ?? 0) + names.length);
+  for (const [id, names] of [...list.rules, ...list.merchants, ...list.brands]) {
+    counts.set(id, (counts.get(id) ?? 0) + names.length);
+  }
   return counts;
 }
 
-export async function writeShopList(offline = false): Promise<void> {
-  let before: ShopList | null = null;
-  try { before = JSON.parse(await readFile(SHOP_LIST_FILE, "utf8")) as ShopList; } catch { /* first run */ }
-  const { list, conflicts, dropped } = offline
-    ? { list: refreshShopRules(before), conflicts: [], dropped: {} }
-    : buildShopList(await loadNsi());
-  if (conflicts.length) throw new Error(`Decide these brands in NSI_CONFLICTS (scripts/shop-list.de.ts):\n${conflicts.join("\n")}`);
-  await writeFile(SHOP_LIST_FILE, JSON.stringify(list, null, 2) + "\n");
-  if (offline) console.log("Refreshed hand-written rules offline; existing NSI brands unchanged");
+async function readList(file: URL): Promise<ShopList | null> {
+  try { return JSON.parse(await readFile(file, "utf8")) as ShopList; } catch { return null; /* first run */ }
+}
+
+async function writeOne(market: Market, before: ShopList | null, { list, dropped }: Omit<BuildReport, "conflicts">): Promise<void> {
+  await writeFile(market.file, JSON.stringify(list, null, 2) + "\n");
   for (const [reason, names] of Object.entries(dropped)) console.log(`Left out (${reason}): ${names.length}`);
   const counts = count(list);
   console.log([...counts].sort(byCategory).map(([id, n]) => `${id} ${n}`).join(", "));
-  console.log(`Wrote ${SHOP_LIST_FILE.pathname}: ${[...counts.values()].reduce((a, b) => a + b, 0)} names`);
+  console.log(`Wrote ${market.file.pathname}: ${[...counts.values()].reduce((a, b) => a + b, 0)} names`);
   if (before) {
     // What changed, for review: every new NSI name should be a shop, not a word or a surname.
     const names = (l: ShopList) => new Set(l.brands.flatMap(([id, ns]) => ns.map((n) => `${id}: ${n}`)));
@@ -212,4 +308,24 @@ export async function writeShopList(offline = false): Promise<void> {
   }
 }
 
-if (process.argv[1] && pathToFileURL(process.argv[1]).href === import.meta.url) await writeShopList(process.argv.includes("--offline"));
+/** Writes the German list, then the English one, which leaves every name the German list sorts to it. */
+export async function writeShopLists(offline = false): Promise<void> {
+  const germanBefore = await readList(GERMAN.file), englishBefore = await readList(ENGLISH.file);
+  if (offline) {
+    await writeOne(GERMAN, germanBefore, { list: refreshShopRules(germanBefore), dropped: {} });
+    await writeOne(ENGLISH, englishBefore, { list: refreshShopRules(englishBefore, ENGLISH), dropped: {} });
+    console.log("Refreshed hand-written rules offline; existing NSI brands unchanged");
+    return;
+  }
+  const nsi = await loadNsi();
+  const german = buildShopList(nsi);
+  // Both are checked before either file is written: an undecided conflict changes neither.
+  const english = buildShopList(nsi, ENGLISH, german.list);
+  for (const [market, { conflicts }] of [[GERMAN, german], [ENGLISH, english]] as const) {
+    if (conflicts.length) throw new Error(`Decide these brands in NSI_CONFLICTS (${market.source}):\n${conflicts.join("\n")}`);
+  }
+  await writeOne(GERMAN, germanBefore, german);
+  await writeOne(ENGLISH, englishBefore, english);
+}
+
+if (process.argv[1] && pathToFileURL(process.argv[1]).href === import.meta.url) await writeShopLists(process.argv.includes("--offline"));
