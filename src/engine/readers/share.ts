@@ -84,10 +84,11 @@ export function shareableLayout(layout: CsvLayout): ShareableLayout | NotShareab
   const input = layout as unknown as Record<string, unknown> | null;
   if (!input || typeof input !== "object" || input.version !== 1) return no("invalid");
   const { separator, header, columnCount, dateFormat, numberFormat, columns, skipStatus, keepStatus, invertSign,
-    labelledText, currency } = input;
+    labelledText, currency, idNumberFormat, commaGrouping } = input;
 
   if (!SEPARATORS.includes(separator as never) || !DATE_FORMATS.includes(dateFormat as never)) return no("invalid");
   if (numberFormat !== "de" && numberFormat !== "en") return no("invalid");
+  if (idNumberFormat !== undefined && idNumberFormat !== "de" && idNumberFormat !== "en") return no("invalid");
   if (!Array.isArray(header) || !header.every((h) => typeof h === "string")) return no("invalid");
   if (header.length > MAX_COLUMNS) return no("tooWide");
   if (header.length === 0 && columnCount === undefined) return no("invalid"); // a file without a header row needs its width
@@ -133,19 +134,20 @@ export function shareableLayout(layout: CsvLayout): ShareableLayout | NotShareab
 
   if (!hasHeaderWords(header, copy)) return no("unrecognisedHeader");
 
+  const confirmedFormat = commaGrouping === "format" || commaGrouping === "decimal" ? commaGrouping : undefined;
   const shared: CsvLayout = {
     version: 1,
     separator: separator as CsvLayout["separator"],
     header: [...header],
     ...(columnCount !== undefined ? { columnCount: columnCount as number } : {}),
     dateFormat: dateFormat as CsvLayout["dateFormat"],
-    numberFormat,
+    numberFormat: confirmedFormat ? numberFormat : idNumberFormat ?? numberFormat,
+    ...(confirmedFormat ? { commaGrouping: confirmedFormat, ...(idNumberFormat ? { idNumberFormat } : {}) } : {}),
     columns: copy,
     ...(skipStatus !== undefined ? { skipStatus: [...(skipStatus as string[])] } : {}),
     ...(keepStatus !== undefined ? { keepStatus: [...(keepStatus as string[])] } : {}),
     ...(invertSign === true ? { invertSign: true } : {}),
     ...(labels ? { labelledText: labels } : {}),
-    ...(currency !== undefined ? { currency: currency as string } : {}),
   };
   if (utf8Length(JSON.stringify(shared)) > MAX_BYTES) return no("tooLarge");
   return { ok: true, layout: shared };

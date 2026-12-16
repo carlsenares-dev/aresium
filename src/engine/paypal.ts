@@ -12,9 +12,12 @@
 // The dashboard counts the purchase at its euro cost (keeping its category, tags and place) and leaves both
 // conversion rows out. If the euro row is missing, the rows stay visible with their original amounts
 // and the code is reported. The non-euro amounts do not enter the dashboard's totals.
+// The matching is the same whatever the dashboard's home currency: only the rows' own codes decide it. What follows
+// counts each row in the home currency only, so under a home other than EUR the folded purchase (a EUR row) counts
+// nowhere, and an unmatched set's rows count where they are in the home currency.
 
 import { isEuro } from "./readers/compat/util.js";
-import { euroCents } from "./phone-ledger.js";
+import { homeCents } from "./phone-ledger.js";
 
 // PayPal uses several full labels for bank and card deposits across export formats.
 // The transaction event codes are T0300–T0303 and T0700–T0701.
@@ -59,7 +62,11 @@ export function isPaypalBankWithdrawal(t: { description: string; raw?: unknown }
 const CONVERSION_TYPES = new Set(["Allgemeine Währungsumrechnung", "General Currency Conversion"]);
 const TYPE_KEYS = ["Typ", "Type"];
 const RELATED_KEYS = ["Zugehöriger Transaktionscode", "Reference Txn ID"];
-const EUR = "EUR";
+/**
+ * The currency a conversion set is folded into: the euro row. A constant, not the home currency, so matching (and the
+ * own-transfer rule that uses it) depends only on the rows' own codes; the folded purchase counts only under a EUR home.
+ */
+export const FOLD_CURRENCY = "EUR";
 
 type Row = { externalId: string | null; currency: string; amount: unknown; raw?: unknown };
 type ConversionRow = { externalId?: string | null; currency?: string | null; amount?: unknown; raw?: unknown };
@@ -74,6 +81,10 @@ function field(raw: unknown, keys: string[]): string | undefined {
 }
 
 const isConversion = (row: ConversionRow) => CONVERSION_TYPES.has(field(row.raw, TYPE_KEYS) ?? "");
+
+/** The purchase a currency conversion row names (its related transaction code); undefined for any other row. */
+export const conversionReference = (row: { raw?: unknown }): string | undefined =>
+  isConversion(row) ? field(row.raw, RELATED_KEYS) : undefined;
 
 function conversionPlan<T extends ConversionRow>(rows: readonly T[], scope: (row: T) => string = () => "") {
   const key = (row: T, id: string) => JSON.stringify([scope(row), id]);
@@ -97,7 +108,7 @@ function conversionPlan<T extends ConversionRow>(rows: readonly T[], scope: (row
     const purchase = key(row, row.externalId);
     const eurLeg = eurLegByPurchase.get(purchase);
     if (!eurLeg) { unmatched.push(row.externalId); continue; }
-    replaced.set(row, { ...row, amount: eurLeg.amount, currency: EUR });
+    replaced.set(row, { ...row, amount: eurLeg.amount, currency: FOLD_CURRENCY });
     const legs = conversionsByPurchase.get(purchase)!;
     sets.set(row, { eurLeg, legs });
     for (const conversion of legs) dropped.add(conversion);
@@ -132,14 +143,14 @@ export function foldPhonePaypal<T extends Row & { id: string; amount: number }>(
   const splitPurchaseIds: string[] = [];
   for (const row of admitted) {
     if (conversionIds.has(row.id)) {
-      if (isEuro(row.currency)) timing.push({ row, cents: euroCents(row.amount) });
+      if (isEuro(row.currency)) timing.push({ row, cents: homeCents(row.amount) });
       continue;
     }
     const set = byPurchase.get(row.id);
     const eur = set && booked.get(set.eurLeg.id);
     if (eur && set.legs.every((leg) => booked.has(leg.id))) {
-      rows.push({ ...row, amount: eur.amount, currency: EUR });
-      timing.push({ row, cents: -euroCents(eur.amount) });
+      rows.push({ ...row, amount: eur.amount, currency: FOLD_CURRENCY });
+      timing.push({ row, cents: -homeCents(eur.amount) });
     } else {
       rows.push(row);
       if (set) splitPurchaseIds.push(row.id);

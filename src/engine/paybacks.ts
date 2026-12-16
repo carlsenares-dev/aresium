@@ -1,7 +1,7 @@
 // Hand-made links between stored payments, after PayPal folding and before the dashboard counts them.
 // Work in cents so many partial links cannot leave a fraction of a cent behind. Never alter the bank amounts.
 import type { PaybackIgnored, PaybackMarks } from "./counting.js";
-import { isEuro } from "./readers/compat/util.js";
+import { isHome } from "./readers/compat/util.js";
 import { isCashWithdrawal } from "./receipts/count.js";
 import type { SuspendedPayback } from "./phone-ledger.js";
 import type { SourceCategory, SourcePayment } from "./source.js";
@@ -11,10 +11,14 @@ const validAmount = (amount: number) => Number.isFinite(amount) && amount > 0
   && cents(amount) > 0 && Number.isSafeInteger(cents(amount)) && Math.abs(amount - cents(amount) / 100) <= 1e-9;
 const compare = (a: string, b: string) => a < b ? -1 : a > b ? 1 : 0;
 
-/** `subtract` false keeps every link and its limits, but both payments count as the bank booked them (no `counted`). */
+/**
+ * `subtract` false keeps every link and its limits, but both payments count as the bank booked them (no `counted`).
+ * Both ends of a link must be in the home currency; the reasons "payer-not-euros" and "target-not-euros" name an end
+ * that is not (their names stay as they are: callers read them).
+ */
 export function countPaybacks(
   originals: readonly SourcePayment[], stored: readonly SourcePayment[], categories: readonly SourceCategory[],
-  subtract = true,
+  home: string, subtract = true,
   live?: {
     absent: ReadonlySet<string>; reclassified: ReadonlySet<string>; splitFx: ReadonlySet<string>;
     omittedPayers: readonly Pick<SourcePayment, "id" | "paysBack">[];
@@ -52,7 +56,7 @@ export function countPaybacks(
   for (const original of payers) {
     const payer = byId.get(original.id);
     const payerReason = !payer ? "payer-not-counted" : payer.amount <= 0 ? "payer-not-money-in"
-      : isTransfer(payer) ? "payer-transfer" : !isEuro(payer.currency) ? "payer-not-euros" : null;
+      : isTransfer(payer) ? "payer-transfer" : !isHome(payer.currency, home) ? "payer-not-euros" : null;
     const payerInactive = live?.absent.has(original.id)
       || (payerReason === "payer-transfer" && live?.reclassified.has(original.id))
       || (payerReason === "payer-not-euros" && live?.splitFx.has(original.id));
@@ -75,7 +79,7 @@ export function countPaybacks(
         : target.amount >= 0 ? "target-not-money-out"
         : isTransfer(target) ? "target-transfer"
         : isCashWithdrawal(target) ? "target-withdrawal"
-        : !isEuro(target.currency) ? "target-not-euros"
+        : !isHome(target.currency, home) ? "target-not-euros"
         : !validAmount(link.amount) ? "invalid-amount" : null;
       if (!target || reason) {
         ignored.push({ from: original.id, to: link.payment, reason: reason ?? "target-missing" });

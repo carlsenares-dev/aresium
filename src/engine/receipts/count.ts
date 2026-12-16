@@ -14,13 +14,11 @@
 //   What it takes from cash received needs no row: that cash counted as income, and its spending counts where it is.
 // - The Cash page (`cashView`) lists every cash movement from the wallet's side. It is a view and counts nowhere.
 import type { CashMonth, CashMovement, CashView } from "../counting.js";
-import { isEuro } from "../readers/compat/util.js";
+import { isHome } from "../readers/compat/util.js";
 import { dayNumber, parseDay } from "../dates.js";
 import { findShop } from "../sorting/starter-rules.js";
 import type { SourcePayment, SourceReceipt } from "../source.js";
 
-/** The dashboard's money. A receipt in another currency counts only once the app has its euro amount. */
-export const DASHBOARD_CURRENCY = "EUR";
 /** How far back cash spent looks by itself for the source it was paid from: about three months. */
 export const CASH_LOOKBACK_DAYS = 92;
 /** The place shown on a withdrawal's covered row (the app may show its own words for it: the row has `coveredBy`). */
@@ -83,15 +81,16 @@ export const isCashWithdrawal = (p: SourcePayment) =>
 /**
  * How the receipts and cash entries count (`payments`: what the dashboard counts, in date order). `paymentIds` are all
  * stored payments' ids in scope. A receipt becomes provisional if its booking is missing or past the cutoff.
- * The phone's left-out bookings suppress their joined receipts.
+ * The phone's left-out bookings suppress their joined receipts. Only receipts and entries in the home currency count
+ * (one in another currency counts once the app has its amount in the home currency); their rows are in it.
  */
 export function countReceipts(
   payments: readonly SourcePayment[], receipts: readonly SourceReceipt[], paymentIds: ReadonlySet<string>,
-  live?: { today: string; excludedPaymentIds: ReadonlySet<string> },
+  live: { today: string; excludedPaymentIds: ReadonlySet<string> } | undefined, home: string,
 ): ReceiptCount {
   const rows: ReceiptRow[] = [];
   const row = (r: SourceReceipt, amount: number): ReceiptRow => ({
-    id: r.id, externalId: "", date: day(r.date), amount, currency: DASHBOARD_CURRENCY, balance: null,
+    id: r.id, externalId: "", date: day(r.date), amount, currency: home, balance: null,
     description: r.shop ?? "", counterparty: r.shop ?? "", category: r.category, receiptId: r.id,
   });
   const received: SourceReceipt[] = [];
@@ -99,7 +98,7 @@ export function countReceipts(
   for (const r of checked(receipts)) {
     if (live && (day(r.date) > live.today || live.excludedPaymentIds.has(r.paymentId ?? ""))) continue;
     if (r.paymentId != null && paymentIds.has(r.paymentId)) continue; // joined: the payment counts
-    if (!isEuro(r.currency)) continue;
+    if (!isHome(r.currency, home)) continue;
     if (r.method === "card") rows.push({ ...row(r, -r.total), provisional: true });
     else if (r.direction === "in") { rows.push(row(r, r.total)); received.push(r); }
     else { rows.push(row(r, -r.total)); spent.push(r); }
@@ -144,7 +143,7 @@ export function countReceipts(
   for (const s of sources) {
     if (s.payment === null || s.left === s.amount) continue;
     rows.push({
-      id: `${s.id}:covered`, externalId: "", date: s.date, amount: (s.amount - s.left) / 100, currency: DASHBOARD_CURRENCY,
+      id: `${s.id}:covered`, externalId: "", date: s.date, amount: (s.amount - s.left) / 100, currency: home,
       balance: null, description: COVERED_PLACE, counterparty: COVERED_PLACE, category: s.payment.category,
       tags: [...(s.payment.tags ?? [])], coveredBy: [...s.by],
     });

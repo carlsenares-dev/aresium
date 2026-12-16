@@ -12,8 +12,9 @@
 import { currencyCode } from "./compat/util.js";
 import { bookingIds } from "./ids.js";
 import { accountName, BankFileError, findIban } from "./table.js";
-import { addAmounts, cleanText, negate, normalizeIban, parseAmountStrict, parseDate, sameAmount, sepaPaymentText, statementProblem } from "./values.js";
+import { accountIdentity, addAmounts, cleanText, negate, normalizeIban, parseAmountStrict, parseDate, sameAmount, sepaPaymentText, statementProblem } from "./values.js";
 import type { BankAccount, BankFile, BankTxn, StatementProblem } from "./types.js";
+import { evidenceOf, readerOptions, settle, statedCode, type AccountDeclaration, type Evidence, type ReaderOptions } from "./currency.js";
 
 type Field = { tag: string; value: string };
 
@@ -39,7 +40,7 @@ const amountOf = (value: string) => parseAmountStrict(value.endsWith(",") ? `${v
 
 // :60F: / :60M: / :62F: / :62M: "C240101EUR1234,56" → signed amount.
 type Balance = { amount: string; currency: string };
-type BalanceField = { balance: Balance | null; day: string | null; intermediate: boolean };
+type BalanceField = { balance: Balance | null; code?: string; day: string | null; intermediate: boolean };
 type StatementChain = { start: string | null; end: string | null; days: (string | null)[] };
 function balanceOf(value: string): Balance | null {
   const m = /^([CD])(\d{6})([A-Za-z]{3})([\d,]+)$/.exec(value);
@@ -91,21 +92,34 @@ function details86(value: string): Details {
   };
 }
 
-export function readMt940(text: string): BankFile {
+// With currency options (./currency.ts).
+export function readMt940(text: string, options?: ReaderOptions): BankFile {
+  const checked = readerOptions(options);
+  if (!checked) return readMt940Evidence(text).file;
+  return settle(readMt940Evidence(text, true), checked);
+}
+
+// readMt940 with its currency evidence: a booking is stated in its own statement's code, the opening balance's
+// (:60F:/:60M:; without a readable one, the closing's), never a code carried over from the statement before. A
+// statement whose opening and closing codes disagree states nothing: its bookings are open.
+export function readMt940Evidence(text: string, withCurrencies = false): Evidence {
   const list = fields(text);
   if (!list.some((f) => f.tag === "61") && !list.some((f) => f.tag === "20")) {
     throw new BankFileError("mt940", "This file is not an MT940 statement.");
   }
   type Pending = Omit<BankTxn, "externalId"> & { idFields: string };
   const transactions: Pending[] = [];
+  const stated: (string | undefined)[] = [];
   let iban: string | undefined, accountNumber = "", currency = "EUR", skipped = 0;
   let statement = -1;
+  const declarations: AccountDeclaration[] = [];
   const openings = new Map<number, BalanceField>(), closings = new Map<number, BalanceField>();
   const accountIds = new Set<string>(), unreadableStatements = new Map<number, number>();
   const pageAccounts = new Map<number, string>();
-  const bookings = new Map<number, Pending[]>();
+  const bookings = new Map<number, number[]>();
   const dates = new Map<number, (string | null)[]>();
   const fundsCodes = new Map<number, Set<string>>();
+  const bookingFunds = new Map<number, string>();
   const intradayStatements = new Set<number>();
   // Classify the whole statement even if the intraday tag follows a :61: line.
   for (const { tag } of list) {
@@ -129,15 +143,20 @@ export function readMt940(text: string): BankFile {
       const accountID = value.replace(/\s/g, "").toUpperCase();
       accountIds.add(accountID);
       pageAccounts.set(statement, accountID);
-      iban ??= findIban(value);
+      const writtenIban = findIban(value);
+      if (withCurrencies && accountID) declarations.push({ kind: "identity", value: accountIdentity(writtenIban ?? value), column: ":25:" });
+      iban ??= writtenIban;
       accountNumber ||= value.split("/").pop()!.replace(/[^0-9]/g, "");
     } else if (field.tag === "60F" || field.tag === "60M" || field.tag === "62F" || field.tag === "62M") {
       const value = field.value.split("\n", 1)[0].trim();
       const balance = balanceOf(value);
-      const entry = { balance, day: date6(value.slice(1, 7)), intermediate: field.tag.endsWith("M") };
+      const code = withCurrencies ? currencyCode(/^[CD]\d{6}([A-Za-z]{3})/.exec(value)?.[1]) : undefined;
+      const entry = { balance, code, day: date6(value.slice(1, 7)), intermediate: field.tag.endsWith("M") };
       if (field.tag.startsWith("60")) {
         openings.set(statement, entry);
         if (balance) currency = balance.currency;
+        const declared = statedCode(code);
+        if (declared) declarations.push({ kind: "currency", value: declared, column: `:${field.tag}:` });
       } else {
         closings.set(statement, entry);
         last = null;
@@ -158,7 +177,8 @@ export function readMt940(text: string): BankFile {
         unreadableStatements.set(statement, (unreadableStatements.get(statement) ?? 0) + 1);
         continue;
       }
-      if (m[4]) {
+      if (m[4] && withCurrencies) bookingFunds.set(transactions.length, m[4]);
+      if (m[4] && !withCurrencies) {
         const codes = fundsCodes.get(statement) ?? new Set<string>();
         codes.add(m[4]);
         fundsCodes.set(statement, codes);
@@ -174,10 +194,10 @@ export function readMt940(text: string): BankFile {
         raw: { ":61:": field.value, ":86:": "" },
         idFields: field.value.trim(),
       };
-      transactions.push(last);
       const own = bookings.get(statement) ?? [];
-      own.push(last);
+      own.push(transactions.length);
       bookings.set(statement, own);
+      transactions.push(last);
     } else if (field.tag === "86" && last) {
       const d = details86(field.value);
       last.description = d.text || d.kind || d.name || "(no description)";
@@ -214,24 +234,39 @@ export function readMt940(text: string): BankFile {
   }
 
   const statementProblems: StatementProblem[] = [];
+  const problemStatements: { settled?: string; rows: number[] }[] = [];
   let skippedBookedCount = 0;
   for (let index = -1; index <= statement; index++) {
     if (intradayStatements.has(index)) continue;
     const openingField = openings.get(index), closingField = closings.get(index);
     const opening = openingField?.balance, closing = closingField?.balance;
-    const own = bookings.get(index) ?? [];
+    const rows = bookings.get(index) ?? [];
+    const own = rows.map((row) => transactions[row]);
+    const openingCode = openingField?.code, closingCode = closingField?.code;
+    const currencyConflict = openingCode && closingCode && openingCode !== closingCode;
+    const settled = currencyConflict ? undefined : statedCode(openingCode);
+    let incompatibleFunds = false;
+    if (withCurrencies) for (const row of rows) {
+      const funds = bookingFunds.get(row);
+      if (settled && funds && funds !== settled.slice(-1)) incompatibleFunds = true;
+      else stated[row] = settled;
+    }
     const { start, end, days } = chains.get(index)!;
+    const problem = (reason: StatementProblem["reason"]) => {
+      statementProblems.push(statementProblem(reason, days, start, end));
+      problemStatements.push({ settled: incompatibleFunds ? undefined : settled, rows });
+    };
     const statementCurrency = opening?.currency ?? closing?.currency ?? own[0]?.currency;
     const unreadable = unreadableStatements.get(index) ?? 0;
     skippedBookedCount += unreadable;
-    if (pagesAfterGap.has(index) || opening === null || closing === null) {
-      statementProblems.push(statementProblem("mismatch", days, start, end));
+    if (pagesAfterGap.has(index) || opening === null || closing === null || (withCurrencies && currencyConflict)) {
+      problem("mismatch");
       continue;
     }
     const codes = fundsCodes.get(index);
     const otherCurrency = codes && (codes.size !== 1 || !codes.has(statementCurrency?.slice(-1) ?? ""));
-    if (unreadable || otherCurrency || own.some((t) => t.currency !== statementCurrency)) {
-      statementProblems.push(statementProblem("skippedBooked", days, start, end));
+    if (unreadable || (withCurrencies ? incompatibleFunds : otherCurrency || own.some((t) => t.currency !== statementCurrency))) {
+      problem("skippedBooked");
       continue;
     }
     // A missing or differently denominated balance gives no comparable total.
@@ -239,11 +274,11 @@ export function readMt940(text: string): BankFile {
     let running = opening.amount;
     const after = own.map((t) => (running = addAmounts(running, t.amount)));
     if (!sameAmount(running, closing.amount)) {
-      statementProblems.push(statementProblem("mismatch", days, start, end));
+      problem("mismatch");
       continue;
     }
     // Only a final closing in a single-account file in booking order certifies per-booking balances.
-    if (closingField?.intermediate || accountIds.size > 1 || opening.currency !== currency
+    if (closingField?.intermediate || accountIds.size > 1 || (withCurrencies ? settled === undefined : opening.currency !== currency)
         || !own.every((t, i) => i === 0 || own[i - 1].bookingDate <= t.bookingDate)) continue;
     own.forEach((t, i) => {
       t.balance = after[i];
@@ -254,7 +289,7 @@ export function readMt940(text: string): BankFile {
   const ids = bookingIds(transactions.map((t) => t.idFields));
   const account: BankAccount = { name: iban ? accountName("Bank", iban) : accountNumber ? `Bank ••${accountNumber.slice(-4)}` : "Bank", currency };
   if (iban) account.iban = iban;
-  return {
+  const file: BankFile = {
     format: "mt940",
     account,
     transactions: transactions.map(({ idFields: _, ...t }, i) => ({ externalId: ids[i], ...t })),
@@ -262,4 +297,7 @@ export function readMt940(text: string): BankFile {
     ...(skippedBookedCount ? { skippedBookedCount } : {}),
     ...(statementProblems.length ? { statementProblems } : {}),
   };
+  const evidence = evidenceOf(file, stated, { statements: problemStatements });
+  const balanceCodes = new Map(file.transactions.flatMap((row, i) => row.balanceChecked && stated[i] ? [[row, stated[i]]] : []));
+  return { ...evidence, declarations, balanceCodes };
 }

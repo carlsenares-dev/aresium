@@ -1,0 +1,4 @@
+Date,Time,TimeZone,Name,Type,Status,Currency,Gross,Fee,Net,Transaction ID,Reference Txn ID
+"03/02/2026","10:00:00","CET","Tavrix Hofladen","Express Checkout Payment","Completed","EUR","-15.00","0.00","-15.00","QZ3101",""
+"03/05/2026","10:00:00","CET","Kivdorn Textil","Express Checkout Payment","Completed","EUR","-25.00","0.00","-25.00","QZ3102",""
+"03/09/2026","10:00:00","CET","","Bank Deposit to PP Account","Completed","EUR","40.00","0.00","40.00","QZ3103",""

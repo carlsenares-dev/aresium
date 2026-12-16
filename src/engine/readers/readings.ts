@@ -7,11 +7,15 @@
 //
 // The changes the guess itself is unsure of come first (LayoutGuess.unsure); then the ones it has no proof against
 // (a credit card that lists purchases as positive amounts, say), so a confident wrong guess can still be corrected.
-import { analyseCsv, balanceFits, complementary, type AnalysedColumn } from "./guess.js";
-import { bankTableText, dateConfirmation, detectBankFile } from "./read.js";
-import { BankFileError, checkedCsvRows, findTable, readTable, signMark } from "./table.js";
-import { parseAmountStrict, type DateFormat } from "./values.js";
-import type { BankTxn, CsvLayout, LayoutGuess } from "./types.js";
+import { PREVIEW_PAYMENTS, previewOf, readCandidate, type CompletedReading } from "./candidate.js";
+import { currencyCandidates, type CurrencyMap } from "./bindings.js";
+import { analyseCsv, analyseCsvTable, balanceFits, complementary, type AnalysedColumn } from "./guess.js";
+import { bankTableInput, dateConfirmation, detectBankFile, locateBankTable } from "./read.js";
+import { readerOptions, type CurrencyCheck, type ReaderOptions } from "./currency.js";
+import { BankFileError, checkedCsvRows, findTable, layoutCurrencyMap, readTable, readTableEvidence, signMark } from "./table.js";
+import { type InferenceBalance } from "./resolve-row.js";
+import { parseAmountStrict, readMonetaryCell, type DateFormat } from "./values.js";
+import type { BankFile, BankTxn, CsvLayout, LayoutGuess } from "./types.js";
 
 // What a reading changes in the guessed layout:
 // - dateFormat: day and month the other way round (03/04 is 3 April or 4 March)
@@ -23,18 +27,21 @@ import type { BankTxn, CsvLayout, LayoutGuess } from "./types.js";
 // - counterpartyText: the column read as the payment text is the other party (and the other way round)
 // - counterparty: another text column is the other party
 // - valueDate: the booking date and the value date the other way round
+// - currency: another column labels the selected amount
 export type ReadingReason = "dateFormat" | "debitCredit" | "amount" | "sign" | "invertSign" | "counterpartyText"
-  | "counterparty" | "valueDate";
+  | "counterparty" | "valueDate" | "currency" | "numberFormat";
 
 export type FileReading = {
   layout: CsvLayout;
   // What this reading changes in the guess; null for the guess itself, which comes first whenever it reads the file.
   reason: ReadingReason | null;
   preview: BankTxn[]; // the first payments read with this layout, as readBankFile gives them
+  // With currency options (./currency.ts): what every payment of this reading says about its currency.
+  currencyCheck?: CurrencyCheck;
 };
 
 export const MAX_READINGS = 4;
-export const PREVIEW_PAYMENTS = 5;
+export { PREVIEW_PAYMENTS } from "./candidate.js";
 
 // The order in which changes are offered, among the doubted ones and then among the rest.
 const ORDER: readonly ReadingReason[] = ["dateFormat", "debitCredit", "amount", "sign", "invertSign", "counterpartyText",
@@ -57,7 +64,7 @@ function withColumns(layout: CsvLayout, change: Partial<CsvLayout["columns"]>): 
 }
 
 // The other layouts worth showing for this guess, each with one change.
-function alternatives(guess: LayoutGuess & { layout: CsvLayout }, columns: AnalysedColumn[], guessed: BankTxn[]): Candidate[] {
+function alternatives(guess: LayoutGuess & { layout: CsvLayout }, columns: AnalysedColumn[], guessed: BankTxn[], options?: ReaderOptions): Candidate[] {
   const layout = guess.layout, c = layout.columns;
   const unsure = new Set(guess.unsure);
   const used = usedColumns(layout);
@@ -81,7 +88,7 @@ function alternatives(guess: LayoutGuess & { layout: CsvLayout }, columns: Analy
   // Haben"): the two are money out and money in. The one with minus signs is money out; else the left one, as German
   // exports put Soll before Haben.
   if (c.amount !== undefined && c.sign === undefined) {
-    const amounts = (j: number) => columns[j].values.map((v) => parseAmountStrict(v, layout.numberFormat));
+    const amounts = (j: number) => columns[j].values.map((v) => options ? readMonetaryCell(v, layout.numberFormat).amount : parseAmountStrict(v, layout.numberFormat));
     for (const col of columns.filter((col) => col.kind === "amount" && !used.has(col.index))) {
       if (!complementary(amounts(c.amount), amounts(col.index))) continue;
       const [left, right] = [c.amount, col.index].sort((a, b) => a - b);
@@ -102,9 +109,9 @@ function alternatives(guess: LayoutGuess & { layout: CsvLayout }, columns: Analy
       }
     }
     // A balance that moves by the amounts proves their direction; without one, the amounts may be the other way round.
-    const proven = c.balance !== undefined
-      && balanceFits(guessed.map((t) => t.amount), guessed.map((t) => t.balance ?? null)) >= 0.8;
-    if (!proven) offer("invertSign", { ...layout, invertSign: true }, unsure.has("sign"));
+    if (options || !balanceFitsDirection(layout, guessed, guessed.map((t) => ({ amount: t.balance ?? null })))) {
+      offer("invertSign", { ...layout, invertSign: true }, unsure.has("sign"));
+    }
   }
 
   const party = c.counterparty, text = c.text;
@@ -124,15 +131,36 @@ function alternatives(guess: LayoutGuess & { layout: CsvLayout }, columns: Analy
   return out.map((x, i) => ({ x, i })).sort((a, b) => rank(a.x) - rank(b.x) || a.i - b.i).map(({ x }) => x);
 }
 
+function balanceFitsDirection(layout: CsvLayout, payments: BankTxn[], balances: InferenceBalance[]): boolean {
+  return layout.columns.balance !== undefined && balanceFits(payments.map((t) => t.amount), balances) >= 0.8;
+}
+
 const average = (col: AnalysedColumn) => col.values.reduce((n, v) => n + v.length, 0) / Math.max(col.values.length, 1);
 
 // What the person sees of a payment: its day, the other party, the text and the amount.
 const shown = (preview: BankTxn[]) => JSON.stringify(preview.map((t) => [t.bookingDate.slice(0, 10), t.counterparty ?? "", t.description, t.amount]));
 
-// The readings of an unknown CSV's text, best first; [] when the file is not an unknown CSV (CAMT, MT940, PayPal, a
-// known bank with unambiguous dates or one of `savedLayouts`: read it with readBankText) or no layout with a date and an amount was found
-// (the person picks the columns from LayoutGuess.columns).
-export function readingsOfUnknownText(text: string, savedLayouts: readonly CsvLayout[] = []): FileReading[] {
+type Evaluated = { layout: CsvLayout; reason: ReadingReason | null; file: BankFile; currencyChoice?: boolean };
+
+function offerReadings(candidates: Evaluated[], options?: ReaderOptions, inBookingOrder = false): FileReading[] {
+  // A candidate that loses rows another reads cannot read the whole file.
+  const most = Math.max(0, ...candidates.map(({ file }) => file.transactions.length));
+  const offered: FileReading[] = [];
+  const seen = new Set<string>();
+  for (const { layout, reason, file, currencyChoice } of candidates) {
+    if (!file.transactions.length || (!currencyChoice && reason !== "numberFormat" &&
+      (file.transactions.length < most || offered.length >= MAX_READINGS))) continue;
+    const presentation = previewOf(file, inBookingOrder);
+    const key = options ? JSON.stringify([layout.columns.currency ?? null, layout.currencyByAmount, currencyChoice ? layout.columns.amount : null, file.transactions.map((t) =>
+      [t.bookingDate, t.counterparty, t.description, t.amount, t.currency, t.currencyEvidence])]) : shown(presentation.preview);
+    if (seen.has(key)) continue;
+    seen.add(key);
+    offered.push({ layout, reason, ...presentation });
+  }
+  return offered;
+}
+
+function readingsWithoutOptions(text: string, savedLayouts: readonly CsvLayout[]): FileReading[] {
   const clean = text.replace(/^\uFEFF/, "");
   const detected = detectBankFile(clean, savedLayouts);
   if (detected.format !== "csv") return [];
@@ -145,47 +173,118 @@ export function readingsOfUnknownText(text: string, savedLayouts: readonly CsvLa
       preview: readTable(rows, detected.headerRow, layout).transactions.slice(0, PREVIEW_PAYMENTS),
     }));
   }
-  const { guess, columns, rows, payments: guessed } = analyseCsv(clean);
+  const { guess, columns, rows, payments } = analyseCsv(clean);
   if (!guess.layout) return [];
-  // Each layout read the way the import will read it once saved: its table found by its header (or shape) again.
-  const read = (layout: CsvLayout): BankTxn[] => {
+  const candidates: Evaluated[] = [{ layout: guess.layout, reason: null, file: { format: "csv", transactions: payments } }];
+  for (const { layout, reason } of alternatives({ ...guess, layout: guess.layout }, columns, payments)) {
     const start = findTable(rows, layout);
-    if (start === null) return [];
-    try { return readTable(rows, start, layout).transactions; }
-    catch (error) {
-      if (error instanceof BankFileError) return [];
-      throw error;
-    }
-  };
-  const candidates = [
-    { layout: guess.layout, reason: null, payments: guessed },
-    ...alternatives({ ...guess, layout: guess.layout }, columns, guessed).map((x) => ({ ...x, payments: read(x.layout) })),
-  ];
-  // A reading that loses payments another one reads does not read the file (rows whose date or amount it cannot read).
-  const most = Math.max(...candidates.map((x) => x.payments.length));
-  const readings: FileReading[] = [];
-  const seen = new Set<string>();
-  for (const { layout, reason, payments } of candidates) {
-    if (payments.length === 0 || payments.length < most) continue;
-    const preview = payments.slice(0, PREVIEW_PAYMENTS);
-    const key = shown(preview);
-    if (seen.has(key)) continue; // looks the same as an earlier reading
-    seen.add(key);
-    readings.push({ layout, reason, preview });
-    if (readings.length === MAX_READINGS) break;
+    if (start === null) continue;
+    try { candidates.push({ layout, reason, file: readTable(rows, start, layout) }); }
+    catch (error) { if (!(error instanceof BankFileError)) throw error; }
   }
-  return readings;
+  return offerReadings(candidates);
+}
+
+function readingsWithOptions(
+  text: string, savedLayouts: readonly CsvLayout[], options: ReaderOptions, inBookingOrder = false,
+): FileReading[] {
+  const { detected, table, bindings: profileBindings } = locateBankTable(text, savedLayouts, options);
+  if (detected.format !== "csv" || !table) return [];
+  const { rows } = table;
+  const evaluated = new Map<string, CompletedReading | undefined>();
+  const read = (layout: CsvLayout, map: CurrencyMap) => {
+    const key = JSON.stringify(layout);
+    if (!evaluated.has(key)) {
+      const start = findTable(rows, layout, options);
+      let reading: CompletedReading | undefined;
+      if (start !== null) {
+        try { reading = readCandidate(() => readTableEvidence(rows, start, layout, options, map), options); }
+        catch (error) { if (!(error instanceof BankFileError)) throw error; }
+      }
+      evaluated.set(key, reading);
+    }
+    return evaluated.get(key);
+  };
+  const start = detected.headerRow;
+  const bind = (layout: CsvLayout, confirmed = false) => layoutCurrencyMap(rows, start, layout, options, confirmed);
+  const make = (layout: CsvLayout, reason: ReadingReason | null, map: CurrencyMap) =>
+    currencyCandidates(layout, map).flatMap((candidate, i): Evaluated[] => {
+      const reading = read(candidate.layout, candidate.map);
+      if (!reading) return [];
+      if (reason === "invertSign") {
+        const original = read({ ...candidate.layout, invertSign: false }, candidate.map);
+        if (original && balanceFitsDirection(candidate.layout, original.file.transactions, original.balancesForInference())) return [];
+      }
+      const main = { layout: candidate.layout, reason: i > 0 && reason === null ? "currency" as const : reason,
+        file: reading.file, currencyChoice: map.unsure };
+      if (!reading.numberAmbiguous) return [main];
+      main.layout = { ...main.layout, commaGrouping: "currency" };
+      if (reason !== null && reason !== "currency") return [main];
+      const otherFormat = candidate.layout.numberFormat === "de" ? "en" : "de";
+      for (const choice of [
+        { numberFormat: otherFormat, commaGrouping: "format" },
+        { numberFormat: candidate.layout.numberFormat, commaGrouping: "decimal" },
+      ] as const) {
+        const alternative: CsvLayout = { ...candidate.layout, ...choice,
+          idNumberFormat: candidate.layout.idNumberFormat ?? candidate.layout.numberFormat };
+        const other = read(alternative, candidate.map);
+        if (other?.file.transactions.length !== reading.file.transactions.length ||
+          other.file.transactions.every((row, i) => row.amount === reading.file.transactions[i].amount)) continue;
+        return [main, { layout: alternative, reason: "numberFormat", file: other.file, currencyChoice: map.unsure }];
+      }
+      return [main];
+    });
+
+  if (detected.layout) {
+    const map = profileBindings ?? bind(detected.layout, !detected.profile);
+    const layout = detected.profile && detected.layout.profile === "volksbank" && start === 0
+      ? { ...detected.layout, idStyle: "vrbank" as const } : detected.layout;
+    const otherDate = detected.dateAmbiguous && OTHER_DAY_ORDER[layout.dateFormat];
+    const candidates = make(layout, null, map);
+    if (!map.unsure && !detected.dateAmbiguous && !candidates.some(({ layout }) => layout.commaGrouping !== detected.layout?.commaGrouping)) return [];
+    if (otherDate) {
+      const other = { ...layout, dateFormat: otherDate };
+      candidates.push(...make(other, "dateFormat", map));
+    }
+    return offerReadings(candidates, options, inBookingOrder);
+  }
+
+  const { guess, columns, payments, reading, bindings, unbound } = analyseCsvTable(table, options);
+  if (!guess.layout || !reading || !bindings || !unbound) return [];
+  const primary = guess.layout;
+  evaluated.set(JSON.stringify(primary), reading);
+  const primaryReadings = make(unbound, null, bindings);
+  const amountChanges = columns.filter((col) => col.kind === "amount" && !usedColumns(primary).has(col.index))
+    .map((col) => withColumns(unbound, { amount: col.index, debit: undefined, credit: undefined }))
+    .flatMap((layout) => {
+      const bound = bind(layout);
+      return bound.scopedColumns.has(layout.columns.amount!) ? make(layout, "amount", bound) : [];
+    });
+  const extra = alternatives({ ...guess, layout: unbound }, columns, payments, options)
+    .flatMap(({ layout, reason }) => make(layout, reason, bind(layout)));
+  return offerReadings([...primaryReadings, ...amountChanges, ...extra],
+    options, inBookingOrder);
+}
+
+// A known layout already reads the file unless its date order or currency binding needs confirmation.
+export function readingsOfUnknownText(text: string, savedLayouts: readonly CsvLayout[] = [], options?: ReaderOptions): FileReading[] {
+  const checked = readerOptions(options);
+  return checked ? readingsWithOptions(text, savedLayouts, checked) : readingsWithoutOptions(text, savedLayouts);
 }
 
 // The readings of an unknown bank CSV from its bytes (see readingsOfUnknownText). Call it after readBankFile came back
 // with `needsLayout`; save the layout the person confirms (with a name) and read the file again with it.
-export function readingsOfUnknownFile(bytes: ArrayLike<number>, savedLayouts: readonly CsvLayout[] = []): FileReading[] {
-  let text: string;
-  try { text = bankTableText(bytes, savedLayouts); }
+export function readingsOfUnknownFile(
+  bytes: ArrayLike<number>, savedLayouts: readonly CsvLayout[] = [], options?: ReaderOptions,
+): FileReading[] {
+  const checked = readerOptions(options);
+  let input: ReturnType<typeof bankTableInput>;
+  try { input = bankTableInput(bytes, savedLayouts, checked); }
   catch (error) {
     // Readings are optional suggestions. The import reports any container error through readBankFile.
     if (error instanceof BankFileError) return [];
     throw error;
   }
-  return readingsOfUnknownText(text, savedLayouts);
+  return checked ? readingsWithOptions(input.text, savedLayouts, checked, input.inBookingOrder)
+    : readingsWithoutOptions(input.text, savedLayouts);
 }

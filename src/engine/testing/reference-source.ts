@@ -108,10 +108,11 @@ export function referenceBuildDashboardSource(input: DashboardSourceInput): Dash
   const today = parseDay(input.today);
   if (!today) throw new Error("today is not an ISO date (YYYY-MM-DD)");
   const stored = counted(checked(input.transactions)).rows;
-  const paybacks = countPaybacks(input.transactions, stored, input.categories);
+  const paybacks = countPaybacks(input.transactions, stored, input.categories, "EUR");
   const storedPayments = new Set(stored);
   // Count receipts and cash entries when supplied.
-  const fromReceipts = input.receipts ? countReceipts(stored, input.receipts, new Set(input.transactions.map((p) => p.id))) : null;
+  const fromReceipts = input.receipts
+    ? countReceipts(stored, input.receipts, new Set(input.transactions.map((p) => p.id)), undefined, "EUR") : null;
   const payments: ReceiptRow[] = fromReceipts?.rows.length ? withReceiptRows(stored, fromReceipts.rows) : stored;
 
   // A payment counts under its category; with none (or a name not on the list) it is "Uncategorised".

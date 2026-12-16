@@ -1,0 +1,86 @@
+{
+  "format": "csv",
+  "account": {
+    "name": "Quarzbank Tokio",
+    "currency": "JPY"
+  },
+  "transactions": [
+    {
+      "externalId": "8b98066e358de55681c0ba6e",
+      "bookingDate": "2026-03-02T00:00:00.000Z",
+      "amount": "-1200.00",
+      "currency": "JPY",
+      "description": "Quarzmarkt Tokio",
+      "counterparty": null,
+      "raw": {
+        "Date": "2026-03-02",
+        "Description": "Quarzmarkt Tokio",
+        "Amount": "-1200",
+        "Currency": "JPY"
+      },
+      "currencyEvidence": "stated"
+    },
+    {
+      "externalId": "49b4d162821fcc26c61e2471",
+      "bookingDate": "2026-03-05T00:00:00.000Z",
+      "amount": "250000.00",
+      "currency": "JPY",
+      "description": "Zelvorn Hafenwerke",
+      "counterparty": null,
+      "raw": {
+        "Date": "2026-03-05",
+        "Description": "Zelvorn Hafenwerke",
+        "Amount": "250000",
+        "Currency": "JPY"
+      },
+      "currencyEvidence": "stated"
+    },
+    {
+      "externalId": "4e598ee42c376f27087300f4",
+      "bookingDate": "2026-03-09T00:00:00.000Z",
+      "amount": "-80000.00",
+      "currency": "JPY",
+      "description": "Kieselbogen Wohnbau",
+      "counterparty": null,
+      "raw": {
+        "Date": "2026-03-09",
+        "Description": "Kieselbogen Wohnbau",
+        "Amount": "-80000",
+        "Currency": "JPY"
+      },
+      "currencyEvidence": "stated"
+    }
+  ],
+  "skipped": 0,
+  "layout": {
+    "version": 1,
+    "name": "Quarzbank Tokio",
+    "separator": ",",
+    "header": [
+      "Date",
+      "Description",
+      "Amount",
+      "Currency"
+    ],
+    "dateFormat": "YYYY-MM-DD",
+    "numberFormat": "en",
+    "columns": {
+      "date": 0,
+      "amount": 2,
+      "text": [
+        1
+      ],
+      "currency": 3
+    }
+  },
+  "currencyCheck": {
+    "votes": {
+      "JPY": 3
+    },
+    "fileCurrency": "JPY",
+    "proposed": "JPY",
+    "proposedFrom": "file",
+    "proposedRows": 0
+  },
+  "encoding": "utf-8"
+}

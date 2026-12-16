@@ -1,0 +1,184 @@
+{
+  "format": "paypal",
+  "bank": {
+    "id": "paypal",
+    "name": "PayPal"
+  },
+  "account": {
+    "name": "PayPal",
+    "currency": "GBP"
+  },
+  "transactions": [
+    {
+      "externalId": "QZ3201",
+      "amount": "-12.00",
+      "currency": "GBP",
+      "description": "Lumen Druckhaus",
+      "counterparty": "Lumen Druckhaus",
+      "raw": {
+        "Date": "03/02/2026",
+        "Time": "10:00:00",
+        "TimeZone": "CET",
+        "Name": "Lumen Druckhaus",
+        "Type": "Express Checkout Payment",
+        "Status": "Completed",
+        "Currency": "GBP",
+        "Gross": "-12.00",
+        "Fee": "0.00",
+        "Net": "-12.00",
+        "Transaction ID": "QZ3201",
+        "Reference Txn ID": ""
+      },
+      "bookingDate": "2026-03-02T00:00:00.000Z",
+      "currencyEvidence": "stated"
+    },
+    {
+      "externalId": "QZ3202",
+      "amount": "-20.00",
+      "currency": "USD",
+      "description": "Zelvorn Versand",
+      "counterparty": "Zelvorn Versand",
+      "raw": {
+        "Date": "03/03/2026",
+        "Time": "10:00:00",
+        "TimeZone": "CET",
+        "Name": "Zelvorn Versand",
+        "Type": "Express Checkout Payment",
+        "Status": "Completed",
+        "Currency": "USD",
+        "Gross": "-20.00",
+        "Fee": "0.00",
+        "Net": "-20.00",
+        "Transaction ID": "QZ3202",
+        "Reference Txn ID": ""
+      },
+      "bookingDate": "2026-03-03T00:00:00.000Z",
+      "currencyEvidence": "stated"
+    },
+    {
+      "externalId": "QZ3203",
+      "amount": "20.00",
+      "currency": "USD",
+      "description": "General Currency Conversion",
+      "counterparty": null,
+      "raw": {
+        "Date": "03/03/2026",
+        "Time": "10:00:00",
+        "TimeZone": "CET",
+        "Name": "",
+        "Type": "General Currency Conversion",
+        "Status": "Completed",
+        "Currency": "USD",
+        "Gross": "20.00",
+        "Fee": "0.00",
+        "Net": "20.00",
+        "Transaction ID": "QZ3203",
+        "Reference Txn ID": "QZ3202"
+      },
+      "bookingDate": "2026-03-03T00:00:00.000Z",
+      "currencyEvidence": "stated"
+    },
+    {
+      "externalId": "QZ3204",
+      "amount": "-15.00",
+      "currency": "GBP",
+      "description": "General Currency Conversion",
+      "counterparty": null,
+      "raw": {
+        "Date": "03/03/2026",
+        "Time": "10:00:00",
+        "TimeZone": "CET",
+        "Name": "",
+        "Type": "General Currency Conversion",
+        "Status": "Completed",
+        "Currency": "GBP",
+        "Gross": "-15.00",
+        "Fee": "0.00",
+        "Net": "-15.00",
+        "Transaction ID": "QZ3204",
+        "Reference Txn ID": "QZ3202"
+      },
+      "bookingDate": "2026-03-03T00:00:00.000Z",
+      "currencyEvidence": "stated"
+    },
+    {
+      "externalId": "QZ3205",
+      "amount": "-40.00",
+      "currency": "USD",
+      "description": "Funkental Hoerbuch",
+      "counterparty": "Funkental Hoerbuch",
+      "raw": {
+        "Date": "03/04/2026",
+        "Time": "10:00:00",
+        "TimeZone": "CET",
+        "Name": "Funkental Hoerbuch",
+        "Type": "Express Checkout Payment",
+        "Status": "Completed",
+        "Currency": "USD",
+        "Gross": "-40.00",
+        "Fee": "0.00",
+        "Net": "-40.00",
+        "Transaction ID": "QZ3205",
+        "Reference Txn ID": ""
+      },
+      "bookingDate": "2026-03-04T00:00:00.000Z",
+      "currencyEvidence": "stated"
+    },
+    {
+      "externalId": "QZ3206",
+      "amount": "40.00",
+      "currency": "USD",
+      "description": "General Currency Conversion",
+      "counterparty": null,
+      "raw": {
+        "Date": "03/04/2026",
+        "Time": "10:00:00",
+        "TimeZone": "CET",
+        "Name": "",
+        "Type": "General Currency Conversion",
+        "Status": "Completed",
+        "Currency": "USD",
+        "Gross": "40.00",
+        "Fee": "0.00",
+        "Net": "40.00",
+        "Transaction ID": "QZ3206",
+        "Reference Txn ID": "QZ3205"
+      },
+      "bookingDate": "2026-03-04T00:00:00.000Z",
+      "currencyEvidence": "stated"
+    },
+    {
+      "externalId": "QZ3207",
+      "amount": "-30.00",
+      "currency": "GBP",
+      "description": "General Currency Conversion",
+      "counterparty": null,
+      "raw": {
+        "Date": "03/04/2026",
+        "Time": "10:00:00",
+        "TimeZone": "CET",
+        "Name": "",
+        "Type": "General Currency Conversion",
+        "Status": "Completed",
+        "Currency": "GBP",
+        "Gross": "-30.00",
+        "Fee": "0.00",
+        "Net": "-30.00",
+        "Transaction ID": "QZ3207",
+        "Reference Txn ID": "QZ3205"
+      },
+      "bookingDate": "2026-03-04T00:00:00.000Z",
+      "currencyEvidence": "stated"
+    }
+  ],
+  "currencyCheck": {
+    "votes": {
+      "GBP": 3
+    },
+    "fileCurrency": "GBP",
+    "proposed": "GBP",
+    "proposedFrom": "file",
+    "proposedRows": 0
+  },
+  "encoding": "utf-8"
+}

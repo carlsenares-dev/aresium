@@ -5,7 +5,8 @@ import { quickSortGroups } from "./quick-sort.js";
 import { isCashWithdrawal } from "./receipts/count.js";
 import type { SourceReceipt } from "./source.js";
 import type { PaymentLink } from "./counting.js";
-import { isEuro } from "./readers/compat/util.js";
+import { isHome } from "./readers/compat/util.js";
+import { homeCurrency } from "./currencies.js";
 import { shopIdentities } from "./sorting/shop-identity.js";
 export interface LedgerPaymentInfo extends SortingPayment {
   id: string;
@@ -28,6 +29,8 @@ export interface LedgerSettings {
     spend?: string;
     income?: string;
   }>;
+  /** If supplied, must match the dashboard source's home currency. An omitted source code means EUR. */
+  homeCurrency?: string;
 }
 export const emptyLedgerSettings = (): LedgerSettings => ({
   fixedCostMarks: [],
@@ -66,6 +69,11 @@ export function buildLedgerDashboard(
   payments: LedgerPaymentInfo[],
   settings = emptyLedgerSettings(),
   today = "") {
+  const home = homeCurrency(source.homeCurrency);
+  if (settings.homeCurrency != null && homeCurrency(settings.homeCurrency) !== home) {
+    throw new Error("Ledger settings and dashboard source must use the same home currency.");
+  }
+  const splitPurchases = new Set(source.splitPaypalPurchaseIds);
   const dashboard = buildDashboard(source);
   const { keys, identities: identityFor } = ledgerShopIdentities(payments, settings);
   const identities = keys.map((key) => identityFor.get(key)!);
@@ -119,7 +127,7 @@ export function buildLedgerDashboard(
       return {
         ...t,
         categorySource: info.p.categorySource,
-        paybackEligible: !reclassified.has(t.id) && isEuro(info.p.currency)
+        paybackEligible: !reclassified.has(t.id) && !splitPurchases.has(t.id) && isHome(info.p.currency, home)
           && !isCashWithdrawal(
             {
               ...info.p,
@@ -128,7 +136,7 @@ export function buildLedgerDashboard(
               category: t.categoryName,
               date: t.date,
               amount: t.amount,
-              currency: info.p.currency ?? "EUR"
+              currency: info.p.currency ?? home
             })
           && !t.receiptId
           && !t.coveredBy

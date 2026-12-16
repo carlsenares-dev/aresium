@@ -1,10 +1,12 @@
 // A receipt's text, as the iPhone's Vision read it, → shop, date, total, currency and card or cash. The register's
 // signed QR code wins where it speaks (./register-code.ts); otherwise the printed lines are read with the words of
-// ./words.ts. Nothing is guessed: a value not found is null, and `sure` says which values came from a clear line.
+// ./words.ts. The reading carries the evidence for its currency and the certainty of its amount.
 import { sameCurrency } from "../readers/compat/util.js";
-import { parseAmountStrict, parseDate } from "../readers/values.js";
+import { readerCurrency } from "../readers/currency.js";
+import { parseDate } from "../readers/values.js";
 import { shopWords } from "../sorting/shop-words.js";
 import { findShop, type ShopFound } from "../sorting/starter-rules.js";
+import { amountsIn, barePrice, currencyField, currencyFieldToken, currencyTokens, unitCodes, priceText, wholeAmountsIn, SHARED_SIGNS, type Price } from "./prices.js";
 import { readRegisterCode } from "./register-code.js";
 import { receiptRows, type Observation } from "./rows.js";
 import {
@@ -15,8 +17,11 @@ import {
 export type { Observation } from "./rows.js";
 export type { Language } from "./words.js";
 
-/** What the app sends: Vision's text pieces and the payloads of any QR codes or barcodes on the receipt. */
-export type ReceiptInput = { observations: readonly Observation[]; codes?: readonly string[] };
+/**
+ * What the app sends: Vision's text pieces and the payloads of any QR codes or barcodes on the receipt, and optionally
+ * the currency a receipt that names none is read as (`assumedCurrency`, a readable code; without it EUR).
+ */
+export type ReceiptInput = { observations: readonly Observation[]; codes?: readonly string[]; assumedCurrency?: string };
 
 export type ReceiptReading = {
   /** The shop's name as printed (a chain's name as the list knows it, e.g. "REWE"), or null. */
@@ -28,8 +33,13 @@ export type ReceiptReading = {
   time: string | null;
   /** The amount paid, in `currency`; null when no amount could be found. */
   total: number | null;
-  /** ISO 4217 code; "EUR" when the receipt names no currency; null only for an undecided "kr". */
+  /**
+   * Currency code; when the receipt names no currency, the input's `assumedCurrency` or else "EUR". Null when the
+   * currency is open. A register code's total is always EUR.
+   */
   currency: string | null;
+  /** Evidence for the currency of the total, included when the input supplies an assumed currency. */
+  currencySource?: "stated" | "symbol" | "inferred" | "assumed" | "ambiguous";
   method: "card" | "cash" | null;
   /** The language whose receipt words matched, for the app's check window; null when none did. */
   language: Language | null;
@@ -90,29 +100,6 @@ function hitsIn(words: readonly string[]): Hit[] {
 }
 
 // ── Amounts, dates and times in a line ────────────────────────────────────────────────────────────────────
-
-// An amount with two decimals: "23,40", "1.234,56", "1,234.56", "1'234.50", "-0,25", "0,25-", "€23.40", "12,50A".
-// Not part of a longer number or a date ("27.10.26"), not a percentage, not a time ("14.32 Uhr").
-const AMOUNT = /(?<![\p{L}\p{N}.,'])([-−–]\s?)?(?:US\$|CA\$|AU\$|R\$|[€£$]|EUR|CHF|GBP|USD)?\s?(\d{1,3}(?:[.,']\d{3})+|\d+)([.,])(\d{2})(?![\p{N}]|[.,]\d)(\s?[-−])?/gu;
-
-/** OCR reads 0 as O inside prices: "2O,OO" → "20,00". Only a piece that is a price apart from its Os changes. */
-const PRICE_WITH_OS = /^([-−]?[€£$]?)([\dOo]+(?:[.,'][\dOo]{3})*[.,][\dOo]{2})([-−]?[A-Z€£$]?)$/;
-const zeroes = (text: string) => text.split(/(\s+)/).map((piece) => {
-  const m = PRICE_WITH_OS.exec(piece);
-  return m && /\d/.test(m[2]) ? m[1] + m[2].replace(/[Oo]/g, "0") + m[3] : piece;
-}).join("");
-
-function amountsIn(raw: string): number[] {
-  const text = zeroes(raw).replace(/’/g, "'").replace(/(\d)\s*[xX*]\s*(\d)/g, "$1 x $2");
-  const amounts: number[] = [];
-  for (const m of text.matchAll(AMOUNT)) {
-    const after = text.slice(m.index! + m[0].length);
-    if (/^\s?(?:%|uhr\b|h\b)/iu.test(after)) continue;
-    const value = parseAmountStrict(`${(m[1] ?? "").trim()}${m[2]}${m[3]}${m[4]}${(m[5] ?? "").trim()}`, m[3] === "," ? "de" : "en");
-    if (value !== null) amounts.push(Number(value));
-  }
-  return amounts;
-}
 
 type DateHit = { day: string; ambiguous: boolean; utc: boolean };
 
@@ -193,20 +180,36 @@ function timesIn(text: string): string[] {
 
 type Line = {
   index: number; text: string; words: string[]; hits: Hit[]; kinds: Set<WordKind>;
-  amounts: number[]; dates: DateHit[]; times: string[];
+  amounts: Price[]; dates: DateHit[]; times: string[]; rate: boolean;
 };
 const has = (line: Line, ...kinds: WordKind[]) => kinds.some((k) => line.kinds.has(k));
-const last = (line: Line) => line.amounts.at(-1) ?? null;
+const last = (line: Line) => line.amounts.at(-1)?.amount ?? null;
 const cents = (n: number) => Math.round(n * 100);
+const RATE_LABEL = /^\s*(?:rate|kurs)\b|\b(?:(?:exchange|conversion|exch\.?|fx)\s+rate|wechselkurs|umrechnungskurs|taux de change|tipo de cambio|tasso di cambio|taxa de câmbio|wisselkoers)\b/i;
+const CHARGED = /^(?:cardholder charged|amount charged)\b/i;
+const TRANSACTION_AMOUNT = /^transaction amount\b/i;
+const PAYMENT = /^(?:cardholder charged|amount charged|transaction amount|billing amount|you pay|(?:card|payment|purchase|sale) amount|amount paid|payment|charged|charge|paid|visa|mastercard|amex)\b\s*:?\s*/i;
 
-function readLine(text: string, index: number, monthFirst: boolean): Line {
+function isRate(text: string): boolean {
+  if (RATE_LABEL.test(text)) return true;
+  const [left, right] = text.split("=", 2);
+  if (!right) return false;
+  const [unit] = currencyTokens(left);
+  if (!unit) return false;
+  const number = (left.slice(0, unit.start) + left.slice(unit.end)).trim();
+  return /^\d+(?:[ .,'’]\d+)*$/.test(number) && /\d/.test(right) && currencyTokens(right).length > 0;
+}
+
+function readLine(text: string, index: number, monthFirst: boolean, withCurrency = false): Line {
+  if (withCurrency) text = priceText(text);
   const words = shopWords(text);
   const hits = hitsIn(words);
   const dates = datesIn(text, monthFirst);
   const times = timesIn(text);
   // A date line's numbers are not prices ("Fr 27.10. 14.32").
-  const amounts = dates.length ? [] : amountsIn(text);
-  return { index, text, words, hits, kinds: new Set(hits.map((h) => h.kind)), amounts, dates, times };
+  const rate = withCurrency && isRate(text);
+  const amounts = dates.length || rate ? [] : amountsIn(text, withCurrency);
+  return { index, text, words, hits, kinds: new Set(hits.map((h) => h.kind)), amounts, dates, times, rate };
 }
 
 // ── Currency and language ─────────────────────────────────────────────────────────────────────────────────
@@ -217,7 +220,8 @@ const SIGNS = CURRENCY_SIGNS.map(([sign, code]) => {
   return { code, re: new RegExp(/^\p{L}/u.test(sign) ? `(?<![\\p{L}])${escaped}(?![\\p{L}])` : escaped, "gu") };
 });
 
-function currencyOf(lines: Line[], totalLine: Line | null): string | null {
+// The currency the receipt names; undefined when it names none, null for an undecided "kr".
+function currencyWithoutOptions(lines: Line[], totalLine: Line | null): string | null | undefined {
   const votes = new Map<string, number>();
   const vote = (code: string, weight: number) => votes.set(code, (votes.get(code) ?? 0) + weight);
   for (const line of lines) {
@@ -230,7 +234,7 @@ function currencyOf(lines: Line[], totalLine: Line | null): string | null {
       if (without !== rest) { vote(code, weight); rest = without; }
     }
   }
-  if (votes.size === 0) return "EUR";
+  if (votes.size === 0) return undefined;
   const [best] = [...votes].sort((a, b) => b[1] - a[1]);
   if (best[0] !== "kr") return best[0];
   // "kr": the ISO code or the country's phone prefix decides; otherwise it stays open.
@@ -261,52 +265,406 @@ function languageOf(lines: Line[], currency: string | null): Language | null {
 const STRENGTH: Partial<Record<WordKind, number>> = { due: 3, total: 2, amount: 1 };
 const TOTAL_KINDS: WordKind[] = ["due", "total", "amount"];
 const NEVER_TOTAL: WordKind[] = ["subtotal", "tax", "deposit", "tip", "other", "given", "change"];
-type Candidate = { line: Line; amount: number; strength: number; fuzzy: boolean };
+type Candidate = { line: Line; price: Price; strength: number; fuzzy: boolean };
+type Total = { price: Price | null; sure: boolean; line: Line | null; first: Line | null };
 
-function totalOf(lines: Line[]): { total: number | null; sure: boolean; line: Line | null; first: Line | null } {
+function totalWithoutOptions(lines: Line[]): Total {
   const candidates: Candidate[] = [];
   for (const line of lines) {
-    const amount = last(line);
-    if (amount === null || amount <= 0 || has(line, ...NEVER_TOTAL)) continue;
+    const price = line.amounts.at(-1);
+    if (!price || price.amount <= 0 || has(line, ...NEVER_TOTAL)) continue;
     const totalHits = line.hits.filter((h) => STRENGTH[h.kind]);
     if (!totalHits.length) continue;
     const strength = Math.max(...totalHits.map((h) => STRENGTH[h.kind]!));
-    candidates.push({ line, amount, strength, fuzzy: totalHits.every((h) => h.fuzzy) });
+    candidates.push({ line, price, strength, fuzzy: totalHits.every((h) => h.fuzzy) });
   }
   // The change maths: given − change = total, from the payment lines (the first total line and below).
   const paying = candidates.length ? lines.slice(candidates[0].line.index) : lines;
   const given = paying.find((l) => has(l, "given") && !has(l, "change", "card") && (last(l) ?? 0) > 0)
     ?? paying.find((l) => has(l, "cash") && !has(l, "card", "change", ...TOTAL_KINDS) && (last(l) ?? 0) > 0);
   const change = paying.find((l) => has(l, "change") && !has(l, "deposit") && last(l) !== null && last(l)! >= 0);
-  const byChange = given && change ? (cents(last(given)!) - cents(last(change)!)) / 100 : null;
+  const tender = given?.amounts.at(-1), returned = change?.amounts.at(-1);
+  const byChange = tender && returned
+    ? (cents(tender.amount) - cents(returned.amount)) / 100 : null;
   const tips = lines.filter((l) => has(l, "tip") && (last(l) ?? 0) > 0).map((l) => last(l)!);
 
   if (candidates.length) {
     const top = Math.max(...candidates.map((c) => c.strength));
     const best = candidates.filter((c) => c.strength === top);
-    const amounts = [...new Set(best.map((c) => cents(c.amount)))];
-    const confirmed = (c: Candidate) => byChange !== null && cents(c.amount) === cents(byChange);
+    const amounts = [...new Set(best.map((c) => cents(c.price.amount)))];
+    const confirmed = (c: Candidate) => byChange !== null && cents(c.price.amount) === cents(byChange);
     let pick: Candidate, sure: boolean;
     if (amounts.length === 1) {
       pick = best.find((c) => !c.fuzzy) ?? best[0];
       sure = !pick.fuzzy || confirmed(pick);
     } else {
       // Two totals that differ: a tip line explains the larger one (the amount paid), or the change maths picks one.
-      const byTip = best.find((b) => best.some((a) => tips.some((t) => cents(a.amount) + cents(t) === cents(b.amount))));
+      const byTip = best.find((b) => best.some((a) => tips.some((t) => cents(a.price.amount) + cents(t) === cents(b.price.amount))));
       const explained = byTip ?? best.find(confirmed);
       pick = explained ?? best.at(-1)!;
       sure = !!explained && (!pick.fuzzy || confirmed(pick));
     }
     if (byChange !== null && !confirmed(pick)) sure = false;
-    return { total: pick.amount, sure, line: pick.line, first: candidates[0].line };
+    return { price: pick.price, sure, line: pick.line, first: candidates[0].line };
   }
   // No total line: the change maths when a printed amount confirms it, else the largest plain amount.
   const plain = lines.filter((l) => !has(l, "given", "change", "tax", "other", "deposit", "tip") && (last(l) ?? 0) > 0);
-  const confirmedLine = byChange !== null && byChange > 0 ? plain.find((l) => l.amounts.some((a) => cents(a) === cents(byChange))) : undefined;
-  if (confirmedLine) return { total: byChange, sure: false, line: confirmedLine, first: null };
+  if (byChange !== null && byChange > 0) {
+    const settled = cents(byChange);
+    for (const line of plain) {
+      const price = line.amounts.find((p) => cents(p.amount) === settled);
+      if (price) return { price: { ...price, amount: byChange }, sure: false, line, first: null };
+    }
+  }
   let largest: Line | null = null;
   for (const l of plain) if (!largest || last(l)! > last(largest)!) largest = l;
-  return { total: largest ? last(largest) : null, sure: false, line: largest, first: null };
+  return { price: largest?.amounts.at(-1) ?? null, sure: false, line: largest, first: null };
+}
+
+const CURRENCY_LABEL = /^(?:currency(?: code)?|ccy|währung|waehrung|devise|moneda|valuta)(?:\s*:\s*|\s+)/iu;
+const KRONE_CODES = SHARED_SIGNS.kr;
+const TOTAL_FOR_ALL = /^total for all items\b/i;
+
+// A code and its symbol can describe the same price. Conflicting units are kept separate from missing units.
+function singleUnit(units: Iterable<string>): string | undefined | null {
+  const all = [...new Set(units)];
+  return all.length < 2 ? all[0] : all.find((code) => all.every((unit) => unit === code ||
+    SHARED_SIGNS[unit]?.has(code) || !!SHARED_SIGNS[unit] && SHARED_SIGNS[unit] === SHARED_SIGNS[code])) ?? null;
+}
+
+function differentUnit(a: string | null | undefined, b: string): boolean {
+  return !!a && singleUnit([a, b]) === null;
+}
+
+function oneCurrency(prices: Price[], label?: string): boolean {
+  return prices.every((price) => !price.uncertain) &&
+    singleUnit([...prices.flatMap((price) => [...unitCodes(price)]), ...(label ? [label] : [])]) !== null;
+}
+
+function totalWords(text: string): Hit[] {
+  return hitsIn(shopWords(text)).filter((hit) => TOTAL_KINDS.includes(hit.kind));
+}
+
+// Only complete total words and tax annotations may follow a total's price and its adjacent units.
+function totalTrailer(text: string): boolean {
+  if (/[^\p{L}\p{M}\s.,():]/u.test(text)) return false;
+  const words = shopWords(text.replace(/(?:^|\s)[A-Z][\s.,():]*$/, ""));
+  const hits = hitsIn(words).filter((hit) => !hit.fuzzy && [...TOTAL_KINDS, "tax"].includes(hit.kind));
+  return words.every((word, i) => hits.some((hit) => i >= hit.start && i < hit.end)
+    || ["incl", "inkl", "excl"].includes(word) && hits.some((hit) => hit.kind === "tax" && hit.start === i + 1));
+}
+
+function lastFieldEnd(price: Price): number {
+  return Math.max(price.end, ...price.units.map((unit) => unit.end));
+}
+
+function hasSeparateDigits(line: Line, price: Price): boolean {
+  const start = Math.min(price.start, ...price.units.map((unit) => unit.start));
+  const separate = /(?:^|[^\p{L}\p{N}.,'])\d{1,3}\s+$/u;
+  return separate.test(line.text.slice(0, start)) || separate.test(line.text.slice(0, price.start));
+}
+
+function amountWithSeparateDigits(line: Line, price: Price): { amount: number | null } | undefined {
+  if (!hasSeparateDigits(line, price) && !/\d[ \u00a0\u202f]\d/u.test(line.text.slice(price.start, price.end))) return undefined;
+  const decimal = amountsIn(line.text).filter((other) => other.start >= price.start && other.end <= price.end).at(-1);
+  return { amount: decimal?.amount ?? null };
+}
+
+function totalBeforeComponent(candidate: Candidate | undefined): Price | undefined {
+  if (!candidate || candidate.line.amounts.length < 2) return undefined;
+  const { line, price } = candidate;
+  const first = line.amounts.find((amount) => totalWords(line.text.slice(0, amount.start)).length);
+  if (!first || first === price) return undefined;
+  const between = hitsIn(shopWords(line.text.slice(first.end, price.start)));
+  if (between.some(({ kind }) => NEVER_TOTAL.includes(kind))) return first;
+}
+
+function priceByLastTotalWord(line: Line): Price | undefined {
+  if (line.amounts.length < 2) return undefined;
+  const lastTotal = Math.max(0, ...line.hits.filter(({ kind }) => TOTAL_KINDS.includes(kind)).map(({ end }) => end));
+  if (!lastTotal) return undefined;
+  const wordEnd = printedWords(line.text)?.[lastTotal - 1]?.end;
+  const after = wordEnd === undefined ? undefined : line.amounts.find(({ start }) =>
+    line.text.slice(0, start).normalize("NFC").length >= wordEnd);
+  return after ?? line.amounts.at(-1);
+}
+
+function totalUnitPrefix(line: Line, price: Price): boolean {
+  const prefix = price.units.find((unit) => unit.end <= price.start);
+  if (!prefix) return true;
+  const previous = line.amounts.filter((other) => other.end <= prefix.start).at(-1);
+  if (previous) return totalTrailer(line.text.slice(lastFieldEnd(previous), prefix.start));
+  const text = line.text.slice(0, prefix.start);
+  if (TOTAL_FOR_ALL.test(text) && shopWords(text).length === 4) return true;
+  const words = printedWords(text);
+  const end = Math.max(0, ...totalWords(text).map((hit) => words?.[hit.end - 1]?.end ?? 0));
+  return totalTrailer(text.slice(end));
+}
+
+function totalCandidate(line: Line): Candidate | undefined {
+  const price = line.amounts.at(-1);
+  if (!price || price.amount <= 0) return undefined;
+  const prefix = line.text.slice(0, Math.min(price.start, ...price.units.map((unit) => unit.start)));
+  const firstPrice = line.amounts[0];
+  const heading = line.text.slice(0, Math.min(firstPrice.start, ...firstPrice.units.map((unit) => unit.start)));
+  const headingHits = hitsIn(shopWords(heading));
+  if (headingHits.some((hit) => NEVER_TOTAL.includes(hit.kind) && hit.kind !== "tax")) return undefined;
+  const hits = [...totalWords(prefix), ...totalWords(line.text.slice(lastFieldEnd(price)))];
+  if (!hits.length || headingHits.some((hit) => hit.kind === "tax" && hit.phrase !== "net")) return undefined;
+  const strength = Math.max(...hits.map((hit) => STRENGTH[hit.kind]!));
+  return { line, price, strength, fuzzy: hits.every((hit) => hit.fuzzy) };
+}
+
+function withWholePrice(line: Line): Line {
+  if (line.amounts.length || line.dates.length || line.rate) return line;
+  const amounts = wholeAmountsIn(line.text);
+  return amounts.length ? { ...line, amounts } : line;
+}
+
+// OCR may put a total or payment heading on the row above its price.
+function splitFields(lines: Line[]): Map<number, Line> {
+  const fields = new Map<number, Line>();
+  for (const [index, heading] of lines.entries()) {
+    const next = lines[index + 1];
+    if (!next || heading.amounts.length || next.dates.length || heading.rate || next.rate || fields.has(index - 1)) continue;
+    const text = heading.text.replace(/:\s*$/, "");
+    const payment = PAYMENT.exec(text);
+    const unit = currencyTokens(text).at(-1);
+    const unitStart = unit ? text.slice(0, unit.start).replace(/[\s(:]+$/, "").length : text.length;
+    const label = text.slice(0, unitStart);
+    const field = text.slice(unitStart).replace(/^\s*:\s*/, "").trim();
+    const labelLength = shopWords(label).length;
+    const isHeading = payment
+      ? !text.slice(payment[0].length).trim() || !!currencyFieldToken(text.slice(payment[0].length))
+      : (!field || !!currencyFieldToken(field)) &&
+        totalWords(label).some((hit) => !hit.fuzzy && hit.start === 0 && hit.end === labelLength);
+    if (!isHeading) continue;
+    const joined = withWholePrice(readLine(`${text} ${next.text}`, next.index, false, true));
+    const [price] = joined.amounts;
+    if (joined.amounts.length !== 1) continue;
+    const start = Math.min(price.start, ...price.units.filter((unit) => unit.start >= text.length).map((unit) => unit.start));
+    if (/^[\s():]*$/.test(joined.text.slice(text.length, start))) fields.set(index, joined);
+  }
+  return fields;
+}
+
+type CurrencySource = NonNullable<ReceiptReading["currencySource"]>;
+type ReceiptTotal = { amount: number | null; sure: boolean; line: Line | null; first: Line | null };
+type ReceiptDecision = ReceiptTotal & { currency: string | null; source: CurrencySource; monthFirst: boolean };
+
+function decideReceiptTotal(lines: Line[], assumed: string, code: ReturnType<typeof registerCode>): ReceiptDecision {
+  const split = splitFields(lines);
+  const rates = lines.some((line) => line.rate);
+  const fields = lines.flatMap((line, i) => split.has(i - 1) || line.rate ? [] : [split.get(i) ?? withWholePrice(line)]);
+  const standaloneUnits = fields.flatMap((line) => currencyField(line.text) ?? []);
+  const labelledUnit = singleUnit(fields.flatMap((line) => CURRENCY_LABEL.test(line.text)
+    ? currencyFieldToken(line.text.replace(CURRENCY_LABEL, ""))?.codes ?? [] : []));
+  const label = labelledUnit ?? undefined;
+
+  const tokensOn = new Map(fields.map((line) => [line, currencyTokens(line.text.replace(TOTAL_FOR_ALL, "total"))
+    .flatMap((token) => token.codes)]));
+  const lineUnits = (line: Line) => tokensOn.get(line) ?? [];
+  const payments = fields.flatMap((line, index) => {
+    const match = PAYMENT.exec(line.text);
+    const card = line.hits.some((hit) => hit.kind === "card" && hit.start === 0) && !has(line, ...TOTAL_KINDS);
+    if (!match && !card) return [];
+    const field = match ? line.text.slice(match[0].length) : line.text;
+    const price = line.amounts.at(-1);
+    const charged = CHARGED.test(line.text);
+    const next = fields[index + 1];
+    const trailingUnit = price && next?.index === line.index + 1 && currencyFieldToken(next.text);
+    if (!price && !charged && !lineUnits(line).length) return [];
+    const printed = lineUnits(line);
+    const units = [...printed, ...(trailingUnit ? trailingUnit.codes : [])];
+    const unit = singleUnit(units);
+    return [{ line, price, units, unit, charged,
+      complete: charged && !split.has(line.index - 1) && !!price && line.amounts.length === 1
+        && barePrice(field, true) && price.amount > 0 && !price.uncertain && !!unit
+        && singleUnit(printed) === unit && !SHARED_SIGNS[unit] }];
+  });
+  const paymentRows = new Set(payments.map(({ line }) => line));
+
+  const merchantCandidates = fields.flatMap((line) => {
+    if (paymentRows.has(line)) return [];
+    const candidate = totalCandidate(line);
+    return candidate ? [candidate] : [];
+  });
+  const candidates = merchantCandidates.length ? merchantCandidates : payments.flatMap(({ line }) => {
+    if (rates || !TRANSACTION_AMOUNT.test(line.text)) return [];
+    const candidate = totalCandidate(line);
+    return candidate ? [candidate] : [];
+  });
+  const first = candidates[0]?.line ?? null;
+  const top = Math.max(...candidates.map((candidate) => candidate.strength));
+  const best = candidates.filter((candidate) => candidate.strength === top);
+  const tips = fields.filter((line) => has(line, "tip") && !paymentRows.has(line)).flatMap((line) => line.amounts.slice(-1)).filter((price) => price.amount > 0);
+  const hasTip = (base: Price, paid: Price) => tips.some((tip) => oneCurrency([base, tip, paid], label)
+    && cents(base.amount) + cents(tip.amount) === cents(paid.amount));
+  const paying = fields.filter((line) => (!first || line.index >= first.index) && !paymentRows.has(line));
+  const tender = (paying.find((line) => has(line, "given") && !has(line, "change", "card") && (last(line) ?? 0) > 0)
+    ?? paying.find((line) => has(line, "cash") && !has(line, "card", "change", ...TOTAL_KINDS) && (last(line) ?? 0) > 0))
+    ?.amounts.at(-1);
+  const returned = paying.find((line) => has(line, "change") && !has(line, "deposit") && (last(line) ?? -1) >= 0)?.amounts.at(-1);
+  const changeApplies = (price: Price) => !!tender && !!returned && oneCurrency([tender, returned, price], label);
+  const confirmsByChange = (price: Price) => changeApplies(price)
+    && cents(tender!.amount) - cents(returned!.amount) === cents(price.amount);
+  const oneTotal = best.length > 0 && best.every(({ price }) => cents(price.amount) === cents(best[0].price.amount))
+    && (best.length === 1 || oneCurrency(best.map(({ price }) => price)));
+  const explained = oneTotal ? undefined : best.find((paid) => best.some((base) => hasTip(base.price, paid.price)))
+    ?? best.find(({ price }) => confirmsByChange(price));
+  const selected = oneTotal ? best.find((candidate) => !candidate.fuzzy) ?? best[0] : explained ?? best.at(-1);
+  const plain = fields.filter((line) => !has(line, "given", "change", "tax", "other", "deposit", "tip") && (last(line) ?? 0) > 0);
+  const fallback = plain.find((line) => line.amounts.some(confirmsByChange))
+    ?? plain.reduce<Line | null>((largest, line) => !largest || last(line)! > last(largest)! ? line : largest, null);
+  const totalLine = selected?.line ?? fallback;
+  if (code) return { amount: code.total, currency: "EUR", source: "stated", sure: true, line: totalLine, first, monthFirst: false };
+
+  const namedUnit = (candidate: Candidate | undefined) => {
+    if (!candidate) return undefined;
+    const { line, price } = candidate;
+    const attached = singleUnit(unitCodes(price));
+    const trailer = line.text.slice(lastFieldEnd(price));
+    // A parenthesised symbol can repeat an adjacent full code, as in "120,00 SEK (kr)".
+    const repeated = /^\s*\(\s*([^()]+)\s*\)/.exec(trailer);
+    const symbol = repeated && currencyField(repeated[1]);
+    const tail = attached && symbol && SHARED_SIGNS[symbol]?.has(attached) ? trailer.slice(repeated![0].length) : trailer;
+    return totalUnitPrefix(line, price) && totalTrailer(tail) ? attached : undefined;
+  };
+  const totalLineUnit = (line: Line, price: Price) => {
+    // When the line prints one amount, an unbound code can still contradict its price or the currency label.
+    return singleUnit(line.amounts.length === 1 ? lineUnits(line) : unitCodes(price));
+  };
+  const firstPrice = first?.amounts[0];
+  const merchantUnit = first && firstPrice ? totalLineUnit(first, firstPrice) : undefined;
+  const merchantCode = merchantUnit && label ? singleUnit([merchantUnit, label]) ?? merchantUnit : merchantUnit ?? label;
+  const laterRows = first ? fields.filter((line) => line.index > first.index && !CURRENCY_LABEL.test(line.text)) : [];
+  const otherOnTotal = !!firstPrice && first!.amounts.length > 1 && lineUnits(first!).some((unit) =>
+    merchantCode ? differentUnit(merchantCode, unit) : !unitCodes(firstPrice).has(unit));
+  const foreignRows = laterRows.filter((line) => lineUnits(line).some((unit) => differentUnit(merchantCode ?? assumed, unit)));
+  const foreignPayment = first && payments.some(({ units, line }) => line.index < first.index &&
+    units.some((unit) => differentUnit(merchantCode, unit)));
+  const conversion = rates || otherOnTotal || foreignRows.length > 0 || foreignPayment;
+  const candidate = conversion ? candidates[0] : selected;
+  const price = (conversion ? firstPrice : selected?.price) ?? fallback?.amounts.find(confirmsByChange) ?? fallback?.amounts.at(-1);
+  const ownUnit = candidate && price ? totalLineUnit(candidate.line, price) : undefined;
+  const attached = conversion ? ownUnit : namedUnit(selected);
+  const conflict = ownUnit === null || labelledUnit === null || !!label && differentUnit(ownUnit, label);
+  const unit = conflict ? null : singleUnit([attached, label].filter((value): value is string => !!value));
+  let amount = price?.amount ?? null;
+  let currency: string | null = assumed;
+  let source: CurrencySource = "assumed";
+  let sure = !!selected && !selected.price.uncertain && !hasSeparateDigits(selected.line, selected.price)
+    && (oneTotal || !!explained)
+    && (!selected.fuzzy || confirmsByChange(selected.price))
+    && (!changeApplies(selected.price) || confirmsByChange(selected.price));
+
+  const symbolProposal = (symbol: string) => {
+    if (SHARED_SIGNS[symbol].has(assumed)) return assumed;
+    if (symbol !== "kr") return SHARED_SIGNS[symbol].values().next().value ?? null;
+    const printed = new Set([...standaloneUnits, ...fields.flatMap((line) => line.amounts.flatMap((price) => [...unitCodes(price)]))]
+      .filter((code) => KRONE_CODES.has(code)));
+    if (printed.size) return printed.size === 1 ? [...printed][0] : null;
+    const phones = fields.flatMap((line) => line.text.match(has(line, "phone") ? /\+\d+/g : /\+\d[\d ()-]{5,}/g) ?? []);
+    const prefixes = Object.keys(KRONE_BY_PHONE).filter((prefix) => phones.some((phone) => phone.startsWith(prefix)));
+    return prefixes.length === 1 ? KRONE_BY_PHONE[prefixes[0]] : null;
+  };
+
+  if ((!otherOnTotal && price?.uncertain) || unit === null) {
+    currency = null;
+    source = "ambiguous";
+  } else if (unit) {
+    currency = SHARED_SIGNS[unit] ? symbolProposal(unit) : unit;
+    source = currency === null ? "ambiguous" : SHARED_SIGNS[unit] ? "symbol" : "stated";
+  } else {
+    const evidence = fields.flatMap((line) => conversion && (paymentRows.has(line) || first && line.index >= first.index)
+      ? [] : line.amounts);
+    const inferred = evidence.some((other) => other.uncertain) ? null : singleUnit(evidence.flatMap((other) => [...unitCodes(other)]));
+    if (inferred !== undefined) {
+      currency = inferred && SHARED_SIGNS[inferred] ? symbolProposal(inferred) : inferred;
+      source = currency === null ? "ambiguous" : "inferred";
+    }
+  }
+
+  const monthFirst = currency === "USD" && source === "stated" || source === "symbol" && attached === "$";
+  const conflictingPayment = payments.some(({ unit, price }) => unit === null || price?.uncertain);
+  const equivalent = laterRows.filter((line) => line.amounts.length === 1 && barePrice(line.text, true) && line.amounts[0].units.length);
+  if (conversion) {
+    const beforeComponent = totalBeforeComponent(candidate);
+    const multiPriceTotal = !!candidate && candidate.line.amounts.length > 1;
+    const charged = payments.filter((payment) => payment.charged);
+    const [paid] = charged;
+    const agrees = (base: Price, other: Price, unit?: string) => oneCurrency([base, other], unit)
+      && (cents(base.amount) === cents(other.amount) || hasTip(base, other));
+    if (!beforeComponent && !conflict && !conflictingPayment && charged.length === 1 && paid.complete && paid.price && paid.unit) {
+      const paidPrice = paid.price, paidCode = paid.unit;
+      const agreesWithMerchant = (other: Price) => !!firstPrice && (merchantCode || !unitCodes(other).has(paidCode))
+        && agrees(firstPrice, other, merchantCode);
+      const agreesWithPair = (other: Price) => agrees(paidPrice, other, paidCode) || agreesWithMerchant(other);
+      const contradicts = (line: Line) => line !== paid.line && (
+        lineUnits(line).some((unit) => differentUnit(paidCode, unit) && differentUnit(merchantCode, unit)) ||
+        line.amounts.some((other) => other !== firstPrice && !has(line, "tip", "given", "change", "subtotal") && !agreesWithPair(other))
+      );
+      const otherPayments = merchantCode ? foreignRows : laterRows.filter((line) => lineUnits(line).length);
+      if ((!firstPrice || !merchantCode || differentUnit(merchantCode, paidCode) || agreesWithMerchant(paidPrice))
+        && (!first || !otherOnTotal || !contradicts(first))
+        && !otherPayments.some(contradicts)
+        && payments.every((other) => other === paid || !!other.price && agreesWithPair(other.price))
+        && candidates.every(({ price }) => price === firstPrice || agreesWithPair(price))) {
+        const check = amountWithSeparateDigits(paid.line, paidPrice);
+        return { amount: check ? check.amount : paidPrice.amount, currency: paidCode,
+          source: check ? "ambiguous" : "stated", sure: !check && !multiPriceTotal, line: paid.line, first, monthFirst };
+      }
+    }
+    // A repeated total or a charge with conflicting units can leave just the currency open.
+    const equalNamedTotals = candidates.length > 1 && foreignRows.every((line) => candidates.some((total) => total.line === line))
+      && !payments.length && candidates.every((total) => total.line.amounts.length === 1 && !total.fuzzy
+        && !hasSeparateDigits(total.line, total.price) && total.price.amount === amount);
+    const conflictingUnitsOnly = payments.length === 1 && conflictingPayment && payments[0].unit === null
+      && payments[0].line.amounts.length === 1 && payments[0].price?.amount === amount
+      && candidates.length === 1 && first?.amounts.length === 1
+      && !candidates[0].fuzzy && !hasSeparateDigits(first, firstPrice!)
+      && !hasSeparateDigits(payments[0].line, payments[0].price!) && foreignRows.every((line) => line === payments[0].line);
+    // Keep the merchant price when another currency is printed on the same row.
+    const proposal = beforeComponent ?? (otherOnTotal ? firstPrice : candidate?.price) ?? price;
+    const proposalLine = first ?? totalLine;
+    const check = proposal && proposalLine && amountWithSeparateDigits(proposalLine, proposal);
+    return { amount: check ? check.amount : proposal?.amount ?? null, currency, source: "ambiguous",
+      sure: !multiPriceTotal && !check && !rates && (equalNamedTotals || conflictingUnitsOnly),
+      line: first ?? totalLine, first, monthFirst };
+  }
+
+  if (conflictingPayment) source = "ambiguous";
+  const totalRows = selected ? [selected.line] : fields.filter((line) => !paymentRows.has(line));
+  for (const line of totalRows) {
+    const proposal = priceByLastTotalWord(line);
+    if (!proposal) continue;
+    const check = amountWithSeparateDigits(line, proposal);
+    return { amount: check ? check.amount : proposal.amount, currency, source, sure: false, line, first, monthFirst };
+  }
+
+  let check = price && totalLine ? amountWithSeparateDigits(totalLine, price) : undefined;
+  if (price) {
+    const different = payments.filter((payment) => payment.line !== totalLine && payment.price
+      && cents(payment.price.amount) !== cents(price.amount));
+    const unexplained = different.some((payment) => !hasTip(price, payment.price!)
+      && !(TRANSACTION_AMOUNT.test(payment.line.text) && hasTip(payment.price!, price)));
+    if (unexplained || payments.some((payment) => payment.charged && !payment.price)) sure = false;
+    else if (different.length) {
+      amount = Math.max(price.amount, ...different.map((payment) => payment.price!.amount));
+      const higher = amount > price.amount && different.find((payment) => payment.price!.amount === amount);
+      if (higher) check ??= amountWithSeparateDigits(higher.line, higher.price!);
+    }
+    if (equivalent.length === 1 && hasTip(price, equivalent[0].amounts[0])) {
+      const other = equivalent[0].amounts[0];
+      if (other.amount > (amount ?? price.amount)) check ??= amountWithSeparateDigits(equivalent[0], other);
+      amount = Math.max(amount ?? price.amount, other.amount);
+    }
+  }
+  if (check) {
+    amount = check.amount;
+    sure = false;
+  }
+  return { amount, currency, source, sure, line: totalLine, first, monthFirst };
 }
 
 // ── Card or cash ──────────────────────────────────────────────────────────────────────────────────────────
@@ -406,14 +764,38 @@ function shopOf(lines: Line[], itemsFrom: number, itemsTo: number): { shop: stri
 // ── The receipt ───────────────────────────────────────────────────────────────────────────────────────────
 
 export function readReceipt(input: ReceiptInput): ReceiptReading {
-  const rows = receiptRows(input?.observations ?? []);
-  // Dollars decide month-first dates, so read the currency from a first pass.
-  const firstPass = rows.map((text, i) => readLine(text, i, false));
-  const dollars = sameCurrency(currencyOf(firstPass, null), "USD");
-  const lines = dollars ? rows.map((text, i) => readLine(text, i, true)) : firstPass;
+  const assumed = readerCurrency(input?.assumedCurrency, "assumedCurrency");
+  if (assumed === undefined) return readWithoutOptions(input);
 
-  const total = totalOf(lines);
-  const currency = currencyOf(lines, total.line);
+  const rows = receiptRows(input?.observations ?? []);
+  const lines = rows.map((text, i) => readLine(text, i, false, true));
+  const code = registerCode(input);
+  const total = decideReceiptTotal(lines, assumed, code);
+  if (total.monthFirst) {
+    for (const line of lines) line.dates = datesIn(line.text, true);
+  }
+  const languageCurrency = total.source === "assumed" ? "EUR" : total.currency;
+  return presentReceipt(rows, lines, total, total.currency, languageCurrency, code, total.source);
+}
+
+function readWithoutOptions(input: ReceiptInput): ReceiptReading {
+  const rows = receiptRows(input?.observations ?? []);
+  const firstPass = rows.map((text, i) => readLine(text, i, false));
+  const dollars = sameCurrency(currencyWithoutOptions(firstPass, null), "USD");
+  const lines = dollars ? rows.map((text, i) => readLine(text, i, true)) : firstPass;
+  const total = totalWithoutOptions(lines);
+  const named = currencyWithoutOptions(lines, total.line);
+  const code = registerCode(input);
+  return presentReceipt(rows, lines, { ...total, amount: code?.total ?? total.price?.amount ?? null, sure: !!code || total.sure },
+    code ? "EUR" : named === undefined ? "EUR" : named, named ?? "EUR", code);
+}
+
+const registerCode = (input: ReceiptInput) => (input?.codes ?? []).map(readRegisterCode).find((c) => c !== null);
+
+function presentReceipt(
+  rows: string[], lines: Line[], total: ReceiptTotal, currency: string | null, languageCurrency: string | null,
+  code: ReturnType<typeof registerCode>, currencySource?: ReceiptReading["currencySource"],
+): ReceiptReading {
   const firstAmount = lines.findIndex((l) => l.amounts.length > 0);
   const itemsFrom = firstAmount < 0 ? lines.length : firstAmount;
   const itemsTo = total.first?.index ?? total.line?.index ?? lines.length;
@@ -422,21 +804,19 @@ export function readReceipt(input: ReceiptInput): ReceiptReading {
   const date = dateOf(lines);
   const shop = shopOf(lines, itemsFrom, itemsTo);
   const reading: ReceiptReading = {
-    shop: shop.shop, categoryId: shop.categoryId, date: date.date, time: date.time, total: total.total, currency, method,
-    language: languageOf(lines, currency), from: "text", rows,
+    shop: shop.shop, categoryId: shop.categoryId, date: date.date, time: date.time, total: total.amount, currency, method,
+    language: languageOf(lines, languageCurrency), from: "text", rows,
     sure: { shop: shop.sure, date: date.sure, total: total.sure, method: method !== null },
   };
 
-  const code = (input?.codes ?? []).map(readRegisterCode).find((c) => c !== null);
+  if (currencySource !== undefined) reading.currencySource = currencySource;
   if (!code) return reading;
   return {
     ...reading,
     from: "code",
-    total: code.total,
-    currency: "EUR",
     method: code.method ?? reading.method,
     date: code.date ?? reading.date,
     time: code.date ? code.time : reading.time,
-    sure: { shop: shop.sure, date: code.date ? true : date.sure, total: true, method: code.method !== null },
+    sure: { shop: shop.sure, date: code.date ? true : date.sure, total: total.sure, method: code.method !== null },
   };
 }

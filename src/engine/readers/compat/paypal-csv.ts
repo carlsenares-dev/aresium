@@ -9,7 +9,7 @@ import { currencyCode, parseAmount, parseDateFlexible, pick } from "./util.js";
 import type { NormalizedTxn, ParsedFile } from "./types.js";
 import { ImportFileError } from "./errors.js";
 
-const COLS = {
+export const COLS = {
   date: ["Date", "Datum"],
   name: ["Name"],
   type: ["Type", "Typ"],

@@ -1,8 +1,9 @@
 import type { BalanceUncertainDay, Month, Totals } from "./counting.js";
 import { reliableDayClosing } from "./balances.js";
 import { dayNumber, daysInMonth, parseDay } from "./dates.js";
-import { bookingDay, euroCents, type BalanceBreak, type PhoneLedger, type TypedBalance } from "./phone-ledger.js";
-import { isEuro } from "./readers/compat/util.js";
+import { bookingDay, homeCents, type BalanceBreak, type PhoneLedger, type TypedBalance } from "./phone-ledger.js";
+import { isHome } from "./readers/compat/util.js";
+import { DEFAULT_HOME_CURRENCY } from "./currencies.js";
 import type { SourcePayment } from "./source.js";
 
 export type AccountBalanceRow = {
@@ -55,13 +56,16 @@ const rowWithoutBalance = { balanceCents: null, source: null, sourceDay: null } 
 
 type AccountsTimeline = { months: { key: string; asOf: string }[]; evidenceDays: string[]; breaks: BalanceBreak[] };
 
+// Balances, movements and typed balances count in the home currency only; an account's rows in another currency are
+// left out of its balance.
 export function accountsTimeline(
   bookings: readonly SourcePayment[], ledger: PhoneLedger, dashboardMonths: readonly Month[], today: string,
+  home = DEFAULT_HOME_CURRENCY,
 ): AccountsTimeline {
   const firstBooking = new Map<string, string>();
   for (const row of bookings) {
     const day = bookingDay(row);
-    if (row.accountId && day <= today && isEuro(row.currency) && !firstBooking.has(row.accountId)) {
+    if (row.accountId && day <= today && isHome(row.currency, home) && !firstBooking.has(row.accountId)) {
       firstBooking.set(row.accountId, day);
     }
   }
@@ -104,11 +108,11 @@ export function accountsError(asOf: string, error: AccountsProjectionError): Acc
 function accountHistory(
   id: string, rows: readonly SourcePayment[], observations: ReadonlyMap<string, readonly number[]>,
   breaks: readonly BalanceBreak[], typed: TypedBalance | null | undefined, today: string,
-  uncertain: BalanceUncertainDay[],
+  uncertain: BalanceUncertainDay[], home: string,
 ) {
   const openingDay = ordinal(bookingDay(rows[0]));
   const lastDay = ordinal(today);
-  const typedDate = typed?.currency === "EUR" && Number.isSafeInteger(typed.cents) ? parseDay(typed.day) : null;
+  const typedDate = typed?.currency === home && Number.isSafeInteger(typed.cents) ? parseDay(typed.day) : null;
   const typedDay = typedDate ? dayNumber(typedDate) : null;
   // Carry an earlier typed anchor to the first booking without allocating invisible days.
   const earlierAnchor: Anchor | undefined = typed && typedDay !== null && typedDay < openingDay
@@ -130,7 +134,7 @@ function accountHistory(
     const group = byDay.get(day) ?? [];
     group.push(row);
     byDay.set(day, group);
-    byMonth.set(month, (byMonth.get(month) ?? 0) + euroCents(row.amount));
+    byMonth.set(month, (byMonth.get(month) ?? 0) + homeCents(row.amount));
   }
 
   // At each day, subtract the cumulative movement from a closing to get the anchor's offset.
@@ -141,7 +145,7 @@ function accountHistory(
   for (let day = openingDay; day <= lastDay; day++) {
     blocked += knownBreaks.get(day) ?? 0;
     const group = byDay.get(day) ?? [];
-    running += group.reduce((sum, row) => sum + euroCents(row.amount), 0);
+    running += group.reduce((sum, row) => sum + homeCents(row.amount), 0);
     const hasObservation = group.some((row) => observations.has(row.id));
     const bank = hasObservation ? reliableDayClosing(group, observations) : null;
     const date = dayAt(day);
@@ -199,12 +203,12 @@ function accountHistory(
 
 export function projectAccounts(
   bookings: readonly SourcePayment[], ledger: PhoneLedger, months: readonly Month[], timeline: AccountsTimeline, today: string,
-  reconciliation: ReadonlyMap<string, Reconciliation>, transfersByMonth: Record<string, TransferRow[]>,
+  reconciliation: ReadonlyMap<string, Reconciliation>, transfersByMonth: Record<string, TransferRow[]>, home: string,
 ) {
   const byAccount = new Map<string, SourcePayment[]>();
-  const euroBookings = new Map<string, SourcePayment>();
+  const homeBookings = new Map<string, SourcePayment>();
   for (const row of bookings) {
-    if (!isEuro(row.currency)) continue;
+    if (!isHome(row.currency, home)) continue;
     if (!row.accountId) return {
       accounts: accountsError(today, { code: "missingAccountId", paymentId: row.id }),
       balanceByDay: {}, openingBalance: null,
@@ -212,11 +216,11 @@ export function projectAccounts(
     const rows = byAccount.get(row.accountId) ?? [];
     rows.push(row);
     byAccount.set(row.accountId, rows);
-    euroBookings.set(row.id, row);
+    homeBookings.set(row.id, row);
   }
   const observations = new Map<string, number[]>();
   for (const row of ledger.balanceObservations ?? []) {
-    const booking = euroBookings.get(row.paymentId);
+    const booking = homeBookings.get(row.paymentId);
     if (row.accountId !== booking?.accountId || row.day !== bookingDay(booking)
       || !Number.isSafeInteger(row.cents)) continue;
     const values = observations.get(row.paymentId) ?? [];
@@ -227,7 +231,7 @@ export function projectAccounts(
   const balanceUncertainDays: BalanceUncertainDay[] = [];
   const histories = [...byAccount].sort(([a], [b]) => a.localeCompare(b)).map(([id, rows]) =>
     accountHistory(id, rows, observations, timeline.breaks.filter((gap) => gap.accountId === id),
-      typed.get(id), today, balanceUncertainDays));
+      typed.get(id), today, balanceUncertainDays, home));
   const balanceAt = (day: string) => {
     const values = histories.map((account) => account.closingAt(day));
     return values.length && values.every((closing) => closing !== null)
@@ -268,7 +272,7 @@ export function projectAccounts(
   const changePoints = chartDays.map((asOf) => {
     while (bookingIndex < bookings.length && bookingDay(bookings[bookingIndex]) <= asOf) {
       const row = bookings[bookingIndex++];
-      if (isEuro(row.currency)) running += euroCents(row.amount);
+      if (isHome(row.currency, home)) running += homeCents(row.amount);
     }
     return { asOf, changeSinceStartCents: running };
   });
@@ -283,7 +287,7 @@ export function reconciliationError(accounts: AccountsProjection, months: Record
   if (accounts.error) return accounts.error;
   for (const [key, row] of Object.entries(accounts.months)) {
     const { income, expense } = months[key] ?? { income: 0, expense: 0 };
-    const result = euroCents(income) - euroCents(expense);
+    const result = homeCents(income) - homeCents(expense);
     if (result !== row.resultCents || row.bookedChangeCents !== result + row.savingsAndInvestingCents
       + row.ownTransfersCents + row.paybackAdjustmentCents + row.receiptAndCashEntriesCents
       + row.coveredCashCents + row.paypalFoldingTimingCents) return { code: "reconciliationMismatch", monthKey: key };

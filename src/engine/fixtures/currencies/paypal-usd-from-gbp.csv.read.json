@@ -1,0 +1,92 @@
+{
+  "format": "paypal",
+  "bank": {
+    "id": "paypal",
+    "name": "PayPal"
+  },
+  "account": {
+    "name": "PayPal",
+    "currency": "GBP"
+  },
+  "transactions": [
+    {
+      "externalId": "QZ3001",
+      "amount": "-120.00",
+      "currency": "USD",
+      "description": "Zelvorn Versand",
+      "counterparty": "Zelvorn Versand",
+      "raw": {
+        "Date": "03/02/2026",
+        "Time": "10:00:00",
+        "TimeZone": "CET",
+        "Name": "Zelvorn Versand",
+        "Type": "Express Checkout Payment",
+        "Status": "Completed",
+        "Currency": "USD",
+        "Gross": "-120.00",
+        "Fee": "0.00",
+        "Net": "-120.00",
+        "Transaction ID": "QZ3001",
+        "Reference Txn ID": ""
+      },
+      "bookingDate": "2026-03-02T00:00:00.000Z",
+      "currencyEvidence": "stated"
+    },
+    {
+      "externalId": "QZ3002",
+      "amount": "120.00",
+      "currency": "USD",
+      "description": "General Currency Conversion",
+      "counterparty": null,
+      "raw": {
+        "Date": "03/02/2026",
+        "Time": "10:00:00",
+        "TimeZone": "CET",
+        "Name": "",
+        "Type": "General Currency Conversion",
+        "Status": "Completed",
+        "Currency": "USD",
+        "Gross": "120.00",
+        "Fee": "0.00",
+        "Net": "120.00",
+        "Transaction ID": "QZ3002",
+        "Reference Txn ID": "QZ3001"
+      },
+      "bookingDate": "2026-03-02T00:00:00.000Z",
+      "currencyEvidence": "stated"
+    },
+    {
+      "externalId": "QZ3003",
+      "amount": "-90.00",
+      "currency": "GBP",
+      "description": "General Currency Conversion",
+      "counterparty": null,
+      "raw": {
+        "Date": "03/02/2026",
+        "Time": "10:00:00",
+        "TimeZone": "CET",
+        "Name": "",
+        "Type": "General Currency Conversion",
+        "Status": "Completed",
+        "Currency": "GBP",
+        "Gross": "-90.00",
+        "Fee": "0.00",
+        "Net": "-90.00",
+        "Transaction ID": "QZ3003",
+        "Reference Txn ID": "QZ3001"
+      },
+      "bookingDate": "2026-03-02T00:00:00.000Z",
+      "currencyEvidence": "stated"
+    }
+  ],
+  "currencyCheck": {
+    "votes": {
+      "GBP": 1
+    },
+    "fileCurrency": "GBP",
+    "proposed": "GBP",
+    "proposedFrom": "file",
+    "proposedRows": 0
+  },
+  "encoding": "utf-8"
+}

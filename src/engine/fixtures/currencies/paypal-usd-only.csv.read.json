@@ -1,0 +1,90 @@
+{
+  "format": "paypal",
+  "bank": {
+    "id": "paypal",
+    "name": "PayPal"
+  },
+  "account": {
+    "name": "PayPal",
+    "currency": "EUR"
+  },
+  "transactions": [
+    {
+      "externalId": "QZ3401",
+      "amount": "-30.00",
+      "currency": "USD",
+      "description": "Zelvorn Versand",
+      "counterparty": "Zelvorn Versand",
+      "raw": {
+        "Date": "03/02/2026",
+        "Time": "10:00:00",
+        "TimeZone": "CET",
+        "Name": "Zelvorn Versand",
+        "Type": "Express Checkout Payment",
+        "Status": "Completed",
+        "Currency": "USD",
+        "Gross": "-30.00",
+        "Fee": "0.00",
+        "Net": "-30.00",
+        "Transaction ID": "QZ3401",
+        "Reference Txn ID": ""
+      },
+      "bookingDate": "2026-03-02T00:00:00.000Z",
+      "currencyEvidence": "stated"
+    },
+    {
+      "externalId": "QZ3402",
+      "amount": "30.00",
+      "currency": "USD",
+      "description": "General Currency Conversion",
+      "counterparty": null,
+      "raw": {
+        "Date": "03/02/2026",
+        "Time": "10:00:00",
+        "TimeZone": "CET",
+        "Name": "",
+        "Type": "General Currency Conversion",
+        "Status": "Completed",
+        "Currency": "USD",
+        "Gross": "30.00",
+        "Fee": "0.00",
+        "Net": "30.00",
+        "Transaction ID": "QZ3402",
+        "Reference Txn ID": "QZ3401"
+      },
+      "bookingDate": "2026-03-02T00:00:00.000Z",
+      "currencyEvidence": "stated"
+    },
+    {
+      "externalId": "QZ3403",
+      "amount": "-10.00",
+      "currency": "EUR",
+      "description": "Kivdorn Textil",
+      "counterparty": "Kivdorn Textil",
+      "raw": {
+        "Date": "03/06/2026",
+        "Time": "10:00:00",
+        "TimeZone": "CET",
+        "Name": "Kivdorn Textil",
+        "Type": "Express Checkout Payment",
+        "Status": "Completed",
+        "Currency": "",
+        "Gross": "-10.00",
+        "Fee": "0.00",
+        "Net": "-10.00",
+        "Transaction ID": "QZ3403",
+        "Reference Txn ID": ""
+      },
+      "bookingDate": "2026-03-06T00:00:00.000Z",
+      "currencyEvidence": "proposed"
+    }
+  ],
+  "currencyCheck": {
+    "votes": {},
+    "fileCurrency": null,
+    "proposed": "EUR",
+    "proposedFrom": "default",
+    "proposedRows": 1
+  },
+  "encoding": "utf-8"
+}

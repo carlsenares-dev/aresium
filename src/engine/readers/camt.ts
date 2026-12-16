@@ -14,9 +14,10 @@ import { XMLParser } from "fast-xml-parser";
 import { currencyCode, parseAmount } from "./compat/util.js";
 import { hashId, withOccurrences, type IdCandidate } from "./ids.js";
 import { accountName, BankFileError } from "./table.js";
-import { addAmounts, cleanText, negate, normalizeIban, parseAmountStrict, sameAmount, statementProblem } from "./values.js";
+import { accountIdentity, addAmounts, cleanText, negate, normalizeIban, parseAmountStrict, sameAmount, statementProblem } from "./values.js";
 import type { BankAccount, BankFile, BankTxn, StatementProblem } from "./types.js";
 import { parseXml, xmlEntities } from "./xml-entities.js";
+import { evidenceOf, readerOptions, settle, statedCode, type AccountDeclaration, type Evidence, type ReaderOptions } from "./currency.js";
 
 const parser = new XMLParser({
   ignoreAttributes: false,
@@ -114,19 +115,24 @@ const statusOf = (ntry: Node) => textOf(ntry.Sts?.Cd ?? ntry.Sts).trim().toUpper
 type Balance = { amount: string | null; currency: string | undefined };
 type StatementBalances = {
   opening?: Balance; closing?: Balance; openingDay: string | null; closingDay: string | null;
+  bookedCodes: Set<string>; accountCode?: string;
 };
-function balances(stmt: Node): StatementBalances {
-  const out: StatementBalances = { openingDay: null, closingDay: null };
+function balances(stmt: Node, withCurrencies: boolean): StatementBalances {
+  const out: StatementBalances = { openingDay: null, closingDay: null, bookedCodes: new Set(),
+    accountCode: statedCode(textOf(stmt.Acct?.Ccy)) };
   for (const bal of arr(stmt.Bal) as Node[]) {
     const code = textOf(bal?.Tp?.CdOrPrtry?.Cd).toUpperCase();
     if (code !== "OPBD" && code !== "PRCD" && code !== "CLBD") continue;
+    const intermediate = textOf(bal.Tp?.SubTp?.Cd).toUpperCase() === "INTM";
+    if (withCurrencies && intermediate) continue;
     const sign = bal.CdtDbtInd;
     const balance = { amount: sign === "CRDT" || sign === "DBIT" ? signedAmount(bal) : null,
-      currency: amountCurrency(bal) };
+      currency: withCurrencies ? statedCode(bal.Amt?.["@_Ccy"]) : amountCurrency(bal) };
+    if (balance.currency) out.bookedCodes.add(balance.currency);
     if (code === "CLBD") out.closing = balance;
     else out.opening ??= balance;
 
-    if (textOf(bal.Tp?.SubTp?.Cd).toUpperCase() === "INTM") continue;
+    if (intermediate) continue;
     const day = dayOf(bal.Dt?.Dt ?? bal.Dt?.DtTm);
     if (day === null) continue;
     if (code === "CLBD") {
@@ -138,7 +144,15 @@ function balances(stmt: Node): StatementBalances {
   return out;
 }
 
-export function readCamt(xml: string): BankFile {
+// With currency options (./currency.ts).
+export function readCamt(xml: string, options?: ReaderOptions): BankFile {
+  const checked = readerOptions(options);
+  if (!checked) return readCamtEvidence(xml).file;
+  return settle(readCamtEvidence(xml, true), checked);
+}
+
+// A booking states its own currency or inherits the single valid code of its statement.
+export function readCamtEvidence(xml: string, withCurrencies = false): Evidence {
   let doc: Node;
   try { doc = parseXml(parser, xml); } catch { throw new BankFileError("camt", "This XML file could not be read."); }
   const root = doc.Document;
@@ -149,33 +163,51 @@ export function readCamt(xml: string): BankFile {
   const transactions: Omit<BankTxn, "externalId">[] = [];
   const candidates: IdCandidate[] = [];
   const statementProblems: StatementProblem[] = [];
+  const stated: (string | undefined)[] = [];
+  const problemStatements: { settled?: string; rows: number[] }[] = [];
   let skippedBookedCount = 0;
   let iban = "", bic = "", bankName = "", currency = "EUR", skipped = 0;
   const accountIds = new Set<string>();
+  const declarations: AccountDeclaration[] = [];
   for (const stmt of statements) {
     const statementIban = ibanOf(stmt.Acct);
     iban ||= statementIban;
-    accountIds.add(statementIban.toUpperCase() || textOf(stmt.Acct?.Id?.Othr?.Id).trim());
+    const other = textOf(stmt.Acct?.Id?.Othr?.Id).trim();
+    const identity = statementIban || other;
+    accountIds.add(withCurrencies ? accountIdentity(identity) : statementIban.toUpperCase() || other);
     bic ||= textOf(stmt.Acct?.Svcr?.FinInstnId?.BIC ?? stmt.Acct?.Svcr?.FinInstnId?.BICFI);
     bankName ||= cleanText(textOf(stmt.Acct?.Svcr?.FinInstnId?.Nm));
-    currency = currencyCode(textOf(stmt.Acct?.Ccy)) ?? currency;
+    const written = textOf(stmt.Acct?.Ccy);
+    const code = statedCode(written);
+    if (withCurrencies && identity) declarations.push({ kind: "identity", value: accountIdentity(identity),
+      column: statementIban ? "Acct/Id" : "Acct/Id/Othr/Id" });
+    if (withCurrencies && code) declarations.push({ kind: "currency", value: code, column: "Acct/Ccy" });
+    currency = currencyCode(written) ?? currency;
   }
   const vr = isVrBank(iban, bic);
   const oneAccount = accountIds.size === 1 && (!accountIds.has("") || statements.length === 1);
 
   for (const stmt of statements) {
-    const { opening, closing, openingDay, closingDay } = balances(stmt);
+    const { opening, closing, openingDay, closingDay, bookedCodes, accountCode } = balances(stmt, withCurrencies);
     const from = dayOf(stmt.FrToDt?.FrDtTm ?? stmt.FrToDt?.FrDt);
     const to = dayOf(stmt.FrToDt?.ToDtTm ?? stmt.FrToDt?.ToDt);
     const firstDay = from && openingDay ? (from < openingDay ? from : openingDay) : from ?? openingDay;
     const lastDay = to && closingDay ? (to > closingDay ? to : closingDay) : to ?? closingDay;
     const bookingDays: (string | null)[] = [];
-    const statementCurrency = currencyCode(textOf(stmt.Acct?.Ccy)) ?? currency;
+    const codes = new Set(bookedCodes);
+    if (accountCode) codes.add(accountCode);
+    const settled = codes.size === 1 ? codes.values().next().value : undefined;
+    const bookedCurrency = opening && closing && opening.currency === closing.currency ? opening.currency : undefined;
+    const statementCurrency = withCurrencies ? bookedCurrency ?? settled : currencyCode(textOf(stmt.Acct?.Ccy)) ?? currency;
     let skippedBooked = false;
     const start = transactions.length;
+    const problem = (reason: StatementProblem["reason"]) => {
+      statementProblems.push(statementProblem(reason, bookingDays, firstDay, lastDay));
+      problemStatements.push({ settled, rows: Array.from({ length: transactions.length - start }, (_, i) => start + i) });
+    };
     for (const ntry of arr(stmt.Ntry) as Node[]) {
       if (PENDING.has(statusOf(ntry))) { skipped++; continue; }
-      const amount = signedAmount(ntry);
+      const amount = withCurrencies && ntry.CdtDbtInd !== "CRDT" && ntry.CdtDbtInd !== "DBIT" ? null : signedAmount(ntry);
       const valueDay = dayOf(ntry.ValDt?.Dt ?? ntry.ValDt?.DtTm);
       const bookingDay = dayOf(ntry.BookgDt?.Dt ?? ntry.BookgDt?.DtTm) ?? valueDay;
       bookingDays.push(bookingDay);
@@ -193,7 +225,11 @@ export function readCamt(xml: string): BankFile {
       const description = batchText(details.map(remittance)) || cleanText(textOf(ntry.AddtlNtryInf)) || "(no description)";
       const ccy = amountCurrency(ntry);
       // Only bookings in the statement currency contribute to reconciliation.
-      if (ccy !== statementCurrency) skippedBooked = true;
+      const written = textOf(ntry.Amt?.["@_Ccy"]).trim();
+      const code = written ? statedCode(written) : settled;
+      if (withCurrencies ? (written !== "" && !code) || (statementCurrency && code !== statementCurrency) : ccy !== statementCurrency) {
+        skippedBooked = true;
+      }
       transactions.push({
         bookingDate,
         valueDate: valueDay ? midnight(valueDay) : null,
@@ -204,6 +240,7 @@ export function readCamt(xml: string): BankFile {
         ...(checkedIban ? { counterpartyIban: checkedIban } : {}),
         raw: ntry,
       });
+      stated.push(code);
       if (vr) candidates.push(vrCamtId(ntry));
       else {
         const ref = textOf(ntry.AcctSvcrRef) || textOf(tx?.Refs?.AcctSvcrRef);
@@ -212,12 +249,13 @@ export function readCamt(xml: string): BankFile {
         candidates.push({ id: ref && ref !== "NOTPROVIDED" ? ref : hashId(fields), fields });
       }
     }
-    if ((opening && (!opening.amount || !opening.currency)) || (closing && (!closing.amount || !closing.currency))) {
-      statementProblems.push(statementProblem("mismatch", bookingDays, firstDay, lastDay));
+    if ((opening && (!opening.amount || !opening.currency)) || (closing && (!closing.amount || !closing.currency))
+        || (withCurrencies && bookedCodes.size > 1)) {
+      problem("mismatch");
       continue;
     }
     if (skippedBooked) {
-      statementProblems.push(statementProblem("skippedBooked", bookingDays, firstDay, lastDay));
+      problem("skippedBooked");
       continue;
     }
     // A missing or differently denominated balance gives no comparable total.
@@ -227,11 +265,11 @@ export function readCamt(xml: string): BankFile {
     let running = opening.amount;
     const after = own.map((t) => (running = addAmounts(running, t.amount)));
     if (!sameAmount(running, closing.amount)) {
-      statementProblems.push(statementProblem("mismatch", bookingDays, firstDay, lastDay));
+      problem("mismatch");
       continue;
     }
     // Only a single-account statement in booking order can certify per-booking balances.
-    if (!oneAccount || statementCurrency !== currency
+    if (!oneAccount || (!withCurrencies && statementCurrency !== currency)
         || !own.every((t, i) => i === 0 || own[i - 1].bookingDate <= t.bookingDate)) continue;
     own.forEach((t, i) => {
       t.balance = after[i];
@@ -242,7 +280,7 @@ export function readCamt(xml: string): BankFile {
   const ids = withOccurrences(candidates);
   const account: BankAccount = { name: accountName(bankName || "Bank", iban || undefined), currency };
   if (iban) account.iban = iban;
-  return {
+  const file: BankFile = {
     format: "camt",
     account,
     transactions: transactions.map((t, i) => ({ externalId: ids[i], ...t })),
@@ -250,4 +288,7 @@ export function readCamt(xml: string): BankFile {
     ...(skippedBookedCount ? { skippedBookedCount } : {}),
     ...(statementProblems.length ? { statementProblems } : {}),
   };
+  const evidence = evidenceOf(file, stated, { statements: problemStatements });
+  const balanceCodes = new Map(file.transactions.flatMap((row, i) => row.balanceChecked && stated[i] ? [[row, stated[i]]] : []));
+  return { ...evidence, declarations, balanceCodes };
 }

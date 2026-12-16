@@ -1,0 +1,88 @@
+{
+  "format": "csv",
+  "account": {
+    "name": "Bank",
+    "currency": "GBP"
+  },
+  "transactions": [
+    {
+      "externalId": "60f0a1829944d2a87ae4ea78",
+      "bookingDate": "2026-03-02T00:00:00.000Z",
+      "amount": "-12.50",
+      "balance": "487.50",
+      "currency": "GBP",
+      "description": "Quarzmarkt",
+      "counterparty": null,
+      "raw": {
+        "Date": "02/03/2026",
+        "Description": "Quarzmarkt",
+        "Amount (£)": "-12.50",
+        "Balance (£)": "487.50"
+      },
+      "currencyEvidence": "stated"
+    },
+    {
+      "externalId": "18933d74a5e3012341b66d5c",
+      "bookingDate": "2026-03-09T00:00:00.000Z",
+      "amount": "1000.00",
+      "balance": "1487.50",
+      "currency": "GBP",
+      "description": "Zelvorn Hafenwerke",
+      "counterparty": null,
+      "raw": {
+        "Date": "09/03/2026",
+        "Description": "Zelvorn Hafenwerke",
+        "Amount (£)": "1000.00",
+        "Balance (£)": "1487.50"
+      },
+      "currencyEvidence": "stated"
+    },
+    {
+      "externalId": "fc57524c3a3c1fed0379621d",
+      "bookingDate": "2026-03-16T00:00:00.000Z",
+      "amount": "-30.00",
+      "balance": "1457.50",
+      "currency": "GBP",
+      "description": "Tavrix Hofladen",
+      "counterparty": null,
+      "raw": {
+        "Date": "16/03/2026",
+        "Description": "Tavrix Hofladen",
+        "Amount (£)": "-30.00",
+        "Balance (£)": "1457.50"
+      },
+      "currencyEvidence": "stated"
+    }
+  ],
+  "skipped": 0,
+  "layout": {
+    "version": 1,
+    "separator": ",",
+    "header": [
+      "Date",
+      "Description",
+      "Amount (£)",
+      "Balance (£)"
+    ],
+    "dateFormat": "DD/MM/YYYY",
+    "numberFormat": "en",
+    "columns": {
+      "date": 0,
+      "amount": 2,
+      "text": [
+        1
+      ],
+      "balance": 3
+    }
+  },
+  "currencyCheck": {
+    "votes": {
+      "GBP": 3
+    },
+    "fileCurrency": "GBP",
+    "proposed": "GBP",
+    "proposedFrom": "file",
+    "proposedRows": 0
+  },
+  "encoding": "utf-8"
+}

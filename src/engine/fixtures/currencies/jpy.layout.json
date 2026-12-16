@@ -1,0 +1,21 @@
+{
+  "version": 1,
+  "name": "Quarzbank Tokio",
+  "separator": ",",
+  "header": [
+    "Date",
+    "Description",
+    "Amount",
+    "Currency"
+  ],
+  "dateFormat": "YYYY-MM-DD",
+  "numberFormat": "en",
+  "columns": {
+    "date": 0,
+    "amount": 2,
+    "text": [
+      1
+    ],
+    "currency": 3
+  }
+}

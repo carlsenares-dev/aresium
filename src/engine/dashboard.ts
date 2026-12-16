@@ -22,6 +22,10 @@ export type Txn = EuroTxn & CurrencyExclusion & PaypalMarker;
 export type DashboardSource = Omit<EuroSource, "transactions"> & PhoneDashboard & {
   transactions: SourceTxn[];
   barMonthKeys?: string[];
+  /** Currency used to count this source. An omitted code means EUR. */
+  homeCurrency?: string;
+  /** Purchases waiting for the rest of a PayPal conversion set under a home other than EUR. */
+  splitPaypalPurchaseIds?: string[];
 };
 export type Dashboard = Omit<EuroDashboard, "transactions"> & PhoneDashboard & {
   transactions: Txn[];

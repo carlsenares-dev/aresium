@@ -3,11 +3,18 @@
 // they are amounts, a balance when it moves by exactly the amounts, and so on. The header words then tell the
 // booking date from the value date, the payment text from the counterparty. The person sees the first rows read
 // this way and confirms or changes a column once; the app saves the layout for the next file.
+import { currencyCandidates, currencyMap, type CurrencyMap } from "./bindings.js";
+import { balanceCanInform, createRowResolver, readInferenceBalance, readRowMoney, type InferenceBalance } from "./resolve-row.js";
+import { readerOptions, type ReaderOptions } from "./currency.js";
+import { firstReadableBinding, previewOf, readCandidate, type CompletedReading } from "./candidate.js";
+import { findProfile } from "./profiles.js";
+import { declaredProfileCurrency } from "./bank-profiles.js";
 import { currencyCode } from "./compat/util.js";
+import { hasWholeCurrencyUnits } from "../currencies.js";
 import { detectSeparator, type Separator } from "./csv.js";
-import { BankFileError, checkedCsvRows, readTable, trimRow } from "./table.js";
+import { BankFileError, checkedCsvRows, checkTable, readTableEvidence, trimRow, withoutBom, type CheckedTable } from "./table.js";
 import {
-  addAmounts, DATE_FORMATS, headerKey, normalizeIban, parseAmountStrict, parseDate, sameAmount,
+  addAmounts, DATE_FORMATS, decodeCurrencyCell, headerKey, monetaryFormatVote, monetaryHeading, normalizeIban, parseAmountStrict, parseDate, readMonetaryCell, sameAmount,
   type DateFormat, type NumberFormat,
 } from "./values.js";
 import { wordScore, type Role } from "./header-words.cjs";
@@ -17,22 +24,32 @@ const hasLetter = (v: string) => /\p{L}/u.test(v);
 const DE_DECIMAL = /\d,\d{1,2}(?!\d)/;
 const EN_DECIMAL = /\d\.\d{1,2}(?!\d)/;
 const isDateLike = (v: string) => DATE_FORMATS.some((f) => parseDate(v, f) !== null);
+const AMOUNT_ROLES = ["amount", "debit", "credit"] as const;
+const SKIP_STATUS = ["vorgemerkt", "pending", "offen", "reverted", "declined", "failed", "storniert"];
 const SIGN_VALUE = /^(s|h|soll|haben|d|c|db|cr|dbit|crdt|debit|credit|\+|-)$/i;
 
 // The header row: the first line, among the first 60, with three or more cells that are all words, followed by a
 // line with a date in it. Lines above it are the account details some banks put there.
-function findHeader(rows: string[][]): number {
+const hasDateAndAmountHeaders = (row: string[]): boolean =>
+  row.some((value) => wordScore(value, "date") > 0) &&
+  row.some((value) => AMOUNT_ROLES.some((role) => wordScore(monetaryHeading(value), role) > 0));
+
+function findHeader(rows: string[][], preferRoles: boolean): number {
+  let first = -1;
   for (let i = 0; i < Math.min(rows.length, 60); i++) {
     const cells = trimRow(rows[i]);
     // Planning tables contain dates and amounts too, but they are not booked payments.
     if (cells.some((v) => /^(plannedamount|forecastamount|budgetamount)/.test(headerKey(v)))) continue;
     const filled = cells.filter(Boolean);
-    if (filled.length < 3 || filled.length < cells.length * 0.6) continue;
+    const recognised = preferRoles && hasDateAndAmountHeaders(cells);
+    if (filled.length < (recognised ? 2 : 3) || filled.length < cells.length * 0.6) continue;
     if (!filled.every((v) => hasLetter(v) && !isDateLike(v) && !DE_DECIMAL.test(v) && !EN_DECIMAL.test(v))) continue;
     const next = rows.slice(i + 1, i + 6).map(trimRow).filter((r) => r.length > 0);
-    if (next.some((r) => r.length >= cells.length - 2 && r.some(isDateLike))) return i;
+    if (!next.some((r) => r.length >= cells.length - 2 && r.some(isDateLike))) continue;
+    if (!preferRoles || recognised) return i;
+    if (first < 0) first = i;
   }
-  return -1;
+  return first;
 }
 
 function bestDateFormat(values: string[]): { format: DateFormat; share: number; ambiguous: boolean } {
@@ -61,11 +78,13 @@ function bestDateFormat(values: string[]): { format: DateFormat; share: number; 
 
 // The balance column moves by exactly the amount from row to row, whichever way the rows are sorted. The share of
 // row pairs that fit (0–1).
-export function balanceFits(amounts: (string | null)[], balances: (string | null)[]): number {
+export function balanceFits(amounts: (string | null)[], balances: InferenceBalance[]): number {
   let fits = 0, pairs = 0;
   for (let i = 1; i < amounts.length; i++) {
-    const a0 = amounts[i - 1], a1 = amounts[i], b0 = balances[i - 1], b1 = balances[i];
-    if (!a0 || !a1 || !b0 || !b1) continue;
+    const a0 = amounts[i - 1], a1 = amounts[i];
+    const { amount: b0, currency: c0 } = balances[i - 1];
+    const { amount: b1, currency: c1 } = balances[i];
+    if (!a0 || !a1 || !b0 || !b1 || (c0 && c1 && c0 !== c1)) continue;
     pairs++;
     if (sameAmount(addAmounts(b0, a1), b1) || sameAmount(addAmounts(b1, a0), b0)) fits++;
   }
@@ -86,14 +105,15 @@ function outAndIn(out: (string | null)[], inn: (string | null)[]): (string | nul
 
 // Where the table starts: its header row, or (headerRow -1) a file without one that starts with its payments,
 // each row with a date and an amount (Targobank).
-export function findTableStart(rows: string[][]): { headerRow: number; width: number } | null {
-  const headerRow = findHeader(rows);
+export function findTableStart(rows: string[][], options?: ReaderOptions): { headerRow: number; width: number } | null {
+  const headerRow = findHeader(rows, options !== undefined);
   if (headerRow >= 0) return { headerRow, width: trimRow(rows[headerRow]).length };
   const filled = rows.filter((r) => r.some((v) => v.trim() !== ""));
   const sample = filled.slice(0, 5);
   const width = sample[0]?.length ?? 0;
   const isData = (r: string[]) => r.length === width && trimRow(r).length >= 3 && r.some(isDateLike)
-    && r.some((v) => !isDateLike(v) && (DE_DECIMAL.test(v) || EN_DECIMAL.test(v)));
+    && r.some((v) => !isDateLike(v) && (DE_DECIMAL.test(v) || EN_DECIMAL.test(v) ||
+      (options && [readMonetaryCell(v, "de"), readMonetaryCell(v, "en")].some((cell) => cell.amount && cell.unit.kind === "valid"))));
   return sample.length > 0 && sample.every(isData) ? { headerRow: -1, width } : null;
 }
 
@@ -102,18 +122,23 @@ export type AnalysedColumn = ColumnInfo & { values: string[]; ambiguous?: boolea
 
 // What the guesser worked out: its guess, the columns it was made from, the file's rows and every payment the guessed
 // layout reads (empty without a layout). The other readings of an unknown file (readings.ts) start from these.
-export type CsvAnalysis = { guess: LayoutGuess; columns: AnalysedColumn[]; rows: string[][]; payments: BankTxn[] };
+export type CsvAnalysis = { guess: LayoutGuess; columns: AnalysedColumn[]; rows: string[][]; payments: BankTxn[]; reading?: CompletedReading; bindings?: CurrencyMap; unbound?: CsvLayout };
 
 // Guesses the layout of a CSV export from its values and header words; see LayoutGuess.
-export function guessCsvLayout(text: string): LayoutGuess {
-  return analyseCsv(text).guess;
+export function guessCsvLayout(text: string, options?: ReaderOptions): LayoutGuess {
+  return analyseCsv(text, readerOptions(options)).guess;
 }
 
 // The guess with the columns behind it.
-export function analyseCsv(text: string): CsvAnalysis {
-  const separator: Separator = detectSeparator(text);
-  const rows = checkedCsvRows(text, separator);
-  const table = findTableStart(rows);
+export function analyseCsv(text: string, options?: ReaderOptions): CsvAnalysis {
+  if (options) return analyseCsvTable(checkTable(withoutBom(text)), options);
+  const separator = detectSeparator(text);
+  return analyseCsvTable({ separator, rows: checkedCsvRows(text, separator) });
+}
+
+export function analyseCsvTable({ separator, rows }: CheckedTable, options?: ReaderOptions, inBookingOrder = false): CsvAnalysis {
+  const withCurrencies = options !== undefined;
+  const table = findTableStart(rows, options);
   if (!table) throw new BankFileError("noTable", "No table with a header row and dates was found in this file.");
   const { headerRow, width } = table;
   const header = headerRow >= 0 ? trimRow(rows[headerRow]) : [];
@@ -121,17 +146,93 @@ export function analyseCsv(text: string): CsvAnalysis {
   const data = rows.slice(headerRow + 1).map(trimRow)
     .filter((r) => r.length >= Math.ceil(width / 2) && r.some(isDateLike));
   const column = (j: number) => data.map((r) => r[j] ?? "");
+  const heading = (name: string, role: Role) => withCurrencies && (role === "amount" || role === "debit" || role === "credit" || role === "balance")
+    ? monetaryHeading(name) : name;
+  const score = (name: string, role: Role) => wordScore(heading(name, role), role);
 
-  // Decimal comma or point: whichever the non-date cells use more.
-  let de = 0, en = 0;
-  for (const r of data) for (const v of r) {
-    if (isDateLike(v)) continue;
-    if (DE_DECIMAL.test(v)) de++;
-    if (EN_DECIMAL.test(v)) en++;
+  // Check balances against every plausible payment column before they can vote on the numeric format.
+  const excluded = new Set<number>();
+  const boundDate = options ? names.findIndex((name, j) => score(name, "date") > 0 && data.some((row) => isDateLike(row[j] ?? ""))) : -1;
+  const anyDate = boundDate >= 0 ? boundDate : options ? names.findIndex((_, j) => data.some((row) => isDateLike(row[j] ?? ""))) : -1;
+  const balanceColumns = options ? names.flatMap((name, j) => score(name, "balance") > 0 ? [j] : []) : [];
+  const matched = options ? findProfile(rows, separator, options) : null;
+  const profile = matched?.headerRow === headerRow ? matched.profile.id : undefined;
+  const profileCode = profile && declaredProfileCurrency(profile);
+  const maps = new Map<string, CurrencyMap>();
+  const bind = (columns: CsvLayout["columns"]) => {
+    const key = JSON.stringify(columns);
+    let map = maps.get(key);
+    if (!map) {
+      map = currencyMap(header, data, columns, profile);
+      maps.set(key, map);
+    }
+    return map;
+  };
+  const nominate = (columns: CsvLayout["columns"]): CsvLayout => ({
+    version: 1, header, separator, columns, dateFormat: "YYYY-MM-DD", numberFormat: "de",
+  });
+  const resolversFor = (columns: CsvLayout["columns"]) =>
+    currencyCandidates(nominate(columns), bind(columns)).map(({ layout, map }) => ({
+      columns: layout.columns, resolve: createRowResolver(header, layout.columns, map, profileCode || undefined),
+    }));
+  const rolesMap = options ? bind({ date: anyDate }) : undefined;
+  if (options && anyDate >= 0) {
+    const paymentCodes = data.map(() => new Set<string>());
+    const dated = data.map((row) => isDateLike(row[anyDate] ?? ""));
+    for (const [amount] of names.entries()) {
+      if (amount === anyDate || balanceColumns.includes(amount) || rolesMap?.labelColumns.has(amount)) continue;
+      const columns = { date: anyDate, amount };
+      const resolvers = resolversFor(columns).filter((candidate) => candidate.columns.amount === amount);
+      for (const [i, row] of data.entries()) {
+        if (!dated[i] || isDateLike(row[amount] ?? "")) continue;
+        const de = readRowMoney(row, columns, "de");
+        const money = de.payment.amount ? de : readRowMoney(row, columns, "en");
+        if (!filledAmount(money.payment.amount)) continue;
+        const codes = resolvers.map(({ resolve }) => resolve(row, i, money, false).payment);
+        for (const code of codes) if (code) paymentCodes[i].add(code);
+
+      }
+    }
+    for (const balance of balanceColumns) {
+      const columns = { date: anyDate, balance };
+      const resolvers = resolversFor(columns);
+      const foreign = data.some((row, i) => {
+        if (!dated[i]) return false;
+        const de = readRowMoney(row, columns, "de");
+        const money = de.balance.amount ? de : readRowMoney(row, columns, "en");
+        if (!money.balance.amount) return false;
+        return resolvers.some(({ resolve }) => {
+          const code = resolve(row, i, money, false).balance;
+          return [...paymentCodes[i]].some((payment) => !balanceCanInform(payment, code));
+        });
+      });
+      if (foreign) excluded.add(balance);
+    }
   }
-  const numberFormat: NumberFormat = en > de ? "en" : "de";
+  // The ID uses the ordinary CSV guess, including its preamble selection and votes from text fields.
+  const idTable = options ? findTableStart(rows) ?? table : table;
+  const idRows = idTable.headerRow === headerRow && idTable.width === width ? data
+    : rows.slice(idTable.headerRow + 1).map(trimRow)
+      .filter((r) => r.length >= Math.ceil(idTable.width / 2) && r.some(isDateLike));
+  let idDe = 0, idEn = 0;
+  for (const row of idRows) for (const value of row) {
+    if (isDateLike(value)) continue;
+    if (DE_DECIMAL.test(value)) idDe++;
+    if (EN_DECIMAL.test(value)) idEn++;
+  }
+  let de = 0, en = 0;
+  if (options) for (const r of data) for (const [j, v] of r.entries()) {
+    if (isDateLike(v) || excluded.has(j)) continue;
+    const vote = monetaryFormatVote(v, undefined, false);
+    if (vote === "de") de++;
+    if (vote === "en") en++;
+  }
+  const idNumberFormat: NumberFormat = idEn > idDe ? "en" : "de";
+  const numberFormat: NumberFormat = options ? (en > de ? "en" : "de") : idNumberFormat;
+  const parse = (value: string) => options ? readMonetaryCell(value, numberFormat).amount : parseAmountStrict(value, numberFormat);
   const decimalMark = numberFormat === "de" ? DE_DECIMAL : EN_DECIMAL;
 
+  const boundBalance = options ? names.findIndex((name) => score(name, "balance") > 0) : -1;
   const columns: AnalysedColumn[] = [];
   for (let j = 0; j < width; j++) {
     const all = column(j), values = all.filter(Boolean);
@@ -140,17 +241,32 @@ export function analyseCsv(text: string): CsvAnalysis {
     if (values.length === 0) kind = "empty";
     else {
       const date = bestDateFormat(values);
-      const amounts = values.filter((v) => parseAmountStrict(v, numberFormat) !== null).length / values.length;
-      const decimals = values.filter((v) => decimalMark.test(v)).length / values.length;
+      const amounts = values.filter((v) => parse(v) !== null).length / values.length;
+      const amountLabel = options && AMOUNT_ROLES.some((role) => score(names[j], role) > 0);
+      const balanceLabel = options && score(names[j], "balance") > 0;
+      const ownerMap = anyDate >= 0 && (amountLabel || balanceLabel)
+        ? bind(balanceLabel ? { date: anyDate, balance: j } : { date: anyDate, amount: j,
+          ...(boundBalance >= 0 ? { balance: boundBalance } : {}) }) : undefined;
+      const owner = ownerMap?.owners.get(j);
+      const labelledMoney = owner?.qualifier.length || owner?.column !== undefined ||
+        ownerMap?.mappings.some(({ currency }) => currency !== undefined) ||
+        (amountLabel && hasWholeCurrencyUnits(options?.assumedCurrency ?? options?.defaultCurrency) &&
+          values.some((value) => readMonetaryCell(value, "de").commaGrouped));
+
+      const money = values.filter((v) => decimalMark.test(v) ||
+        (options && readMonetaryCell(v, numberFormat).unit.kind === "valid")).length / values.length;
+      const codes = values.map((v) => /^[A-Za-z]{3}$/.test(v) ? currencyCode(v) : undefined);
       if (date.share >= 0.9) { kind = "date"; dateFormat = date.format; ambiguous = date.ambiguous; }
       else if (values.filter((v) => normalizeIban(v)).length / values.length >= 0.8) kind = "iban";
-      else if (amounts >= 0.9 && decimals >= 0.5) kind = "amount";
+      else if (amounts >= 0.9 && (money >= 0.5 || labelledMoney)) kind = "amount";
+      else if (withCurrencies && rolesMap?.labelColumns.has(j) && values.some((v) => decodeCurrencyCell(v).kind === "valid")) kind = "currency";
       else if (values.every((v) => SIGN_VALUE.test(v)) && new Set(values.map((v) => v.toLowerCase())).size <= 4) kind = "sign";
-      else if (values.every((v) => /^[A-Za-z]{3}$/.test(v)) && new Set(values.map(currencyCode)).size <= 3
+      else if ((!withCurrencies || rolesMap?.excludedColumns.has(j)) && codes.every(Boolean) && new Set(codes).size <= 3
         && !wordScore(names[j], "text") && !wordScore(names[j], "counterparty")
         && !wordScore(names[j], "kind") && !wordScore(names[j], "status")) kind = "currency";
       else if (values.every((v) => /^[\d\s/-]+$/.test(v))) kind = "number";
     }
+    if (options && rolesMap?.excludedColumns.has(j) && kind === "text" && wordScore(names[j], "currency") > 0) kind = "currency";
     columns.push({ index: j, header: names[j], kind, samples: values.slice(0, 3), values: all, dateFormat, ambiguous });
   }
 
@@ -159,8 +275,8 @@ export function analyseCsv(text: string): CsvAnalysis {
   const taken = new Set<number>();
   const take = (role: Role, j: number) => { roles[role] = j; taken.add(j); };
   const byWord = (role: Role, kinds: ColumnKind[]) => columns
-    .filter((col) => !taken.has(col.index) && kinds.includes(col.kind) && wordScore(col.header, role) > 0)
-    .sort((a, b) => wordScore(b.header, role) - wordScore(a.header, role))[0];
+    .filter((col) => !taken.has(col.index) && kinds.includes(col.kind) && score(col.header, role) > 0)
+    .sort((a, b) => score(b.header, role) - score(a.header, role))[0];
 
   // Dates: the booking date by its words (else the first date column), then the value date.
   const dates = columns.filter((col) => col.kind === "date");
@@ -178,20 +294,39 @@ export function analyseCsv(text: string): CsvAnalysis {
   // column that moves by another column's amounts, and two amount columns never filled in the same row are money
   // out and money in (the balance, or the minus signs, tell which is which).
   const amountCols = columns.filter((col) => col.kind === "amount");
-  const parsed = (j: number) => columns[j].values.map((v) => parseAmountStrict(v, numberFormat));
+  const parsed = (j: number) => columns[j].values.map((v) => parse(v));
+  const balanceStatus = options ? byWord("status", ["text"]) : undefined;
+  const hasBalanceStatus = balanceStatus && new Set(balanceStatus.values).size <= 6;
+  const fittingBalances = (balance: number, amount?: number, debit?: number, credit?: number): InferenceBalance[] => {
+    const date = roles.date;
+    if (!options || date === undefined) return parsed(balance).map((amount) => ({ amount }));
+    const columns = { date, amount, debit, credit, balance };
+    const resolvers = resolversFor(columns).filter((candidate) => candidate.columns.amount === amount);
+    return data.map((row, i) => {
+      if (parseDate(row[date] ?? "", booking!.dateFormat!) === null
+        || (hasBalanceStatus && SKIP_STATUS.some((word) => row[balanceStatus.index]?.toLowerCase().includes(word)))) return { amount: null };
+      const money = readRowMoney(row, columns, numberFormat);
+      if (!filledAmount(money.payment.amount)) return { amount: null };
+      const balances = resolvers.map(({ resolve }) => readInferenceBalance(money, resolve(row, i, money, false)));
+      return balances.length && balances.every(({ amount, currency }) => amount && currency === balances[0].currency) ? balances[0] : { amount: null };
+    });
+  };
   const balanceWord = byWord("balance", ["amount"]);
   if (balanceWord) take("balance", balanceWord.index);
-  const debitWord = byWord("debit", ["amount"]), creditWord = byWord("credit", ["amount"]);
+  const splitKinds: ColumnKind[] = options ? ["amount", "empty"] : ["amount"];
+  const debitWord = byWord("debit", splitKinds), creditWord = byWord("credit", splitKinds);
   const amountWord = byWord("amount", ["amount"]);
   if (amountWord) take("amount", amountWord.index);
-  else if (debitWord && creditWord) { take("debit", debitWord.index); take("credit", creditWord.index); }
+  else if (debitWord && creditWord && (debitWord.kind === "amount" || creditWord.kind === "amount")) {
+    take("debit", debitWord.index); take("credit", creditWord.index);
+  }
   else {
     let rest = amountCols.filter((col) => !taken.has(col.index));
     if (roles.balance === undefined) {
       // The balance moves by one amount column, or by two (money out and money in) taken together.
-      const movesBy = (b: number) => rest.some((a) => a.index !== b && balanceFits(parsed(a.index), parsed(b)) >= 0.8)
+      const movesBy = (b: number) => rest.some((a) => a.index !== b && balanceFits(parsed(a.index), fittingBalances(b, a.index)) >= 0.8)
         || rest.some((x) => rest.some((y) => x !== y && x.index !== b && y.index !== b
-          && complementary(parsed(x.index), parsed(y.index)) && balanceFits(outAndIn(parsed(x.index), parsed(y.index)), parsed(b)) >= 0.8));
+          && complementary(parsed(x.index), parsed(y.index)) && balanceFits(outAndIn(parsed(x.index), parsed(y.index)), fittingBalances(b, undefined, x.index, y.index)) >= 0.8));
       const moving = rest.find((col) => movesBy(col.index));
       if (moving) { take("balance", moving.index); rest = rest.filter((col) => col !== moving); }
     }
@@ -201,13 +336,14 @@ export function analyseCsv(text: string): CsvAnalysis {
       if (!pair.sure) unsure.add("amount");
     } else {
       const balanceCol = roles.balance;
-      const fitting = balanceCol !== undefined ? rest.find((col) => balanceFits(parsed(col.index), parsed(balanceCol)) >= 0.8) : undefined;
+      const fitting = balanceCol !== undefined ? rest.find((col) => balanceFits(parsed(col.index), fittingBalances(balanceCol, col.index)) >= 0.8) : undefined;
       if (fitting) take("amount", fitting.index);
       else if (rest[0]) { take("amount", rest[0].index); unsure.add("amount"); }
     }
   }
   if (roles.balance === undefined && roles.amount !== undefined) {
-    const fitting = amountCols.find((col) => !taken.has(col.index) && balanceFits(parsed(roles.amount!), parsed(col.index)) >= 0.8);
+    const fitting = amountCols.find((col) => !taken.has(col.index) && !rolesMap?.scopedColumns.has(col.index) &&
+      !rolesMap?.componentColumns.has(col.index) && balanceFits(parsed(roles.amount!), fittingBalances(col.index, roles.amount)) >= 0.8);
     if (fitting) take("balance", fitting.index);
   }
 
@@ -218,9 +354,9 @@ export function analyseCsv(text: string): CsvAnalysis {
     if (debitWord?.index === a || creditWord?.index === b) return { debit: a, credit: b, sure: true };
     if (debitWord?.index === b || creditWord?.index === a) return { debit: b, credit: a, sure: true };
     if (roles.balance !== undefined) {
-      const balance = parsed(roles.balance);
+      const balance = fittingBalances(roles.balance, undefined, a, b);
       if (balanceFits(outAndIn(pa, pb), balance) >= 0.8) return { debit: a, credit: b, sure: true };
-      if (balanceFits(outAndIn(pb, pa), balance) >= 0.8) return { debit: b, credit: a, sure: true };
+      if (balanceFits(outAndIn(pb, pa), fittingBalances(roles.balance, undefined, b, a)) >= 0.8) return { debit: b, credit: a, sure: true };
     }
     if (pa.filter(filledAmount).every((v) => v!.startsWith("-"))) return { debit: a, credit: b, sure: true };
     if (pb.filter(filledAmount).every((v) => v!.startsWith("-"))) return { debit: b, credit: a, sure: true };
@@ -241,8 +377,10 @@ export function analyseCsv(text: string): CsvAnalysis {
       if (roles.accountIban === undefined) take("accountIban", col.index);
     } else if (roles.iban === undefined) take("iban", col.index);
   }
-  const currency = byWord("currency", ["currency", "text"]) ?? columns.find((col) => col.kind === "currency" && !taken.has(col.index));
-  if (currency) take("currency", currency.index);
+  if (!options) {
+    const currency = byWord("currency", ["currency", "text"]) ?? columns.find((col) => col.kind === "currency" && !taken.has(col.index));
+    if (currency) take("currency", currency.index);
+  }
 
   // Words for the rest.
   const status = byWord("status", ["text"]);
@@ -293,13 +431,14 @@ export function analyseCsv(text: string): CsvAnalysis {
     };
   }
 
-  const layout: CsvLayout = {
+  let layout: CsvLayout = {
     version: 1,
     separator,
     header,
     ...(headerRow < 0 ? { columnCount: width } : {}),
     dateFormat,
     numberFormat,
+    ...(numberFormat !== idNumberFormat ? { idNumberFormat } : {}),
     columns: {
       date: roles.date!,
       ...(roles.valueDate !== undefined ? { valueDate: roles.valueDate } : {}),
@@ -315,10 +454,22 @@ export function analyseCsv(text: string): CsvAnalysis {
       ...(roles.reference !== undefined ? { reference: roles.reference } : {}),
       ...(roles.status !== undefined ? { status: roles.status } : {}),
     },
-    ...(roles.status !== undefined ? { skipStatus: ["vorgemerkt", "pending", "offen", "reverted", "declined", "failed", "storniert"] } : {}),
+    ...(roles.status !== undefined ? { skipStatus: SKIP_STATUS.slice() } : {}),
   };
 
-  const read = readTable(rows, headerRow, layout);
+  const unbound = layout;
+  const bindings = options ? bind(layout.columns) : undefined;
+  let reading: CompletedReading | undefined;
+  if (options && bindings) {
+    if (bindings.unsure) unsure.add("currency");
+    ({ layout, reading } = firstReadableBinding(currencyCandidates(layout, bindings),
+      (candidate) => readCandidate(() => readTableEvidence(rows, headerRow, candidate.layout, options, candidate.map), options)));
+    if (reading.numberAmbiguous) {
+      unsure.add("numberFormat");
+      layout = { ...layout, commaGrouping: "currency" };
+    }
+  }
+  const read = reading?.file ?? readTableEvidence(rows, headerRow, layout).file;
   const rowsRead = read.transactions.length / Math.max(data.length, 1);
   let confidence = Math.min(1, rowsRead);
   if (unsure.has("date")) confidence *= 0.85;
@@ -337,10 +488,11 @@ export function analyseCsv(text: string): CsvAnalysis {
       header,
       headerRow,
       columns: info,
-      preview: read.transactions.slice(0, 5),
+      ...previewOf(read, inBookingOrder),
     },
     columns,
     rows,
     payments: read.transactions,
+    ...(reading ? { reading, bindings, unbound } : {}),
   };
 }
