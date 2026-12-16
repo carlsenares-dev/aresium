@@ -5,6 +5,11 @@ export type SortingPayment = {
   counterparty?: string | null; description?: string; bookingText?: string;
   /** Negative = money out. The shop list reads it for the direction of the money; without it every rule applies. */
   amount?: number;
+  /**
+   * The home currency of the import the payment came from, as the app stored it with that import. "GBP" and "USD" let
+   * English evidence sort it (./scope.ts); any other code, or none, sorts it exactly as without the field.
+   */
+  homeAtImport?: string;
 };
 
 // A finite suffix list avoids stripping arbitrary words from independent shop names.

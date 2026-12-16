@@ -22,6 +22,12 @@
 // 3. Money in from the IBAN of another imported account, also without its other side, yields to learned choices.
 //    Never money out: that line may be the only record of the spending (a card bill before the card's file starts,
 //    rent paid to a joint account).
+// 4. Monzo's pots (`isPotTransfer`). Monzo books money moved into or out of a pot as a row of type "Pot transfer"; the
+//    pot has no export of its own, so the row has no other side, and the money stays with the person. Read from that
+//    column of Monzo's export only (a row with exactly its 18 columns), and only for payments imported under a GBP or
+//    USD home (./scope.ts): a name or text saying "pot transfer" proves nothing. Like rules 1 and 2, it comes before
+//    learned choices. A pot named like PayPal ("PayPal buffer") is no PayPal line, so the phone ledger keeps it too.
+//    The scope reaches the ledger with the payment's stored evidence (PhoneLedger.transferContext).
 // Known limits:
 // - Without a learned choice, credits from an imported partner, parent or joint account are hidden even outside its file dates.
 // - A transfer the bank returns counts as spending if the original debit has no matching row.
@@ -31,6 +37,7 @@ import { sameCurrency } from "../readers/compat/util.js";
 import { isPaypalBankFunding, isPaypalBankWithdrawal, paypalConversionRows } from "../paypal.js";
 import type { PhoneCoverage } from "../phone-ledger.js";
 import type { SortingPayment } from "./merchant.js";
+import { inEnglishScope } from "./scope.js";
 
 export const OWN_TRANSFERS = "own-transfers";
 export const TRANSFER_DAYS = 3;
@@ -69,9 +76,25 @@ export type OwnTransfer = { rule: "paypal" } | { rule: "paypal-conversion" }
 const PAYPAL_NAME = /^paypal(?:$|[\s(*.,])/iu;
 const PAYPAL_IN_TEXT = /(?:^|[^\p{L}\p{N}])paypal\s*(?:\(\s*europe|europe\b|\*)/iu;
 
+// The 18 columns of Monzo's personal export, in its order.
+const MONZO_COLUMNS = [
+  "Transaction ID", "Date", "Time", "Type", "Name", "Emoji", "Category", "Amount", "Currency", "Local amount",
+  "Local currency", "Notes and #tags", "Address", "Receipt", "Description", "Category split", "Money Out", "Money In",
+];
+
+/** Monzo's row for money moved into or out of a pot, for a payment in the English scope (rule 4 above). */
+export function isPotTransfer(payment: TransferPayment): boolean {
+  const raw = payment.raw;
+  if (!inEnglishScope(payment) || typeof raw !== "object" || raw === null || Array.isArray(raw)) return false;
+  const names = Object.keys(raw);
+  return names.length === MONZO_COLUMNS.length && MONZO_COLUMNS.every((name) => names.includes(name))
+    && (raw as Record<string, unknown>).Type === "Pot transfer";
+}
+
 /** A bank's line for money moving to or from PayPal (never a row of PayPal's own export). */
 export function isPaypalBankLine(payment: TransferPayment): boolean {
-  if (payment.source === "paypal") return false;
+  // A pot's name is the person's own ("PayPal buffer"): money moved into it never went to PayPal.
+  if (payment.source === "paypal" || isPotTransfer(payment)) return false;
   const who = (payment.counterparty?.trim() || payment.description || payment.bookingText || "").trim();
   if (PAYPAL_NAME.test(who)) return true;
   return [payment.counterparty, payment.description, payment.bookingText]

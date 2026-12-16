@@ -13,7 +13,8 @@ phone itself: no bank login, no account, and no server sees your payments. The a
 
 - **Reads what banks export.** CSV, Excel, CAMT, MT940 and ZIP files, from 17 banks and services, and from unknown ones after
   you confirm the columns.
-- **Sorts without sending anything out.** Rules, a list of German shops and an optional nationwide places list decide.
+- **Sorts without sending anything out.** Rules, a list of German shops and an optional nationwide places list decide;
+  payments imported under a GBP or USD home also get a list of UK and US shops and words, after the German one.
   Corrections teach it your own shops. A payment it isn't sure about stays unsorted instead of being guessed.
 - **Counts honestly.** Transfers between your own accounts don't count as spending, money paid back reduces the expense
   it belongs to, and fixed costs are found on their own.
@@ -99,7 +100,7 @@ npm run shops
 npm run local-places -- --pack-only
 ```
 
-The shop builder uses the checked-in pinned Name Suggestion Index input. The
+The shop builder writes both shop lists from the checked-in pinned Name Suggestion Index input. The
 places builder can pack the checked-in nationwide snapshot or rebuild from the
 source extract described in the [places build metadata](data/local-places/build.json).
 
