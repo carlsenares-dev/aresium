@@ -130,9 +130,9 @@ export const MOVES_FROM: readonly string[] = ["groceries", "shopping"];
 
 /** The reading as shops.en.json carries it. */
 export const READING: ShopReading = {
-  billPhrases: BILL_PHRASES, cardWords: CARD_WORDS, moves: MOVES, movesFrom: MOVES_FROM, personWords: PERSON_WORDS,
-  personCategories: PERSON_CATEGORIES, processors: PROCESSORS, purchasePrefixes: PURCHASE_PREFIXES,
-  shopCategories: SHOP_CATEGORIES, qualifierAliases: { "wm supercenter": "walmart" },
+  billPhrases: BILL_PHRASES, cardWords: CARD_WORDS, moves: MOVES, movesFrom: MOVES_FROM,
+  personCategories: PERSON_CATEGORIES, personWords: PERSON_WORDS, processors: PROCESSORS,
+  purchasePrefixes: PURCHASE_PREFIXES, qualifierAliases: { "wm supercenter": "walmart" }, shopCategories: SHOP_CATEGORIES,
 };
 
 /**

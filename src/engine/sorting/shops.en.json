@@ -922,6 +922,11 @@
       "groceries",
       "shopping"
     ],
+    "personCategories": [
+      "bus-train",
+      "taxi-sharing",
+      "travel"
+    ],
     "personWords": [
       "cash app",
       "cashapp",
@@ -929,11 +934,6 @@
       "venmo",
       "xfer",
       "zelle"
-    ],
-    "personCategories": [
-      "bus-train",
-      "taxi-sharing",
-      "travel"
     ],
     "processors": [
       "tst"
@@ -949,6 +949,9 @@
       "purchase authorized on",
       "visa purchase"
     ],
+    "qualifierAliases": {
+      "wm supercenter": "walmart"
+    },
     "shopCategories": [
       "car-fuel",
       "clothes",
@@ -967,10 +970,7 @@
       "pets",
       "shopping",
       "sports-fitness"
-    ],
-    "qualifierAliases": {
-      "wm supercenter": "walmart"
-    }
+    ]
   },
   "brands": [
     [
