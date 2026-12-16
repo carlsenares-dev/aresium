@@ -45,6 +45,12 @@ export function isEuro(code: unknown): boolean {
   return sameCurrency(code, "EUR");
 }
 
+// Counting's rule: a payment counts when its code is the home currency's (a checked, capitalised code such as "GBP");
+// a missing or empty code denotes the home currency.
+export function isHome(code: unknown, home: string): boolean {
+  return (currencyCode(code) ?? home) === home;
+}
+
 // Looks up the first present, non-empty column from a list of candidate names.
 export function pick(row: Record<string, string>, candidates: string[]): string | undefined {
   for (const c of candidates) if (row[c] !== undefined && row[c].trim() !== "") return row[c].trim();

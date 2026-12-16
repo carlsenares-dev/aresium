@@ -1,0 +1,69 @@
+{
+  "format": "paypal",
+  "bank": {
+    "id": "paypal",
+    "name": "PayPal"
+  },
+  "account": {
+    "name": "PayPal"
+  },
+  "transactions": [
+    {
+      "externalId": "QZ3301",
+      "amount": "-15.00",
+      "currency": "EUR",
+      "description": "Tavrix Hofladen",
+      "counterparty": "Tavrix Hofladen",
+      "raw": {
+        "Date": "03/02/2026",
+        "Time": "10:00:00",
+        "TimeZone": "CET",
+        "Name": "Tavrix Hofladen",
+        "Type": "Express Checkout Payment",
+        "Status": "Completed",
+        "Currency": "EUR",
+        "Gross": "-15.00",
+        "Fee": "0.00",
+        "Net": "-15.00",
+        "Transaction ID": "QZ3301",
+        "Reference Txn ID": ""
+      },
+      "bookingDate": "2026-03-02T00:00:00.000Z",
+      "currencyEvidence": "stated"
+    },
+    {
+      "externalId": "QZ3302",
+      "amount": "-12.00",
+      "currency": "GBP",
+      "description": "Lumen Druckhaus",
+      "counterparty": "Lumen Druckhaus",
+      "raw": {
+        "Date": "03/03/2026",
+        "Time": "10:00:00",
+        "TimeZone": "CET",
+        "Name": "Lumen Druckhaus",
+        "Type": "Express Checkout Payment",
+        "Status": "Completed",
+        "Currency": "GBP",
+        "Gross": "-12.00",
+        "Fee": "0.00",
+        "Net": "-12.00",
+        "Transaction ID": "QZ3302",
+        "Reference Txn ID": ""
+      },
+      "bookingDate": "2026-03-03T00:00:00.000Z",
+      "currencyEvidence": "stated"
+    }
+  ],
+  "currencyCheck": {
+    "votes": {
+      "EUR": 1,
+      "GBP": 1
+    },
+    "fileCurrency": null,
+    "proposed": "EUR",
+    "proposedFrom": "default",
+    "proposedRows": 0
+  },
+  "encoding": "utf-8"
+}

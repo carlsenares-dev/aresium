@@ -1,0 +1,268 @@
+{
+  "format": "camt",
+  "account": {
+    "name": "Quarzbank ••2051",
+    "currency": "EUR",
+    "iban": "DE02120300000000202051"
+  },
+  "transactions": [
+    {
+      "externalId": "QUARZ-0001",
+      "bookingDate": "2026-03-02T00:00:00.000Z",
+      "valueDate": null,
+      "amount": "1000.00",
+      "currency": "EUR",
+      "description": "Lohn Maerz",
+      "counterparty": "Zelvorn Hafenwerke",
+      "raw": {
+        "Amt": {
+          "#text": "1000.00",
+          "@_Ccy": "EUR"
+        },
+        "CdtDbtInd": "CRDT",
+        "Sts": {
+          "Cd": "BOOK"
+        },
+        "BookgDt": {
+          "Dt": "2026-03-02"
+        },
+        "AcctSvcrRef": "QUARZ-0001",
+        "NtryDtls": {
+          "TxDtls": {
+            "RltdPties": {
+              "Dbtr": {
+                "Pty": {
+                  "Nm": "Zelvorn Hafenwerke"
+                }
+              }
+            },
+            "RmtInf": {
+              "Ustrd": "Lohn Maerz"
+            }
+          }
+        }
+      },
+      "balance": "1100.00",
+      "balanceChecked": true,
+      "currencyEvidence": "stated"
+    },
+    {
+      "externalId": "QUARZ-0002",
+      "bookingDate": "2026-03-04T00:00:00.000Z",
+      "valueDate": null,
+      "amount": "-40.00",
+      "currency": "EUR",
+      "description": "Einkauf 1001",
+      "counterparty": "Quarzmarkt",
+      "raw": {
+        "Amt": "40.00",
+        "CdtDbtInd": "DBIT",
+        "Sts": {
+          "Cd": "BOOK"
+        },
+        "BookgDt": {
+          "Dt": "2026-03-04"
+        },
+        "AcctSvcrRef": "QUARZ-0002",
+        "NtryDtls": {
+          "TxDtls": {
+            "RltdPties": {
+              "Cdtr": {
+                "Pty": {
+                  "Nm": "Quarzmarkt"
+                }
+              }
+            },
+            "RmtInf": {
+              "Ustrd": "Einkauf 1001"
+            }
+          }
+        }
+      },
+      "balance": "1060.00",
+      "balanceChecked": true,
+      "currencyEvidence": "stated"
+    },
+    {
+      "externalId": "QUARZ-0003",
+      "bookingDate": "2026-03-06T00:00:00.000Z",
+      "valueDate": null,
+      "amount": "-20.00",
+      "currency": "EUR",
+      "description": "Einkauf 1002",
+      "counterparty": "Tavrix Hofladen",
+      "raw": {
+        "Amt": {
+          "#text": "20.00",
+          "@_Ccy": "EUR"
+        },
+        "CdtDbtInd": "DBIT",
+        "Sts": {
+          "Cd": "BOOK"
+        },
+        "BookgDt": {
+          "Dt": "2026-03-06"
+        },
+        "AcctSvcrRef": "QUARZ-0003",
+        "NtryDtls": {
+          "TxDtls": {
+            "RltdPties": {
+              "Cdtr": {
+                "Pty": {
+                  "Nm": "Tavrix Hofladen"
+                }
+              }
+            },
+            "RmtInf": {
+              "Ustrd": "Einkauf 1002"
+            }
+          }
+        }
+      },
+      "balance": "1040.00",
+      "balanceChecked": true,
+      "currencyEvidence": "stated"
+    },
+    {
+      "externalId": "QUARZ-0004",
+      "bookingDate": "2026-03-03T00:00:00.000Z",
+      "valueDate": null,
+      "amount": "-10.00",
+      "currency": "GBP",
+      "description": "Einkauf 1003",
+      "counterparty": "Kivdorn Textil",
+      "raw": {
+        "Amt": {
+          "#text": "10.00",
+          "@_Ccy": "GBP"
+        },
+        "CdtDbtInd": "DBIT",
+        "Sts": {
+          "Cd": "BOOK"
+        },
+        "BookgDt": {
+          "Dt": "2026-03-03"
+        },
+        "AcctSvcrRef": "QUARZ-0004",
+        "NtryDtls": {
+          "TxDtls": {
+            "RltdPties": {
+              "Cdtr": {
+                "Pty": {
+                  "Nm": "Kivdorn Textil"
+                }
+              }
+            },
+            "RmtInf": {
+              "Ustrd": "Einkauf 1003"
+            }
+          }
+        }
+      },
+      "currencyEvidence": "stated"
+    },
+    {
+      "externalId": "QUARZ-0005",
+      "bookingDate": "2026-03-05T00:00:00.000Z",
+      "valueDate": null,
+      "amount": "-5.00",
+      "currency": "GBP",
+      "description": "Einkauf 1004",
+      "counterparty": "Lumen Druckhaus",
+      "raw": {
+        "Amt": {
+          "#text": "5.00",
+          "@_Ccy": "GBP"
+        },
+        "CdtDbtInd": "DBIT",
+        "Sts": {
+          "Cd": "BOOK"
+        },
+        "BookgDt": {
+          "Dt": "2026-03-05"
+        },
+        "AcctSvcrRef": "QUARZ-0005",
+        "NtryDtls": {
+          "TxDtls": {
+            "RltdPties": {
+              "Cdtr": {
+                "Pty": {
+                  "Nm": "Lumen Druckhaus"
+                }
+              }
+            },
+            "RmtInf": {
+              "Ustrd": "Einkauf 1004"
+            }
+          }
+        }
+      },
+      "currencyEvidence": "stated"
+    },
+    {
+      "externalId": "QUARZ-0006",
+      "bookingDate": "2026-03-08T00:00:00.000Z",
+      "valueDate": null,
+      "amount": "-30.00",
+      "currency": "EUR",
+      "description": "Abo Maerz",
+      "counterparty": "Funkental Hoerbuch",
+      "raw": {
+        "Amt": "30.00",
+        "CdtDbtInd": "DBIT",
+        "Sts": {
+          "Cd": "BOOK"
+        },
+        "BookgDt": {
+          "Dt": "2026-03-08"
+        },
+        "AcctSvcrRef": "QUARZ-0006",
+        "NtryDtls": {
+          "TxDtls": {
+            "RltdPties": {
+              "Cdtr": {
+                "Pty": {
+                  "Nm": "Funkental Hoerbuch"
+                }
+              }
+            },
+            "RmtInf": {
+              "Ustrd": "Abo Maerz"
+            }
+          }
+        }
+      },
+      "currencyEvidence": "proposed"
+    }
+  ],
+  "skipped": 0,
+  "statementProblems": [
+    {
+      "reason": "mismatch",
+      "firstDay": "2026-03-01",
+      "lastDay": "2026-03-06",
+      "currencies": [
+        "GBP"
+      ]
+    },
+    {
+      "reason": "skippedBooked",
+      "firstDay": "2026-03-07",
+      "lastDay": "2026-03-09",
+      "currencies": [
+        "EUR"
+      ]
+    }
+  ],
+  "currencyCheck": {
+    "votes": {
+      "EUR": 3,
+      "GBP": 2
+    },
+    "fileCurrency": "EUR",
+    "proposed": "EUR",
+    "proposedFrom": "file",
+    "proposedRows": 1
+  },
+  "encoding": "utf-8"
+}

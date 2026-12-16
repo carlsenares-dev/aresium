@@ -1,0 +1,104 @@
+{
+  "format": "csv",
+  "account": {
+    "name": "Quarzbank UK",
+    "currency": "GBP"
+  },
+  "transactions": [
+    {
+      "externalId": "e4def7145df9c3024ba6dc45",
+      "bookingDate": "2026-03-02T00:00:00.000Z",
+      "amount": "-12.50",
+      "balance": "987.50",
+      "currency": "GBP",
+      "description": "Quarzmarkt Card Payment",
+      "counterparty": null,
+      "raw": {
+        "Date": "02/03/2026",
+        "Description": "Quarzmarkt Card Payment",
+        "Amount": "-12.50",
+        "Balance": "987.50"
+      },
+      "currencyEvidence": "proposed"
+    },
+    {
+      "externalId": "38b35b543cbb6e406e14ca8e",
+      "bookingDate": "2026-03-05T00:00:00.000Z",
+      "amount": "1500.00",
+      "balance": "2487.50",
+      "currency": "GBP",
+      "description": "Zelvorn Hafenwerke Salary",
+      "counterparty": null,
+      "raw": {
+        "Date": "05/03/2026",
+        "Description": "Zelvorn Hafenwerke Salary",
+        "Amount": "1500.00",
+        "Balance": "2487.50"
+      },
+      "currencyEvidence": "proposed"
+    },
+    {
+      "externalId": "b684719352b99b53b22f4ec4",
+      "bookingDate": "2026-03-14T00:00:00.000Z",
+      "amount": "-900.00",
+      "balance": "1587.50",
+      "currency": "GBP",
+      "description": "Kieselbogen Wohnbau Rent",
+      "counterparty": null,
+      "raw": {
+        "Date": "14/03/2026",
+        "Description": "Kieselbogen Wohnbau Rent",
+        "Amount": "-900.00",
+        "Balance": "1587.50"
+      },
+      "currencyEvidence": "proposed"
+    },
+    {
+      "externalId": "417017f56092d5c582ce4398",
+      "bookingDate": "2026-03-21T00:00:00.000Z",
+      "amount": "-24.00",
+      "balance": "1563.50",
+      "currency": "GBP",
+      "description": "Tavrix Hofladen Card Payment",
+      "counterparty": null,
+      "raw": {
+        "Date": "21/03/2026",
+        "Description": "Tavrix Hofladen Card Payment",
+        "Amount": "-24.00",
+        "Balance": "1563.50"
+      },
+      "currencyEvidence": "proposed"
+    }
+  ],
+  "skipped": 0,
+  "layout": {
+    "version": 1,
+    "separator": ",",
+    "header": [
+      "Date",
+      "Description",
+      "Amount",
+      "Balance"
+    ],
+    "dateFormat": "DD/MM/YYYY",
+    "numberFormat": "en",
+    "columns": {
+      "date": 0,
+      "amount": 2,
+      "text": [
+        1
+      ],
+      "balance": 3
+    },
+    "name": "Quarzbank UK",
+    "currency": "GBP"
+  },
+  "currencyCheck": {
+    "votes": {},
+    "fileCurrency": null,
+    "proposed": "GBP",
+    "proposedFrom": "layout",
+    "proposedRows": 4
+  },
+  "encoding": "utf-8"
+}

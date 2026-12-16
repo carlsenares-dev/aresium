@@ -1,0 +1,131 @@
+{
+  "format": "camt",
+  "account": {
+    "name": "Quarzbank ••2051",
+    "currency": "EUR",
+    "iban": "DE02120300000000202051"
+  },
+  "transactions": [
+    {
+      "externalId": "QUARZ-0101",
+      "bookingDate": "2026-03-02T00:00:00.000Z",
+      "valueDate": null,
+      "amount": "-12.00",
+      "currency": "EUR",
+      "description": "Einkauf 1101",
+      "counterparty": "Quarzmarkt",
+      "raw": {
+        "Amt": {
+          "#text": "12.00",
+          "@_Ccy": "EUR"
+        },
+        "CdtDbtInd": "DBIT",
+        "Sts": {
+          "Cd": "BOOK"
+        },
+        "BookgDt": {
+          "Dt": "2026-03-02"
+        },
+        "AcctSvcrRef": "QUARZ-0101",
+        "NtryDtls": {
+          "TxDtls": {
+            "RltdPties": {
+              "Cdtr": {
+                "Pty": {
+                  "Nm": "Quarzmarkt"
+                }
+              }
+            },
+            "RmtInf": {
+              "Ustrd": "Einkauf 1101"
+            }
+          }
+        }
+      },
+      "currencyEvidence": "stated"
+    },
+    {
+      "externalId": "QUARZ-0102",
+      "bookingDate": "2026-03-03T00:00:00.000Z",
+      "valueDate": null,
+      "amount": "-24.00",
+      "currency": "EUR",
+      "description": "Einkauf 1102",
+      "counterparty": "Tavrix Hofladen",
+      "raw": {
+        "Amt": {
+          "#text": "24.00",
+          "@_Ccy": "EUR"
+        },
+        "CdtDbtInd": "DBIT",
+        "Sts": {
+          "Cd": "BOOK"
+        },
+        "BookgDt": {
+          "Dt": "2026-03-03"
+        },
+        "AcctSvcrRef": "QUARZ-0102",
+        "NtryDtls": {
+          "TxDtls": {
+            "RltdPties": {
+              "Cdtr": {
+                "Pty": {
+                  "Nm": "Tavrix Hofladen"
+                }
+              }
+            },
+            "RmtInf": {
+              "Ustrd": "Einkauf 1102"
+            }
+          }
+        }
+      },
+      "currencyEvidence": "stated"
+    },
+    {
+      "externalId": "QUARZ-0103",
+      "bookingDate": "2026-03-04T00:00:00.000Z",
+      "valueDate": null,
+      "amount": "-36.00",
+      "currency": "EUR",
+      "description": "Einkauf 1103",
+      "counterparty": "Lumen Druckhaus",
+      "raw": {
+        "Amt": "36.00",
+        "CdtDbtInd": "DBIT",
+        "Sts": {
+          "Cd": "BOOK"
+        },
+        "BookgDt": {
+          "Dt": "2026-03-04"
+        },
+        "AcctSvcrRef": "QUARZ-0103",
+        "NtryDtls": {
+          "TxDtls": {
+            "RltdPties": {
+              "Cdtr": {
+                "Pty": {
+                  "Nm": "Lumen Druckhaus"
+                }
+              }
+            },
+            "RmtInf": {
+              "Ustrd": "Einkauf 1103"
+            }
+          }
+        }
+      },
+      "currencyEvidence": "proposed"
+    }
+  ],
+  "skipped": 0,
+  "currencyCheck": {
+    "votes": {
+      "EUR": 2
+    },
+    "fileCurrency": "EUR",
+    "proposed": "EUR",
+    "proposedFrom": "file",
+    "proposedRows": 1
+  }
+}

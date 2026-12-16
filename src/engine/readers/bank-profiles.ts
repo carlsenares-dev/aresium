@@ -441,3 +441,12 @@ export const BANK_PROFILES: readonly BankProfile[] = [
     skipStatus: ["vorgemerkt"],
   },
 ];
+
+// The currencies declared by exports whose layouts have no currency column.
+const euroExports = new Set([
+  "dkb", "dkb-old", "dkb-visa", "dkb-visa-old", "comdirect", "comdirect-visa", "postbank-old",
+  "n26", "n26-old", "c24", "amex", "targobank", "barclays",
+]);
+
+export const declaredProfileCurrency = (id: string | undefined): string | undefined =>
+  id !== undefined && euroExports.has(id) ? "EUR" : undefined;

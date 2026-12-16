@@ -1,3 +1,4 @@
+import { hasWholeCurrencyUnits, isReadableCurrency } from "../currencies.js";
 import type { StatementProblem } from "./types.js";
 
 // Reading single cells: dates and amounts in a stated format, IBANs, and header names for comparison.
@@ -57,8 +58,14 @@ const MINUS = /^[-−–]/;
 // Reads an amount such as "-1.234,56", "1.234,56 €", "12,34-", "+12,34", "(12.34)", "EUR 12.34" in the given
 // format. Returns null for anything else (so dates, account numbers and words are rejected).
 export function parseAmountStrict(value: string, format: NumberFormat): string | null {
-  let v = value.trim().replace(/[\s  ']/g, "");
-  v = v.replace(/^(EUR|USD|GBP|CHF|€|\$|£)/i, "").replace(/(EUR|USD|GBP|CHF|€|\$|£)$/i, "");
+  const clean = compactAmount(value).replace(/^(EUR|USD|GBP|CHF|€|\$|£)/i, "").replace(/(EUR|USD|GBP|CHF|€|\$|£)$/i, "");
+  return parseDecimal(clean, format);
+}
+
+const compactAmount = (value: string) => value.trim().replace(/[\s  ']/g, "");
+
+function parseDecimal(value: string, format: NumberFormat): string | null {
+  let v = value;
   let negative = false;
   if (/^\(.*\)$/.test(v)) { negative = true; v = v.slice(1, -1); }
   if (MINUS.test(v)) { negative = !negative; v = v.slice(1); }
@@ -74,6 +81,88 @@ export function parseAmountStrict(value: string, format: NumberFormat): string |
   if (m[3] !== undefined) return canonicalAmount(negative, "0", m[3]);
   return canonicalAmount(negative, m[1].split(group).join(""), m[2] ?? "");
 }
+
+export type MonetaryCell = {
+  amount: string | null;
+  unit: CurrencyCell | { kind: "conflicting" };
+  commaGrouped?: string;
+};
+
+function monetaryParts(value: string) {
+  let number = compactAmount(value);
+  const tokens: CurrencyCell[] = [];
+  const strip = (token: string) => {
+    const unit = decodeCurrencyCell(token);
+    tokens.push(unit);
+    return unit.kind === "valid" || token === "$" ? "" : token;
+  };
+  number = number.replace(/^([(+\-−–]*)([A-Z]{3}|[€$£])/i, (_, sign: string, token: string) => sign + strip(token))
+    .replace(/([A-Z]{3}|[€$£])([-−+)]*)$/i, (_, token: string, sign: string) => strip(token) + sign);
+  const codes = [...new Set(tokens.flatMap((unit) => unit.kind === "valid" ? [unit.code] : []))];
+  const unit = codes.length > 1 ? { kind: "conflicting" as const }
+    : codes.length === 1 ? { kind: "valid" as const, code: codes[0] }
+      : { kind: tokens.length ? "invalid" as const : "absent" as const };
+  return { number, unit };
+}
+
+const singleCommaGroup = /^\(?[+\-−–]?\d{1,3},\d{3}[-−+]?\)?$/;
+
+// Read a number and any units attached to that number as a single cell.
+export function readMonetaryCell(value: string, format: NumberFormat, decimalCommaGroup = false): MonetaryCell {
+  const { number, unit } = monetaryParts(value);
+  const group = singleCommaGroup.test(number);
+  const amount = parseDecimal(number, group && decimalCommaGroup ? "de" : format);
+  const commaGrouped = group ? parseDecimal(number, "en") : null;
+  return { amount, unit, ...(commaGrouped ? { commaGrouped } : {}) };
+}
+
+export function amountInCurrency(money: Pick<MonetaryCell, "amount" | "commaGrouped">, code: string | null | undefined): string | null {
+  return money.commaGrouped && hasWholeCurrencyUnits(code ?? undefined) ? money.commaGrouped : money.amount;
+}
+
+export function monetaryFormatVote(value: string, code?: string, includeGrouping = true): NumberFormat | undefined {
+  const { number, unit } = monetaryParts(value);
+  const en = parseDecimal(number, "en") !== null, de = parseDecimal(number, "de") !== null;
+  if (en !== de) return en ? "en" : "de";
+  if (!en) return undefined;
+  if (/\d,\d{1,2}(?!\d)/.test(number) || /\d(?:\.\d{3}){2}/.test(number)) return "de";
+  if (/\d\.\d{1,2}(?!\d)/.test(number) || /\d(?:,\d{3}){2}/.test(number) ||
+    (includeGrouping && singleCommaGroup.test(number) && hasWholeCurrencyUnits(code ?? (unit.kind === "valid" ? unit.code : undefined)))) return "en";
+  return undefined;
+}
+
+// "€" and "£" as codes; a code in capitals.
+export const signCurrency = (sign: string) => (sign === "€" ? "EUR" : sign === "£" ? "GBP" : sign.toUpperCase());
+
+// The currency codes an amount column's header names ("Amount (EUR)", "Umsatz in EUR").
+export const headerCodesWithoutOptions = (header: string) =>
+  [...new Set(header.toUpperCase().match(/\b(EUR|USD|GBP|CHF|JPY|CAD|AUD|CNY|DKK|NOK|SEK|PLN|CZK|HUF)\b/g) ?? [])];
+
+export type CurrencyCell = { kind: "absent" | "invalid" } | { kind: "valid"; code: string };
+
+export function decodeCurrencyCell(value: string | undefined): CurrencyCell {
+  const trimmed = value?.trim() ?? "";
+  if (!trimmed) return { kind: "absent" };
+  const code = signCurrency(trimmed);
+  return isReadableCurrency(code) ? { kind: "valid", code } : { kind: "invalid" };
+}
+
+const unitList = (value: string): string[] => {
+  const cells = value.split(/\s*(?:\/|\||,|\band\b)\s*/i).map(decodeCurrencyCell);
+  return cells.every((cell) => cell.kind === "valid") ? [...new Set(cells.map((cell) => cell.code))] : [];
+};
+
+function headerQualifier(header: string): { heading: string; codes: string[] } {
+  const trimmed = header.trim();
+  const bracket = /^(.*?)\s*((?:\([^()]+\)|\[[^\[\]]+\])(?:\s*[/|,]\s*(?:\([^()]+\)|\[[^\[\]]+\]))*)$/.exec(trimmed);
+  const match = bracket ?? /^(.*?)\s+in\s+(.+)$/i.exec(trimmed)
+    ?? /^(.*?\b(?:amount|betrag|umsatz|total|value|debit|credit|soll|haben|balance|saldo|kontostand|fee|gebühr|tax))\s*((?:[A-Z]{3}|[€£])(?:\s*[/|,]\s*(?:[A-Z]{3}|[€£]))*)$/i.exec(trimmed);
+  const codes = match ? unitList(bracket ? match[2].replace(/[()\[\]]/g, "") : match[2]) : [];
+  return { heading: codes.length && match ? match[1].trim() : trimmed, codes };
+}
+
+export const monetaryHeading = (header: string): string => headerQualifier(header).heading;
+export const headerCodes = (header: string): string[] => headerQualifier(header).codes;
 
 // True when the amount string is negative.
 export const isNegative = (amount: string) => amount.startsWith("-");
@@ -145,3 +234,6 @@ export function statementProblem(reason: StatementProblem["reason"], bookingDays
     ...((end !== null || allDated) && lastDay !== null ? { lastDay } : {}),
   };
 }
+
+// Account identifiers use the same comparison form across bank formats.
+export const accountIdentity = (value: string): string => value.replace(/\s/g, "").toUpperCase();

@@ -1,0 +1,53 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Made-up camt.053 with three statements of one account: EUR (one entry without a currency), GBP (its balances do not add up), and one whose
+     account currency (GBP) disagrees with both of its balances (EUR). -->
+<Document xmlns="urn:iso:std:iso:20022:tech:xsd:camt.053.001.08">
+  <BkToCstmrStmt>
+    <GrpHdr><MsgId>QUARZ-MSG-1</MsgId><CreDtTm>2026-04-01T06:00:00+01:00</CreDtTm></GrpHdr>
+    <Stmt>
+      <Id>QUARZ-STMT-EUR</Id>
+      <Acct><Id><IBAN>DE02120300000000202051</IBAN></Id><Ccy>EUR</Ccy>
+        <Svcr><FinInstnId><BICFI>QUARDEFFXXX</BICFI><Nm>Quarzbank</Nm></FinInstnId></Svcr></Acct>
+      <Bal><Tp><CdOrPrtry><Cd>PRCD</Cd></CdOrPrtry></Tp><Amt Ccy="EUR">100.00</Amt><CdtDbtInd>CRDT</CdtDbtInd><Dt><Dt>2026-03-01</Dt></Dt></Bal>
+      <Bal><Tp><CdOrPrtry><Cd>CLBD</Cd></CdOrPrtry></Tp><Amt Ccy="EUR">1040.00</Amt><CdtDbtInd>CRDT</CdtDbtInd><Dt><Dt>2026-03-06</Dt></Dt></Bal>
+      <Ntry><Amt Ccy="EUR">1000.00</Amt><CdtDbtInd>CRDT</CdtDbtInd><Sts><Cd>BOOK</Cd></Sts>
+        <BookgDt><Dt>2026-03-02</Dt></BookgDt><AcctSvcrRef>QUARZ-0001</AcctSvcrRef>
+        <NtryDtls><TxDtls><RltdPties><Dbtr><Pty><Nm>Zelvorn Hafenwerke</Nm></Pty></Dbtr></RltdPties>
+          <RmtInf><Ustrd>Lohn Maerz</Ustrd></RmtInf></TxDtls></NtryDtls></Ntry>
+      <Ntry><Amt>40.00</Amt><CdtDbtInd>DBIT</CdtDbtInd><Sts><Cd>BOOK</Cd></Sts>
+        <BookgDt><Dt>2026-03-04</Dt></BookgDt><AcctSvcrRef>QUARZ-0002</AcctSvcrRef>
+        <NtryDtls><TxDtls><RltdPties><Cdtr><Pty><Nm>Quarzmarkt</Nm></Pty></Cdtr></RltdPties>
+          <RmtInf><Ustrd>Einkauf 1001</Ustrd></RmtInf></TxDtls></NtryDtls></Ntry>
+      <Ntry><Amt Ccy="EUR">20.00</Amt><CdtDbtInd>DBIT</CdtDbtInd><Sts><Cd>BOOK</Cd></Sts>
+        <BookgDt><Dt>2026-03-06</Dt></BookgDt><AcctSvcrRef>QUARZ-0003</AcctSvcrRef>
+        <NtryDtls><TxDtls><RltdPties><Cdtr><Pty><Nm>Tavrix Hofladen</Nm></Pty></Cdtr></RltdPties>
+          <RmtInf><Ustrd>Einkauf 1002</Ustrd></RmtInf></TxDtls></NtryDtls></Ntry>
+    </Stmt>
+    <Stmt>
+      <Id>QUARZ-STMT-GBP</Id>
+      <Acct><Id><IBAN>DE02120300000000202051</IBAN></Id><Ccy>GBP</Ccy>
+        <Svcr><FinInstnId><BICFI>QUARDEFFXXX</BICFI><Nm>Quarzbank</Nm></FinInstnId></Svcr></Acct>
+      <Bal><Tp><CdOrPrtry><Cd>PRCD</Cd></CdOrPrtry></Tp><Amt Ccy="GBP">50.00</Amt><CdtDbtInd>CRDT</CdtDbtInd><Dt><Dt>2026-03-01</Dt></Dt></Bal>
+      <Bal><Tp><CdOrPrtry><Cd>CLBD</Cd></CdOrPrtry></Tp><Amt Ccy="GBP">99.00</Amt><CdtDbtInd>CRDT</CdtDbtInd><Dt><Dt>2026-03-06</Dt></Dt></Bal>
+      <Ntry><Amt Ccy="GBP">10.00</Amt><CdtDbtInd>DBIT</CdtDbtInd><Sts><Cd>BOOK</Cd></Sts>
+        <BookgDt><Dt>2026-03-03</Dt></BookgDt><AcctSvcrRef>QUARZ-0004</AcctSvcrRef>
+        <NtryDtls><TxDtls><RltdPties><Cdtr><Pty><Nm>Kivdorn Textil</Nm></Pty></Cdtr></RltdPties>
+          <RmtInf><Ustrd>Einkauf 1003</Ustrd></RmtInf></TxDtls></NtryDtls></Ntry>
+      <Ntry><Amt Ccy="GBP">5.00</Amt><CdtDbtInd>DBIT</CdtDbtInd><Sts><Cd>BOOK</Cd></Sts>
+        <BookgDt><Dt>2026-03-05</Dt></BookgDt><AcctSvcrRef>QUARZ-0005</AcctSvcrRef>
+        <NtryDtls><TxDtls><RltdPties><Cdtr><Pty><Nm>Lumen Druckhaus</Nm></Pty></Cdtr></RltdPties>
+          <RmtInf><Ustrd>Einkauf 1004</Ustrd></RmtInf></TxDtls></NtryDtls></Ntry>
+    </Stmt>
+    <Stmt>
+      <Id>QUARZ-STMT-CONFLICT</Id>
+      <Acct><Id><IBAN>DE02120300000000202051</IBAN></Id><Ccy>GBP</Ccy>
+        <Svcr><FinInstnId><BICFI>QUARDEFFXXX</BICFI><Nm>Quarzbank</Nm></FinInstnId></Svcr></Acct>
+      <Bal><Tp><CdOrPrtry><Cd>PRCD</Cd></CdOrPrtry></Tp><Amt Ccy="EUR">200.00</Amt><CdtDbtInd>CRDT</CdtDbtInd><Dt><Dt>2026-03-07</Dt></Dt></Bal>
+      <Bal><Tp><CdOrPrtry><Cd>CLBD</Cd></CdOrPrtry></Tp><Amt Ccy="EUR">170.00</Amt><CdtDbtInd>CRDT</CdtDbtInd><Dt><Dt>2026-03-09</Dt></Dt></Bal>
+      <Ntry><Amt>30.00</Amt><CdtDbtInd>DBIT</CdtDbtInd><Sts><Cd>BOOK</Cd></Sts>
+        <BookgDt><Dt>2026-03-08</Dt></BookgDt><AcctSvcrRef>QUARZ-0006</AcctSvcrRef>
+        <NtryDtls><TxDtls><RltdPties><Cdtr><Pty><Nm>Funkental Hoerbuch</Nm></Pty></Cdtr></RltdPties>
+          <RmtInf><Ustrd>Abo Maerz</Ustrd></RmtInf></TxDtls></NtryDtls></Ntry>
+    </Stmt>
+  </BkToCstmrStmt>
+</Document>

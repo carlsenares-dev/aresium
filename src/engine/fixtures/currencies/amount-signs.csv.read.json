@@ -1,0 +1,109 @@
+{
+  "format": "csv",
+  "account": {
+    "name": "Bank",
+    "currency": "GBP"
+  },
+  "transactions": [
+    {
+      "externalId": "60f0a1829944d2a87ae4ea78",
+      "bookingDate": "2026-03-02T00:00:00.000Z",
+      "amount": "-12.50",
+      "currency": "GBP",
+      "description": "Quarzmarkt",
+      "counterparty": null,
+      "raw": {
+        "Date": "02/03/2026",
+        "Description": "Quarzmarkt",
+        "Amount": "£-12.50"
+      },
+      "currencyEvidence": "stated"
+    },
+    {
+      "externalId": "a07d739edfcf99f4b1396e39",
+      "bookingDate": "2026-03-03T00:00:00.000Z",
+      "amount": "-20.00",
+      "currency": "EUR",
+      "description": "Tavrix Hofladen",
+      "counterparty": null,
+      "raw": {
+        "Date": "03/03/2026",
+        "Description": "Tavrix Hofladen",
+        "Amount": "-20.00 EUR"
+      },
+      "currencyEvidence": "stated"
+    },
+    {
+      "externalId": "1bdab82a5136b0e35ca2c5fa",
+      "bookingDate": "2026-03-04T00:00:00.000Z",
+      "amount": "-30.00",
+      "currency": "GBP",
+      "description": "Kivdorn Textil",
+      "counterparty": null,
+      "raw": {
+        "Date": "04/03/2026",
+        "Description": "Kivdorn Textil",
+        "Amount": "GBP -30.00"
+      },
+      "currencyEvidence": "stated"
+    },
+    {
+      "externalId": "e1e1cd29123ce8a408228f55",
+      "bookingDate": "2026-03-05T00:00:00.000Z",
+      "amount": "-40.00",
+      "currency": "GBP",
+      "description": "Lumen Druckhaus",
+      "counterparty": null,
+      "raw": {
+        "Date": "05/03/2026",
+        "Description": "Lumen Druckhaus",
+        "Amount": "$-40.00"
+      },
+      "currencyEvidence": "proposed"
+    },
+    {
+      "externalId": "8d659ac2810f5a7984cd63e7",
+      "bookingDate": "2026-03-06T00:00:00.000Z",
+      "amount": "-50.00",
+      "currency": "GBP",
+      "description": "Funkental Hörbuch",
+      "counterparty": null,
+      "raw": {
+        "Date": "06/03/2026",
+        "Description": "Funkental Hörbuch",
+        "Amount": "-50.00"
+      },
+      "currencyEvidence": "proposed"
+    }
+  ],
+  "skipped": 0,
+  "layout": {
+    "version": 1,
+    "separator": ",",
+    "header": [
+      "Date",
+      "Description",
+      "Amount"
+    ],
+    "dateFormat": "DD/MM/YYYY",
+    "numberFormat": "en",
+    "columns": {
+      "date": 0,
+      "amount": 2,
+      "text": [
+        1
+      ]
+    }
+  },
+  "currencyCheck": {
+    "votes": {
+      "EUR": 1,
+      "GBP": 2
+    },
+    "fileCurrency": "GBP",
+    "proposed": "GBP",
+    "proposedFrom": "file",
+    "proposedRows": 2
+  },
+  "encoding": "utf-8"
+}

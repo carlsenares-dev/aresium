@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Made-up camt.053: the second of two overlapping statements; it states no currency anywhere. -->
+<Document xmlns="urn:iso:std:iso:20022:tech:xsd:camt.053.001.08">
+  <BkToCstmrStmt>
+    <Stmt>
+      <Acct><Id><IBAN>DE02120300000000202051</IBAN></Id>
+        <Svcr><FinInstnId><BICFI>QUARDEFFXXX</BICFI><Nm>Quarzbank</Nm></FinInstnId></Svcr></Acct>
+      <Ntry><Amt>24.00</Amt><CdtDbtInd>DBIT</CdtDbtInd><Sts><Cd>BOOK</Cd></Sts>
+        <BookgDt><Dt>2026-03-03</Dt></BookgDt><AcctSvcrRef>QUARZ-0102</AcctSvcrRef>
+        <NtryDtls><TxDtls><RltdPties><Cdtr><Pty><Nm>Tavrix Hofladen</Nm></Pty></Cdtr></RltdPties>
+          <RmtInf><Ustrd>Einkauf 1102</Ustrd></RmtInf></TxDtls></NtryDtls></Ntry>
+      <Ntry><Amt>36.00</Amt><CdtDbtInd>DBIT</CdtDbtInd><Sts><Cd>BOOK</Cd></Sts>
+        <BookgDt><Dt>2026-03-04</Dt></BookgDt><AcctSvcrRef>QUARZ-0103</AcctSvcrRef>
+        <NtryDtls><TxDtls><RltdPties><Cdtr><Pty><Nm>Lumen Druckhaus</Nm></Pty></Cdtr></RltdPties>
+          <RmtInf><Ustrd>Einkauf 1103</Ustrd></RmtInf></TxDtls></NtryDtls></Ntry>
+    </Stmt>
+  </BkToCstmrStmt>
+</Document>

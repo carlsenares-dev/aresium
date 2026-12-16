@@ -23,6 +23,18 @@ const crc32 = (b: Uint8Array) => {
 };
 
 export function unzipBankFile(input: ArrayLike<number>): Map<string, Uint8Array> {
+  return new Map(unzipBankEntries(input).map(({ name, bytes }) => [name, bytes]));
+}
+
+export type ZipEntry = { name: string; nameBytes: Uint8Array; bytes: Uint8Array };
+
+function compareBytes(a: Uint8Array, b: Uint8Array): number {
+  const end = Math.min(a.length, b.length);
+  for (let i = 0; i < end; i++) if (a[i] !== b[i]) return a[i] - b[i];
+  return a.length - b.length;
+}
+
+export function unzipBankEntries(input: ArrayLike<number>, ordered = false): ZipEntry[] {
   const b = Uint8Array.from(input);
   const u16 = (p: number) => { if (p < 0 || p + 2 > b.length) return bad(); return b[p] | b[p + 1] << 8; };
   const u32 = (p: number) => (u16(p) + u16(p + 2) * 65536) >>> 0;
@@ -44,7 +56,7 @@ export function unzipBankFile(input: ArrayLike<number>): Map<string, Uint8Array>
   const count = u16(end + 10), directory = u32(end + 16);
   if (count > ZIP_MAX_ENTRIES) limit();
   if (directory + u32(end + 12) !== end) return bad();
-  type Entry = { name: string; size: number; packed: number; start: number; method: number; crc: number };
+  type Entry = { name: string; nameBytes: Uint8Array; size: number; packed: number; start: number; method: number; crc: number };
   const entries: Entry[] = [];
   const names = new Set<string>();
   let p = directory, total = 0;
@@ -57,7 +69,7 @@ export function unzipBankFile(input: ArrayLike<number>): Map<string, Uint8Array>
     if (total > ZIP_MAX_BYTES) limit();
     if (p + 46 + len + extra + comment > end || u16(p + 34) || local >= directory) return bad();
     const name = entryName(p + 46, len, flags);
-    if (!name || name.startsWith("/") || name.split("/").includes("..") || names.has(name)) return bad();
+    if (!name || name.startsWith("/") || name.split("/").includes("..") || (!ordered && names.has(name))) return bad();
     names.add(name);
     if (u32(local) !== 0x04034b50) return bad();
     const localFlags = u16(local + 6);
@@ -67,11 +79,11 @@ export function unzipBankFile(input: ArrayLike<number>): Map<string, Uint8Array>
       || entryName(local + 30, u16(local + 26), flags) !== name) return bad();
     if (!(flags & 8) && (u32(local + 18) !== packed || u32(local + 22) !== size || u32(local + 14) !== u32(p + 16))) return bad();
     if (method !== 0 && method !== 8) return bad();
-    entries.push({ name, size, packed, start, method, crc: u32(p + 16) });
+    entries.push({ name, nameBytes: b.subarray(p + 46, p + 46 + len), size, packed, start, method, crc: u32(p + 16) });
     p += 46 + len + extra + comment;
   }
   if (p !== end) return bad();
-  const result = new Map<string, Uint8Array>();
+  const result: ZipEntry[] = [];
   let actual = 0;
   for (const e of entries) {
     // Count ignored files in both limits, but never interpret their contents.
@@ -95,7 +107,7 @@ export function unzipBankFile(input: ArrayLike<number>): Map<string, Uint8Array>
     let at = 0;
     for (const chunk of chunks) { out.set(chunk, at); at += chunk.length; }
     if (crc32(out) !== e.crc) return bad();
-    if (!e.name.endsWith("/") && !e.name.split("/").some((part) => part.startsWith(".") || part === "__MACOSX")) result.set(e.name, out);
+    if (!e.name.endsWith("/") && !e.name.split("/").some((part) => part.startsWith(".") || part === "__MACOSX")) result.push({ name: e.name, nameBytes: e.nameBytes, bytes: out });
   }
-  return result;
+  return ordered ? result.sort((a, b) => compareBytes(a.nameBytes, b.nameBytes) || compareBytes(a.bytes, b.bytes)) : result;
 }

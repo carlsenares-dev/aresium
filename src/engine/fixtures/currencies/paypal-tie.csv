@@ -1,0 +1,3 @@
+Date,Time,TimeZone,Name,Type,Status,Currency,Gross,Fee,Net,Transaction ID,Reference Txn ID
+"03/02/2026","10:00:00","CET","Tavrix Hofladen","Express Checkout Payment","Completed","EUR","-15.00","0.00","-15.00","QZ3301",""
+"03/03/2026","10:00:00","CET","Lumen Druckhaus","Express Checkout Payment","Completed","GBP","-12.00","0.00","-12.00","QZ3302",""

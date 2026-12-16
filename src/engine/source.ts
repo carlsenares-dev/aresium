@@ -7,10 +7,11 @@ import { cashView, countReceipts, withReceiptRows, type ReceiptRow } from "./rec
 import { countPaybacks } from "./paybacks.js";
 import { accountBalanceSeries } from "./balances.js";
 import { accountsTimeline, projectAccounts } from "./accounts.js";
-import { bookingDay, euroCents, type PhoneLedger } from "./phone-ledger.js";
+import { bookingDay, homeCents, type PhoneLedger } from "./phone-ledger.js";
 import { phonePayments } from "./phone-payments.js";
 import { reconcileMonths } from "./reconciliation.js";
-import { currencyCode, isEuro } from "./readers/compat/util.js";
+import { currencyCode, isHome } from "./readers/compat/util.js";
+import { DEFAULT_HOME_CURRENCY, homeCurrency } from "./currencies.js";
 
 /** One stored payment, as plain JSON. */
 export type SourcePayment = {
@@ -26,7 +27,7 @@ export type SourcePayment = {
   date: string;
   /** Negative = money out, in `currency`. */
   amount: number;
-  /** An omitted ISO currency code means EUR. */
+  /** ISO currency code; an omitted one means the home currency. */
   currency: string;
   /** The account's balance after this payment, when the export gives one (banks do, PayPal does not). */
   balance?: number | null;
@@ -40,7 +41,7 @@ export type SourcePayment = {
   categorySource?: string | null;
   /** Names of the extra ("Add") categories it is also listed under; its amount is never counted twice. */
   tags?: string[];
-  /** Hand-made links from money in to stored money out, in euros (positive, whole cents). */
+  /** Hand-made links from money in to stored money out, in the home currency (positive, whole hundredths). */
   paysBack?: PaymentLink[];
 };
 
@@ -59,7 +60,10 @@ export type SourceReceipt = {
   id: string;
   /** The purchase day, `YYYY-MM-DD`. */
   date: string;
-  /** The amount paid, in `currency`; a cash receipt in another currency arrives with its euro amount from the app. */
+  /**
+   * The amount paid, in `currency`; it counts only in the home currency. A cash receipt in another currency arrives
+   * with its amount in the home currency from the app.
+   */
   total: number;
   currency: string;
   method: "card" | "cash";
@@ -95,6 +99,12 @@ export type DashboardSourceInput = {
   /** False: linked paybacks stay linked but come off no total; both payments count as booked. Default true. */
   subtractPaybacks?: boolean;
   phoneLedger?: PhoneLedger;
+  /**
+   * The currency the dashboard counts in, one of HOME_CURRENCIES (default EUR). Payments, receipts, links and typed
+   * balances in another currency count nowhere and are listed with `uncountedCurrency`; nothing is converted.
+   * An explicit home also excludes accounts with foreign bookings from the balance series without a phone ledger.
+   */
+  homeCurrency?: string;
 };
 
 /** The entry for payments without a category. Used by both source and counting functions. */
@@ -113,9 +123,11 @@ function checked(transactions: readonly SourcePayment[]): SourcePayment[] {
   return [...transactions].sort(byDate);
 }
 
-// What the dashboard counts: PayPal's bank-funding rows left out, foreign-currency purchases at their euro cost.
+// What the dashboard counts: PayPal's bank-funding rows left out, foreign-currency purchases at their euro cost
+// (./paypal.ts; a folded purchase is a EUR row, so it counts only under a EUR home).
 const counted = (ordered: SourcePayment[]) => foldPaypalConversions(ordered.filter((p) => !isPaypalBankFunding(p)));
-const foreignCurrency = (p: SourcePayment) => isEuro(p.currency) ? undefined : currencyCode(p.currency);
+// The code of a payment that is not in the home currency; undefined for one that counts.
+const foreignCurrency = (p: SourcePayment, home: string) => isHome(p.currency, home) ? undefined : currencyCode(p.currency);
 
 /** PayPal purchases in a foreign currency that have no euro conversion row (their export ids), for a warning. */
 export function unmatchedPaypalConversions(transactions: readonly SourcePayment[]): string[] {
@@ -124,17 +136,19 @@ export function unmatchedPaypalConversions(transactions: readonly SourcePayment[
 
 /** Report diagnostics for the entire ledger with all imports included. */
 export function validatePaybackLinks(input: DashboardSourceInput): PaybackIgnored[] {
+  const home = homeCurrency(input.homeCurrency);
   const ordered = checked(input.transactions);
   const ledger = input.phoneLedger;
   const stored = ledger ? phonePayments(ordered, input.categories, "9999-12-31", {
     ...ledger, excludedPaymentIds: [], importSpans: ledger.importSpans.map((span) => ({ ...span, isIncluded: true })),
   }).rows : counted(ordered).rows;
-  return countPaybacks(ordered, stored, input.categories, false).ignored;
+  return countPaybacks(ordered, stored, input.categories, home, false).ignored;
 }
 
 export function buildDashboardSource(input: DashboardSourceInput): DashboardSource {
   const today = parseDay(input.today);
   if (!today) throw new Error("today is not an ISO date (YYYY-MM-DD)");
+  const home = homeCurrency(input.homeCurrency);
   const ledger = input.phoneLedger;
   const excluded = new Set(ledger?.excludedPaymentIds);
   const originals = ledger ? input.transactions.filter((p) => !excluded.has(p.id)) : input.transactions;
@@ -142,7 +156,7 @@ export function buildDashboardSource(input: DashboardSourceInput): DashboardSour
   const cutoff = input.today.slice(0, 10);
   const phone = ledger && phonePayments(ordered, input.categories, cutoff, ledger);
   const stored = phone ? phone.rows : counted(ordered).rows;
-  const paybacks = countPaybacks(originals, stored, input.categories, input.subtractPaybacks !== false,
+  const paybacks = countPaybacks(originals, stored, input.categories, home, input.subtractPaybacks !== false,
     phone && ledger ? {
       absent: new Set([...excluded, ...ordered.filter((p) => bookingDay(p) > cutoff).map((p) => p.id)]),
       reclassified: new Set(phone.categoryChangedPaymentIds),
@@ -152,9 +166,9 @@ export function buildDashboardSource(input: DashboardSourceInput): DashboardSour
   const storedPayments = new Set(stored);
   // Count receipts and cash entries when supplied.
   const fromReceipts = input.receipts
-    ? countReceipts(stored.filter((p) => foreignCurrency(p) === undefined), input.receipts,
+    ? countReceipts(stored.filter((p) => foreignCurrency(p, home) === undefined), input.receipts,
       new Set((phone?.admitted ?? originals).map((p) => p.id)),
-      phone ? { today: cutoff, excludedPaymentIds: excluded } : undefined)
+      phone ? { today: cutoff, excludedPaymentIds: excluded } : undefined, home)
     : null;
   const payments: ReceiptRow[] = fromReceipts?.rows.length ? withReceiptRows(stored, fromReceipts.rows) : stored;
 
@@ -169,7 +183,7 @@ export function buildDashboardSource(input: DashboardSourceInput): DashboardSour
   for (const p of payments) {
     const category = categoryOf(p);
     if (category === null) hasUncategorised = true;
-    if (foreignCurrency(p) !== undefined) continue;
+    if (foreignCurrency(p, home) !== undefined) continue;
     const name = category ?? UNCATEGORISED.name;
     const amount = (storedPayments.has(p) ? paybacks.marks.get(p.id)?.counted : undefined) ?? p.amount;
     // A zero-cent net must stay zero, independent of stored row order.
@@ -186,12 +200,12 @@ export function buildDashboardSource(input: DashboardSourceInput): DashboardSour
   const transactions: SourceTxn[] = payments.map((p) => ({
     id: p.id,
     date: p.date.slice(0, 10),
-    amount: phone && isEuro(p.currency) ? euroCents(p.amount) / 100 : p.amount,
+    amount: phone && isHome(p.currency, home) ? homeCents(p.amount) / 100 : p.amount,
     categoryName: categoryOf(p) ?? UNCATEGORISED.name,
     tags: [...(p.tags ?? [])], // extra ("Add") categories: shown there, never re-summed into totals
     place: p.counterparty || p.description,
     city: p.city ?? "",
-    ...(foreignCurrency(p) !== undefined ? { uncountedCurrency: foreignCurrency(p) } : {}),
+    ...(foreignCurrency(p, home) !== undefined ? { uncountedCurrency: foreignCurrency(p, home) } : {}),
     ...(storedPayments.has(p) && phone?.effectiveTopUps.has(p.id) ? { paypalTopUp: true as const } : {}),
     // Add receipt marks when receipt data is supplied.
     ...(p.receiptId !== undefined ? { receiptId: p.receiptId } : {}),
@@ -241,14 +255,18 @@ export function buildDashboardSource(input: DashboardSourceInput): DashboardSour
   // Balances use original bookings, before funding, currency, receipt or spending adjustments.
   let balances;
   if (phone && ledger) {
-    const timeline = accountsTimeline(phone.admitted, ledger, months, cutoff);
+    const timeline = accountsTimeline(phone.admitted, ledger, months, cutoff, home);
     const { reconciliation, transfersByMonth } = reconcileMonths(timeline.months, phone.admitted, stored,
-      transactions, input.categories, phone.funding, phone.timing);
-    balances = projectAccounts(phone.admitted, ledger, months, timeline, cutoff, reconciliation, transfersByMonth);
-  } else balances = accountBalanceSeries(input.transactions, months);
+      transactions, input.categories, phone.funding, phone.timing, home);
+    balances = projectAccounts(phone.admitted, ledger, months, timeline, cutoff, reconciliation, transfersByMonth, home);
+  } else {
+    balances = accountBalanceSeries(input.transactions, months, input.homeCurrency == null ? undefined : home);
+  }
 
   return {
     categories, months, transactions, ...balances,
+    ...(home !== DEFAULT_HOME_CURRENCY ? { homeCurrency: home } : {}),
+    ...(home !== DEFAULT_HOME_CURRENCY && phone?.splitPurchaseIds.length ? { splitPaypalPurchaseIds: phone.splitPurchaseIds } : {}),
     ...(phone ? { barMonthKeys, categoryChangedPaymentIds: phone.categoryChangedPaymentIds, suspendedPaybacks: paybacks.suspended } : {}),
     databaseCategoryNames: input.categories.map((c) => c.name),
     // The Cash page: a view, counted nowhere.

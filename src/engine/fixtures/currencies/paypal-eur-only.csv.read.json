@@ -1,0 +1,92 @@
+{
+  "format": "paypal",
+  "bank": {
+    "id": "paypal",
+    "name": "PayPal"
+  },
+  "account": {
+    "name": "PayPal",
+    "currency": "EUR"
+  },
+  "transactions": [
+    {
+      "externalId": "QZ3101",
+      "amount": "-15.00",
+      "currency": "EUR",
+      "description": "Tavrix Hofladen",
+      "counterparty": "Tavrix Hofladen",
+      "raw": {
+        "Date": "03/02/2026",
+        "Time": "10:00:00",
+        "TimeZone": "CET",
+        "Name": "Tavrix Hofladen",
+        "Type": "Express Checkout Payment",
+        "Status": "Completed",
+        "Currency": "EUR",
+        "Gross": "-15.00",
+        "Fee": "0.00",
+        "Net": "-15.00",
+        "Transaction ID": "QZ3101",
+        "Reference Txn ID": ""
+      },
+      "bookingDate": "2026-03-02T00:00:00.000Z",
+      "currencyEvidence": "stated"
+    },
+    {
+      "externalId": "QZ3102",
+      "amount": "-25.00",
+      "currency": "EUR",
+      "description": "Kivdorn Textil",
+      "counterparty": "Kivdorn Textil",
+      "raw": {
+        "Date": "03/05/2026",
+        "Time": "10:00:00",
+        "TimeZone": "CET",
+        "Name": "Kivdorn Textil",
+        "Type": "Express Checkout Payment",
+        "Status": "Completed",
+        "Currency": "EUR",
+        "Gross": "-25.00",
+        "Fee": "0.00",
+        "Net": "-25.00",
+        "Transaction ID": "QZ3102",
+        "Reference Txn ID": ""
+      },
+      "bookingDate": "2026-03-05T00:00:00.000Z",
+      "currencyEvidence": "stated"
+    },
+    {
+      "externalId": "QZ3103",
+      "amount": "40.00",
+      "currency": "EUR",
+      "description": "Bank Deposit to PP Account",
+      "counterparty": null,
+      "raw": {
+        "Date": "03/09/2026",
+        "Time": "10:00:00",
+        "TimeZone": "CET",
+        "Name": "",
+        "Type": "Bank Deposit to PP Account",
+        "Status": "Completed",
+        "Currency": "EUR",
+        "Gross": "40.00",
+        "Fee": "0.00",
+        "Net": "40.00",
+        "Transaction ID": "QZ3103",
+        "Reference Txn ID": ""
+      },
+      "bookingDate": "2026-03-09T00:00:00.000Z",
+      "currencyEvidence": "stated"
+    }
+  ],
+  "currencyCheck": {
+    "votes": {
+      "EUR": 3
+    },
+    "fileCurrency": "EUR",
+    "proposed": "EUR",
+    "proposedFrom": "file",
+    "proposedRows": 0
+  },
+  "encoding": "utf-8"
+}

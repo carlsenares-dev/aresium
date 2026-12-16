@@ -16,10 +16,12 @@ export { sortPayments, learn } from "./sorting/sort.js";
 export type { Learned, SortResult } from "./sorting/sort.js";
 export { findLocalPlace, indexLocalPlaces, setLocalPlaces } from "./sorting/local-places.js";
 export type { LocalPlacesData, LocalPlacesInput, LocalPlacesIndex, LocalPlaceMatch } from "./sorting/local-places.js";
-export const version = "0.1.0";
+export const version = "0.2.0";
 
 // ---- Dashboard source and own transfers ----
 export { buildDashboardSource, validatePaybackLinks } from "./source.js";
+// The currencies a dashboard can count in (`homeCurrency`), each with its decimals; EUR when none is given.
+export { HOME_CURRENCIES, DEFAULT_HOME_CURRENCY } from "./currencies.js";
 export type { DashboardSourceInput, SourcePayment, SourceCategory, SourceReceipt } from "./source.js";
 export type { PaymentLink, PaybackMarks, PaybackIgnored } from "./counting.js";
 export { ownTransfers, OWN_TRANSFERS, paypalTopUps } from "./sorting/transfers.js";
@@ -55,6 +57,9 @@ export { readMt940 } from "./readers/mt940.js";
 export { BANK_PROFILES } from "./readers/profiles.js";
 export type { BankProfile } from "./readers/profiles.js";
 export type { BankFile, BankTxn, StatementProblem, CsvLayout, LayoutGuess, ColumnInfo } from "./readers/types.js";
+// The readers' optional last argument: every payment says whether its file states its currency.
+export type { RefusalDetails } from "./readers/errors.js";
+export type { ReaderOptions, CurrencyCheck, CurrencyEvidence } from "./readers/currency.js";
 // ── end of bank files ─────────────────────────────────────────────────────────────────────────────────────
 
 // ── Unknown banks: readings to choose from, and a layout people can send us ──────────────────────

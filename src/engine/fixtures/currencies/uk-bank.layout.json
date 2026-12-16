@@ -1,0 +1,22 @@
+{
+  "version": 1,
+  "separator": ",",
+  "header": [
+    "Date",
+    "Description",
+    "Amount",
+    "Balance"
+  ],
+  "dateFormat": "DD/MM/YYYY",
+  "numberFormat": "en",
+  "columns": {
+    "date": 0,
+    "amount": 2,
+    "text": [
+      1
+    ],
+    "balance": 3
+  },
+  "name": "Quarzbank UK",
+  "currency": "GBP"
+}

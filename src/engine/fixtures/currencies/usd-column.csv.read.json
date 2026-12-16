@@ -1,0 +1,131 @@
+{
+  "format": "csv",
+  "account": {
+    "name": "Bank",
+    "currency": "USD"
+  },
+  "transactions": [
+    {
+      "externalId": "7bf60a29973382e9967d6de9",
+      "bookingDate": "2026-03-02T00:00:00.000Z",
+      "amount": "-10.00",
+      "currency": "USD",
+      "description": "Zelvorn Versand",
+      "counterparty": null,
+      "raw": {
+        "Date": "02/03/2026",
+        "Description": "Zelvorn Versand",
+        "Amount": "-10.00",
+        "Currency": ""
+      },
+      "currencyEvidence": "proposed"
+    },
+    {
+      "externalId": "a07d739edfcf99f4b1396e39",
+      "bookingDate": "2026-03-03T00:00:00.000Z",
+      "amount": "-20.00",
+      "currency": "USD",
+      "description": "Tavrix Hofladen",
+      "counterparty": null,
+      "raw": {
+        "Date": "03/03/2026",
+        "Description": "Tavrix Hofladen",
+        "Amount": "-20.00",
+        "Currency": "USD"
+      },
+      "currencyEvidence": "stated"
+    },
+    {
+      "externalId": "1bdab82a5136b0e35ca2c5fa",
+      "bookingDate": "2026-03-04T00:00:00.000Z",
+      "amount": "-30.00",
+      "currency": "USD",
+      "description": "Kivdorn Textil",
+      "counterparty": null,
+      "raw": {
+        "Date": "04/03/2026",
+        "Description": "Kivdorn Textil",
+        "Amount": "-30.00",
+        "Currency": ""
+      },
+      "currencyEvidence": "stated"
+    },
+    {
+      "externalId": "e1e1cd29123ce8a408228f55",
+      "bookingDate": "2026-03-05T00:00:00.000Z",
+      "amount": "-40.00",
+      "currency": "EUR",
+      "description": "Lumen Druckhaus",
+      "counterparty": null,
+      "raw": {
+        "Date": "05/03/2026",
+        "Description": "Lumen Druckhaus",
+        "Amount": "-40.00",
+        "Currency": "EUR"
+      },
+      "currencyEvidence": "stated"
+    },
+    {
+      "externalId": "8d659ac2810f5a7984cd63e7",
+      "bookingDate": "2026-03-06T00:00:00.000Z",
+      "amount": "-50.00",
+      "currency": "EUR",
+      "description": "Funkental Hörbuch",
+      "counterparty": null,
+      "raw": {
+        "Date": "06/03/2026",
+        "Description": "Funkental Hörbuch",
+        "Amount": "-50.00",
+        "Currency": ""
+      },
+      "currencyEvidence": "stated"
+    },
+    {
+      "externalId": "d1432b7af42faa5f966abd77",
+      "bookingDate": "2026-03-09T00:00:00.000Z",
+      "amount": "-60.00",
+      "currency": "USD",
+      "description": "Quarzmarkt",
+      "counterparty": null,
+      "raw": {
+        "Date": "09/03/2026",
+        "Description": "Quarzmarkt",
+        "Amount": "-60.00",
+        "Currency": "USD"
+      },
+      "currencyEvidence": "stated"
+    }
+  ],
+  "skipped": 0,
+  "layout": {
+    "version": 1,
+    "separator": ",",
+    "header": [
+      "Date",
+      "Description",
+      "Amount",
+      "Currency"
+    ],
+    "dateFormat": "DD/MM/YYYY",
+    "numberFormat": "en",
+    "columns": {
+      "date": 0,
+      "amount": 2,
+      "text": [
+        1
+      ],
+      "currency": 3
+    }
+  },
+  "currencyCheck": {
+    "votes": {
+      "EUR": 2,
+      "USD": 3
+    },
+    "fileCurrency": "USD",
+    "proposed": "USD",
+    "proposedFrom": "file",
+    "proposedRows": 1
+  },
+  "encoding": "utf-8"
+}

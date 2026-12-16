@@ -6,7 +6,7 @@ import { currencyCode, parseAmount, parseDateFlexible, pick } from "./util.js";
 import type { NormalizedTxn, ParsedFile } from "./types.js";
 import { ImportFileError } from "./errors.js";
 
-const COLS = {
+export const COLS = {
   ownIban: ["IBAN Auftragskonto", "Auftragskonto", "Kontonummer Auftragskonto"],
   booking: ["Buchungstag", "Buchung", "Buchungsdatum"],
   value: ["Valutadatum", "Wertstellung", "Valuta"],

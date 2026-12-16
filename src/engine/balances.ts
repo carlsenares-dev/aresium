@@ -1,3 +1,4 @@
+import { isHome } from "./readers/compat/util.js";
 import type { BalanceUncertainDay, Month } from "./counting.js";
 import type { SourcePayment } from "./source.js";
 
@@ -82,8 +83,11 @@ export function accountDayClosings(payments: readonly SourcePayment[]): AccountC
 }
 
 /** Carry each known account independently, including bookings before the dashboard's spending range. */
-export function accountBalanceSeries(payments: readonly SourcePayment[], months: readonly Month[]) {
-  const closings = accountDayClosings(payments);
+export function accountBalanceSeries(payments: readonly SourcePayment[], months: readonly Month[], home?: string) {
+  const accountOf = (payment: SourcePayment) => payment.accountId ?? null;
+  const foreignAccounts = home === undefined ? undefined
+    : new Set(payments.filter((payment) => !isHome(payment.currency, home)).map(accountOf));
+  const closings = accountDayClosings(foreignAccounts ? payments.filter((payment) => !foreignAccounts.has(accountOf(payment))) : payments);
   const known = new Map<string | null, number>();
   const sum = () => known.size ? [...known.values()].reduce((total, value) => total + value, 0) / 100 : null;
   const balanceByDay: Record<string, number | null> = {};

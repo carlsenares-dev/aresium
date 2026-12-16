@@ -1,23 +1,26 @@
+import { dateConfirmation } from "./read.js";
+import { readCandidate } from "./candidate.js";
 // Reading a CSV export with a layout: find the table under any account details the bank puts above it, then
 // turn each row into a payment. Rows without a readable date or amount (totals, "offen", empty lines) and rows
 // that are not booked yet are skipped and counted.
-import { inspectCsv, type Separator } from "./csv.js";
+import { detectSeparator, inspectCsv, type Separator } from "./csv.js";
 import { bookingIds } from "./ids.js";
 import { currencyCode, parseAmount as parseCellAmount } from "./compat/util.js";
+import { currencyCandidates, currencyMap, type CurrencyMap } from "./bindings.js";
+import { analyseCsvTable } from "./guess.js";
+import { readRowMoney, createRowResolver } from "./resolve-row.js";
+import { findProfile, profileComponentHeading, profileLayout, type BankProfile } from "./profiles.js";
+import { declaredProfileCurrency } from "./bank-profiles.js";
+import { evidenceOf, readerOptions, statedCode, type Evidence, type MonetaryComponent, type ReaderOptions } from "./currency.js";
 import {
-  absolute, addAmounts, cleanText, DATE_FORMATS, headerKey, negate, normalizeIban, parseAmountStrict, parseDate, sepaPaymentText,
+  absolute, accountIdentity, addAmounts, amountInCurrency, cleanText, DATE_FORMATS, decodeCurrencyCell, headerCodes, headerCodesWithoutOptions, headerKey, monetaryFormatVote, negate, normalizeIban, readMonetaryCell,
+  parseAmountStrict, parseDate, sameAmount, sepaPaymentText,
 } from "./values.js";
 import type { BankAccount, BankFile, BankTxn, CsvLayout } from "./types.js";
 
-// Errors carry a code; the app words them in its own language.
-export type BankFileErrorCode = "empty" | "noTable" | "headerMismatch" | "camt" | "mt940" | "zip" | "unknown"
-  | "zipLimit" | "zipEncrypted" | "zipAccounts" | "zipNoBankFile" | "zipLayout" | "xlsx" | "xls";
-export class BankFileError extends Error {
-  constructor(readonly code: BankFileErrorCode, message: string) {
-    super(message);
-    this.name = "BankFileError";
-  }
-}
+import { BankFileError } from "./errors.js";
+export { BankFileError } from "./errors.js";
+export type { BankFileErrorCode } from "./errors.js";
 
 // Unlike format detection, an import must inspect the entire file, including its final quoted field.
 export function checkedCsvRows(text: string, separator: Separator): string[][] {
@@ -25,6 +28,16 @@ export function checkedCsvRows(text: string, separator: Separator): string[][] {
   if (result.damaged) throw new BankFileError("unknown", "The file has a broken or unfinished quoted field. Download it again.");
   return result.rows;
 }
+
+export type CheckedTable = { separator: Separator; rows: string[][] };
+
+export function checkTable(text: string, separator = detectSeparator(text.trimStart())): CheckedTable {
+  const { rows, damaged } = inspectCsv(text, separator);
+  if (damaged) throw new BankFileError("unknown", "The file has a broken or unfinished quoted field. Download it again.");
+  return { separator, rows };
+}
+
+export const withoutBom = (text: string): string => text.replace(/^\uFEFF/, "");
 
 // Trailing empty cells (a separator at the end of the line) do not count.
 export function trimRow(row: string[]): string[] {
@@ -45,12 +58,16 @@ export function findHeaderRow(rows: string[][], keys: string[][]): number {
 // Where the layout's table starts in these rows: the row that equals its header (compared as header keys), or,
 // for a layout without a header row, -1 when the first row has the layout's width and a date in its date column.
 // Null when the rows do not fit the layout.
-export function findTable(rows: string[][], layout: CsvLayout): number | null {
+export function findTable(rows: string[][], layout: CsvLayout, options?: ReaderOptions): number | null {
   if (layout.header.length === 0) {
     const first = rows.find((r) => r.some((v) => v.trim() !== ""));
     const fits = first !== undefined && (layout.columnCount === undefined || first.length === layout.columnCount)
       && parseDate(cell(first, layout.columns.date), layout.dateFormat) !== null;
-    return fits ? -1 : null;
+    if (fits) return -1;
+    if (options && first && layout.columnCount === first.length && first.some((value) =>
+      DATE_FORMATS.some((format) => parseDate(value, format) !== null)) &&
+      rows.some((row) => row.length === first.length && parseDate(cell(row, layout.columns.date), layout.dateFormat) !== null)) return -1;
+    return null;
   }
   const want = trimRow(layout.header).map(headerKey).join("\u001f");
   for (let i = 0; i < Math.min(rows.length, 60); i++) {
@@ -112,34 +129,124 @@ function cell(row: string[], index: number | undefined): string {
   return index === undefined ? "" : (row[index] ?? "").trim();
 }
 
+function bookingAmount(row: string[], columns: CsvLayout["columns"], parse: (value: string) => string | null): string | null {
+  if (columns.amount !== undefined) return parse(cell(row, columns.amount));
+  const debit = parse(cell(row, columns.debit));
+  const credit = parse(cell(row, columns.credit));
+  if (debit && !/^0\.0+$/.test(debit)) return negate(absolute(debit));
+  return credit ? absolute(credit) : debit;
+}
+
+function bookingIdKey(row: Omit<BankTxn, "externalId">, amount: string): string {
+  return JSON.stringify([row.bookingDate, amount, row.raw]);
+}
+
+// A currency qualifier can make a profile readable where the same file needed a column guess.
+// Keep the guessed IDs for those bookings while reading their currency through the matched profile.
+function guessedProfileIds(
+  rows: string[][], headerIndex: number, layout: CsvLayout, match: { profile: BankProfile; headerRow: number } | null,
+): Map<string, string[]> | undefined {
+  if (!match || match.headerRow !== headerIndex || layout.profile !== match.profile.id ||
+    profileLayout(match.profile, rows, headerIndex, layout.separator)) return undefined;
+  const nominated = profileLayout(match.profile, rows, headerIndex, layout.separator, {});
+  const idColumns = ["date", "amount", "debit", "credit", "sign", "payer", "payee", "counterparty", "text",
+    "iban", "reference", "fees", "addAmounts"] as const;
+  if (!nominated || layout.invertSign !== nominated.invertSign || idColumns.some((role) =>
+    JSON.stringify(layout.columns[role]) !== JSON.stringify(nominated.columns[role]))) return undefined;
+  try {
+    const { guess, payments } = analyseCsvTable({ rows, separator: layout.separator });
+    const guessedColumns = guess.layout?.columns;
+    if (guess.headerRow !== headerIndex || !guessedColumns ||
+      (["amount", "debit", "credit"] as const).some((role) => guessedColumns[role] !== layout.columns[role])) return undefined;
+    const ids = new Map<string, string[]>();
+    for (const row of payments) {
+      const key = bookingIdKey(row, row.amount);
+      const group = ids.get(key);
+      if (group) group.push(row.externalId);
+      else ids.set(key, [row.externalId]);
+    }
+    return ids;
+  } catch (error) {
+    if (!(error instanceof BankFileError)) throw error;
+    return undefined;
+  }
+}
+
 // Reads the CSV text with a layout, as returned by guessCsvLayout or a known profile and confirmed by the person.
-export function readCsv(text: string, layout: CsvLayout): BankFile {
-  const rows = checkedCsvRows(text, layout.separator);
+// With currency options, see ./currency.ts and readTableEvidence.
+export function readCsv(text: string, layout: CsvLayout, options?: ReaderOptions): BankFile {
+  const checked = readerOptions(options);
+  const rows = checked ? checkTable(withoutBom(text), layout.separator).rows : checkedCsvRows(text, layout.separator);
   if (rows.length === 0) throw new BankFileError("empty", "The file is empty.");
-  const headerIndex = findTable(rows, layout);
+  const headerIndex = findTable(rows, layout, checked);
   if (headerIndex === null) throw new BankFileError("headerMismatch", "The file's header row does not match the layout.");
-  return readTable(rows, headerIndex, layout);
+  if (!checked) return readTable(rows, headerIndex, layout);
+  const map = layoutCurrencyMap(rows, headerIndex, layout, checked);
+  if (map.unsure) {
+    return { format: "csv", transactions: [], needsLayout: dateConfirmation(rows, headerIndex, layout, checked, ["currency"], false, map) };
+  }
+  const [candidate] = currencyCandidates(layout, map);
+  const reading = readCandidate(() => readTableEvidence(rows, headerIndex, candidate.layout, checked, candidate.map), checked);
+  if (reading.numberAmbiguous) {
+    return { format: "csv", transactions: [], needsLayout: dateConfirmation(rows, headerIndex, layout, checked, ["numberFormat"], false, map, reading) };
+  }
+  return reading.file;
 }
 
 // Reads the rows below the header row (all rows when headerIndex is -1: a file without a header row).
 export function readTable(rows: string[][], headerIndex: number, layout: CsvLayout): BankFile {
+  return readTableEvidence(rows, headerIndex, layout).file;
+}
+
+export function layoutCurrencyMap(rows: string[][], headerIndex: number, layout: CsvLayout, options: ReaderOptions, confirmed = true): CurrencyMap {
+  const match = findProfile(rows, layout.separator, options);
+  return currencyMap(rows[headerIndex] ?? [], rows.slice(headerIndex + 1), layout.columns,
+    match?.headerRow === headerIndex ? match.profile.id : undefined, confirmed ? layout : undefined);
+}
+
+// Read booking records and their evidence in source-row order.
+export function readTableEvidence(rows: string[][], headerIndex: number, layout: CsvLayout): Evidence;
+export function readTableEvidence(
+  rows: string[][], headerIndex: number, layout: CsvLayout, options: ReaderOptions, map: CurrencyMap,
+): Evidence;
+export function readTableEvidence(
+  rows: string[][], headerIndex: number, layout: CsvLayout, options?: ReaderOptions, map?: CurrencyMap,
+): Evidence {
   const c = layout.columns;
   const width = layout.columnCount ?? Math.max(0, ...rows.slice(0, 50).map((r) => r.length));
   const names = uniqueHeader(headerIndex >= 0 ? rows[headerIndex].map((h) => h.trim()) : new Array<string>(width).fill(""));
   const transactions: Omit<BankTxn, "externalId">[] = [];
   const idFields: string[] = [];
+  const groupedIdFields: string[] = [];
   const references: (string | undefined)[] = [];
   let skipped = 0;
   let unreadable = 0;
   let ownIban: string | undefined;
+  let ownIbanRow: number | undefined;
+  let ownIbanColumn: string | undefined;
   const accountColumn = layout.header.findIndex((h) => /^(kontoname|accountname|bezeichnungauftragskonto|kontonummerauftragskonto)$/.test(headerKey(h)));
   let ownAccount: string | undefined;
-  const amountHeader = layout.header[c.amount ?? c.debit ?? c.credit ?? -1] ?? "";
-  const headerCurrencies = [...new Set(amountHeader.toUpperCase().match(/\b(EUR|USD|GBP|CHF|JPY|CAD|AUD|CNY|DKK|NOK|SEK|PLN|CZK|HUF)\b/g) ?? [])];
-  if (headerCurrencies.length > 1 && c.currency === undefined) {
+  const header = rows[headerIndex] ?? [];
+  const firstAmountColumn = c.amount ?? c.debit ?? c.credit;
+  const headerCurrencies = headerCodesWithoutOptions(cell(layout.header, firstAmountColumn));
+  if (!options && headerCurrencies.length > 1 && c.currency === undefined) {
     throw new BankFileError("unknown", "The amount column names several currencies without identifying each payment's currency.");
   }
   let currency = currencyCode(layout.currency) ?? headerCurrencies[0] ?? "EUR";
+  const balanceCodes: (string | null | undefined)[] = [];
+  const components: MonetaryComponent[][] = [];
+  const matched = options ? findProfile(rows, layout.separator, options) : null;
+  const guessedIds = guessedProfileIds(rows, headerIndex, layout, matched);
+  const priorIds: (string | undefined)[] = [];
+  const profileCode = matched?.headerRow === headerIndex ? declaredProfileCurrency(matched.profile.id) : undefined;
+  const resolve = map ? createRowResolver(header, c, map, profileCode) : undefined;
+  const groupedAmounts: { amount?: string; balance?: string }[] = [];
+  const stated: (string | undefined)[] = [];
+  const commaGroups: boolean[] = [];
+  let decimalComma = false;
+  const vr = options && layout.idStyle === "vrbank";
+  const idFormat = options ? layout.idNumberFormat ?? layout.numberFormat : layout.numberFormat;
+  const parse = (value: string) => parseAmountStrict(value, idFormat);
   const skip = (layout.skipStatus ?? []).map((s) => s.toLowerCase());
   const keep = (layout.keepStatus ?? []).map((s) => s.toLowerCase());
   // BankFile holds one account. Refuse a second table rather than omit it or put its payments on the first.
@@ -149,6 +256,11 @@ export function readTable(rows: string[][], headerIndex: number, layout: CsvLayo
   // rows is damage; a final newline is optional and says nothing about whether a row is complete.
   const expectedWidth = Math.min(layout.columnCount ?? layout.header.length,
     datedRows.reduce((n, row) => Math.max(n, row.length), 0));
+
+  const excludedStatus = (status: string) => skip.some((s) => status.includes(s)) ||
+    (keep.length > 0 && !keep.some((s) => status.includes(s)));
+  const groupingAllowed = options && (layout.commaGrouping === undefined || layout.commaGrouping === "currency");
+  const decimalCommaGroup = layout.commaGrouping === "decimal";
 
   for (let r = headerIndex + 1; r < rows.length; r++) {
     const row = rows[r];
@@ -166,8 +278,7 @@ export function readTable(rows: string[][], headerIndex: number, layout: CsvLayo
     }
     const date = parseDate(cell(row, c.date), layout.dateFormat);
     const status = cell(row, c.status).toLowerCase();
-    if (c.status !== undefined && (skip.some((s) => status.includes(s)) ||
-        (keep.length > 0 && !keep.some((s) => status.includes(s))))) { skipped++; continue; }
+    if (c.status !== undefined && excludedStatus(status)) { skipped++; continue; }
     if (!date) {
       skipped++;
       const dateCell = cell(row, c.date);
@@ -180,34 +291,74 @@ export function readTable(rows: string[][], headerIndex: number, layout: CsvLayo
       continue;
     }
 
-    let amount: string | null = null;
-    if (c.amount !== undefined) {
-      amount = parseAmountStrict(cell(row, c.amount), layout.numberFormat);
-      const mark = signMark(cell(row, c.sign));
-      if (amount && c.sign !== undefined) {
-        if (mark === "debit") amount = negate(absolute(amount));
-        else if (mark === "credit") amount = absolute(amount);
-      }
-    } else {
-      const debit = parseAmountStrict(cell(row, c.debit), layout.numberFormat);
-      const credit = parseAmountStrict(cell(row, c.credit), layout.numberFormat);
-      if (debit && !/^0\.0+$/.test(debit)) amount = negate(absolute(debit));
-      else if (credit) amount = absolute(credit);
-      else if (debit) amount = debit;
-    }
+    const money = options ? readRowMoney(row, c, layout.numberFormat, decimalCommaGroup) : undefined;
+    let amount = money ? money.payment.amount : bookingAmount(row, c, parse);
     if (!amount) { skipped++; unreadable++; continue; }
-    if (layout.invertSign) amount = negate(amount);
-    for (const j of c.fees ?? []) {
-      const fee = parseAmountStrict(cell(row, j), layout.numberFormat);
-      if (fee) amount = addAmounts(amount, negate(absolute(fee)));
+    const sign = cell(row, c.sign);
+    const mark = signMark(sign);
+    const signedBooking = (value: string) => {
+      if (c.amount !== undefined) {
+        if (vr ? /^(s|d|soll)/i.test(sign) : mark === "debit") value = negate(absolute(value));
+        else if (!vr && mark === "credit") value = absolute(value);
+      }
+      return layout.invertSign ? negate(value) : value;
+    };
+    const idMoney = options && idFormat !== layout.numberFormat ? readRowMoney(row, c, idFormat) : money;
+    let idAmount = signedBooking(options ? bookingAmount(row, c, parse) ?? idMoney?.payment.amount ?? amount : amount);
+    amount = signedBooking(amount);
+    const grouped = groupingAllowed && money?.payment.commaGrouped ? signedBooking(money.payment.commaGrouped) : undefined;
+    let groupedIdAmount = groupingAllowed && idMoney?.payment.commaGrouped
+      ? signedBooking(idMoney.payment.commaGrouped) : undefined;
+    const pending: MonetaryComponent[] = [];
+    for (const [component, indexes] of [["fee", c.fees], ["addAmount", c.addAmounts]] as const) {
+      for (const j of indexes ?? []) {
+        const value = cell(row, j);
+        const signed = (amount: string) => component === "fee" ? negate(absolute(amount)) : amount;
+        const idPart = parse(value);
+        const role = component === "fee" ? "fees" : "addAmounts";
+        if (idPart && (!matched || layout.profile !== matched.profile.id || matched.headerRow !== headerIndex ||
+          profileComponentHeading(matched.profile, role, header[j] ?? "") ||
+          headerCodes(header[j] ?? "").length === 0)) {
+          const groupedPart = groupingAllowed ? readMonetaryCell(value, idFormat).commaGrouped : undefined;
+          if (groupedIdAmount !== undefined || groupedPart !== undefined) {
+            groupedIdAmount = addAmounts(groupedIdAmount ?? idAmount, signed(groupedPart ?? idPart));
+          }
+          idAmount = addAmounts(idAmount, signed(idPart));
+        }
+        if (!options) {
+          if (idPart) amount = addAmounts(amount, signed(idPart));
+          continue;
+        }
+        const parsed = readMonetaryCell(value, layout.numberFormat, decimalCommaGroup);
+        if (!parsed.amount) {
+          if (value && !/^(?:-|–|—|--|n\/a)$/i.test(value)) throw new BankFileError("unknown", "A payment component could not be read in this number format.",
+            { reason: "componentAmount", column: header[j], row: r, component });
+          continue;
+        }
+        const owner = map?.owners.get(j);
+        const unitColumn = owner?.column;
+        const unitCell = decodeCurrencyCell(cell(row, unitColumn));
+        const named = owner?.qualifier ?? [];
+        const codes = new Set([...named, ...(parsed.unit.kind === "valid" ? [parsed.unit.code] : []),
+          ...(unitCell.kind === "valid" ? [unitCell.code] : [])]);
+        const column = unitCell.kind === "valid" ? header[unitColumn!] : header[j];
+        const valueAmount = signed(parsed.amount);
+        const currency = parsed.unit.kind === "conflicting" || codes.size > 1 ? null : [...codes][0];
+        pending.push({ amount: valueAmount, grouped: groupingAllowed && parsed.commaGrouped ? signed(parsed.commaGrouped) : undefined, currency, column, row: r, component });
+      }
     }
-    for (const j of c.addAmounts ?? []) {
-      const extra = parseAmountStrict(cell(row, j), layout.numberFormat);
-      if (extra) amount = addAmounts(amount, extra);
-    }
-    if (/^-?0\.0+$/.test(amount)) { skipped++; continue; } // notices with no money moved
+    if (/^-?0\.0+$/.test(amount) && !pending.some((part) => !/^0\.0+$/.test(part.amount))) { skipped++; continue; }
 
-    const out = amount.startsWith("-");
+    const code = resolve && money ? resolve(row, r, money, false, false).payment : undefined;
+    const zeroWithComponents = pending.length > 0 && sameAmount(pending.reduce((net, part) =>
+      addAmounts(net, amountInCurrency({ amount: part.amount, commaGrouped: part.grouped }, code)!),
+      amountInCurrency({ amount, commaGrouped: grouped }, code)!), "0.00");
+    if (zeroWithComponents && code && pending.every((part) => part.currency === undefined || part.currency === code)) {
+      skipped++;
+      continue;
+    }
+
+    const out = idAmount.startsWith("-");
     let counterparty = (out ? cell(row, c.payee) || cell(row, c.payer) : cell(row, c.payer) || cell(row, c.payee))
       || (c.counterparty ?? []).map((i) => cell(row, i)).find(Boolean) || "";
     let paymentText = sepaPaymentText(cleanText(...(c.text ?? []).map((i) => cell(row, i))));
@@ -225,15 +376,30 @@ export function readTable(rows: string[][], headerIndex: number, layout: CsvLayo
       description = (c.text ?? []).map((i) => cell(row, i)).find(Boolean) || cell(row, c.kind) || "(no description)";
     }
     const valueDate = c.valueDate !== undefined ? parseDate(cell(row, c.valueDate), layout.dateFormat) : undefined;
-    const balance = c.balance !== undefined ? parseAmountStrict(cell(row, c.balance), layout.numberFormat) : undefined;
-    const code = cell(row, c.currency);
-    const rowCurrency = (/^[A-Za-z]{3}$/.test(code) ? currencyCode(code) : undefined) ?? currency;
+    const balance = money ? money.balance.amount : c.balance !== undefined ? parse(cell(row, c.balance)) : undefined;
+    const codeCell = cell(row, c.currency);
+    const rowCurrency = (/^[A-Za-z]{3}$/.test(codeCell) ? currencyCode(codeCell) : undefined) ?? currency;
     currency = rowCurrency;
+    if (resolve && money) {
+      const resolved = resolve(row, r, money, true, !zeroWithComponents);
+      stated.push(resolved.payment);
+      balanceCodes.push(resolved.balance);
+      components.push(pending);
+      groupedAmounts.push({ amount: grouped, balance: groupingAllowed ? money.balance.commaGrouped : undefined });
+      const indexes = [...(c.fees ?? []), ...(c.addAmounts ?? [])];
+      commaGroups.push(money.payment.commaGrouped !== undefined ||
+        indexes.some((index) => readMonetaryCell(cell(row, index), layout.numberFormat).commaGrouped !== undefined));
+      decimalComma ||= [money.payment.column, ...indexes].some((index) =>
+        monetaryFormatVote(cell(row, index), undefined, false) === "de");
+    }
     const rowIban = c.accountIban !== undefined ? normalizeIban(cell(row, c.accountIban)) ?? undefined : undefined;
     const rowAccount = accountColumn >= 0 ? cell(row, accountColumn) : "";
     if ((ownIban && rowIban && ownIban !== rowIban) || (ownAccount && rowAccount && ownAccount !== rowAccount)) {
-      throw new BankFileError("unknown", "This file contains payments from several accounts. Export each account separately.");
+      const index = ownIban && rowIban && ownIban !== rowIban ? c.accountIban! : accountColumn;
+      throw new BankFileError("unknown", "This file contains payments from several accounts. Export each account separately.",
+        options ? { reason: "accountCurrency", column: header[index], row: r } : undefined);
     }
+    if (!ownIban && rowIban) { ownIbanRow = r; ownIbanColumn = header[c.accountIban!]; }
     ownIban ??= rowIban;
     ownAccount ??= rowAccount || undefined;
     // Only a real IBAN: some banks' "Kontonummer" columns hold an old account number.
@@ -243,15 +409,16 @@ export function readTable(rows: string[][], headerIndex: number, layout: CsvLayo
     names.forEach((name, i) => { raw[name] = (row[i] ?? "").trim(); });
     transactions.push({
       bookingDate: `${date}T00:00:00.000Z`,
-      ...(c.valueDate !== undefined ? { valueDate: valueDate ? `${valueDate}T00:00:00.000Z` : null } : {}),
+      ...(c.valueDate !== undefined || vr ? { valueDate: valueDate ? `${valueDate}T00:00:00.000Z` : null } : {}),
       amount,
-      ...(c.balance !== undefined ? { balance: balance ?? null } : {}),
+      ...(c.balance !== undefined || vr ? { balance: balance ?? null } : {}),
       currency: rowCurrency,
       description,
-      counterparty: cleanText(counterparty) || null,
+      counterparty: (vr ? counterparty : cleanText(counterparty)) || null,
       ...(counterpartyIban ? { counterpartyIban } : {}),
       raw,
     });
+    if (guessedIds) priorIds.push(guessedIds.get(bookingIdKey(transactions[transactions.length - 1], idAmount))?.shift());
     // The booking fields identify the booking: date and amount as read, the parties' and text cells as written
     // (before any SEPA or label parsing), the other party's IBAN. Not the whole row: some banks export columns
     // the person edits in online banking (category, note, flag), which would give the booking a new id.
@@ -260,8 +427,10 @@ export function readTable(rows: string[][], headerIndex: number, layout: CsvLayo
       if (/^(s|d|soll)/i.test(cell(row, c.sign)) && !cellAmount.startsWith("-")) cellAmount = `-${cellAmount}`;
       idFields.push(`${date}T00:00:00.000Z|${cellAmount}|${description}|${counterparty}`);
     } else {
-      idFields.push([date, amount, ...[c.payer, c.payee, ...(c.counterparty ?? []), ...(c.text ?? [])].map((i) => cleanText(cell(row, i))),
-        cell(row, c.iban).replace(/\s/g, "")].join("|"));
+      const tail = [...[c.payer, c.payee, ...(c.counterparty ?? []), ...(c.text ?? [])].map((i) => cleanText(cell(row, i))),
+        cell(row, c.iban).replace(/\s/g, "")];
+      idFields.push([date, idAmount, ...tail].join("|"));
+      if (options) groupedIdFields.push([date, groupedIdAmount ?? idAmount, ...tail].join("|"));
     }
     references.push(cell(row, c.reference).replace(/^'+|'+$/g, "") || undefined); // Amex writes 'AT123…'
   }
@@ -269,19 +438,54 @@ export function readTable(rows: string[][], headerIndex: number, layout: CsvLayo
   if (transactions.length === 0) throw new BankFileError("noTable", "No readable booked payments were found in this file.");
   if (unreadable > transactions.length) throw new BankFileError("unknown", "Most payment rows could not be read. Check the file's columns and formats.");
 
-  if (!ownIban) for (const row of rows.slice(0, Math.max(headerIndex, 0))) ownIban ??= findIban(row.join(" "));
+  let preamble: Evidence["declarations"] = [];
+  if (options || !ownIban) for (let r = 0; r < headerIndex; r++) {
+    const found = findIban(rows[r].join(" "));
+    if (!found) continue;
+    if (options) preamble = [{ kind: "identity", value: accountIdentity(found),
+      column: rows[r].find((value) => headerKey(value) === "iban") ?? "Preamble", row: r }];
+    ownIban ??= found;
+    break;
+  }
   const hashed = bookingIds(idFields);
   const ids = withReferences(references, hashed);
   const name = layout.name ?? "Bank";
   const account: BankAccount = { name: accountName(name, ownIban), currency };
   if (ownIban) account.iban = ownIban;
-  return {
+  const file: BankFile = {
     format: "csv",
     account,
-    transactions: transactions.map((t, i) => ({ externalId: ids[i], ...t })),
+    transactions: transactions.map((t, i) => ({ externalId: priorIds[i] ?? ids[i], ...t })),
     skipped,
     layout,
   };
+  const evidence = evidenceOf(file, stated, { suggestion: statedCode(layout.currency) });
+  if (options) {
+    evidence.declarations = ownIban && ownIbanRow !== undefined
+      ? [...preamble, { kind: "identity", value: accountIdentity(ownIban), column: ownIbanColumn ?? "IBAN", row: ownIbanRow }]
+      : preamble;
+    if (!vr && groupedIdFields.some((fields, i) => fields !== idFields[i])) {
+      const groupedIds = withReferences(references, bookingIds(groupedIdFields));
+      evidence.groupedIds = new Map(file.transactions.flatMap((row, i) =>
+        priorIds[i] !== undefined || groupedIds[i] === row.externalId ? [] : [[row, groupedIds[i]]]));
+    }
+    if (layout.commaGrouping === undefined) {
+      evidence.commaGroups = new Set(file.transactions.filter((_, i) => commaGroups[i]));
+      evidence.decimalComma = decimalComma;
+    }
+    evidence.groupedAmounts = new Map(file.transactions.flatMap((row, i) => {
+      const grouped = groupedAmounts[i];
+      return grouped.amount || grouped.balance ? [[row, grouped]] : [];
+    }));
+    evidence.balanceCodes = new Map(file.transactions.flatMap((row, i) => {
+      const code = balanceCodes[i];
+      return code === undefined ? [] : [[row, code]];
+    }));
+  }
+  if (components.some((parts) => parts.length > 0)) {
+    evidence.components = new Map(file.transactions.flatMap((row, i) => components[i].length ? [[row, components[i]]] : []));
+  }
+  return evidence;
 }
 
 // The bank's reference where the row has one; a reference that repeats in the file falls back to the hash.

@@ -1,0 +1,99 @@
+{
+  "format": "mt940",
+  "account": {
+    "name": "Bank ••2051",
+    "currency": "EUR"
+  },
+  "transactions": [
+    {
+      "externalId": "e60ae56810b94dec2f939d06",
+      "bookingDate": "2026-03-02T00:00:00.000Z",
+      "valueDate": "2026-03-02T00:00:00.000Z",
+      "amount": "-12.00",
+      "currency": "EUR",
+      "description": "Quarzmarkt Quarzstadt",
+      "counterparty": null,
+      "raw": {
+        ":61:": "2603020302DR12,00NMSCNONREF",
+        ":86:": "005?00KARTENZAHLUNG?20Quarzmarkt Quarzstadt"
+      },
+      "balance": "88.00",
+      "balanceChecked": true,
+      "currencyEvidence": "stated"
+    },
+    {
+      "externalId": "75a4339569d36479962b77df",
+      "bookingDate": "2026-03-03T00:00:00.000Z",
+      "valueDate": "2026-03-03T00:00:00.000Z",
+      "amount": "500.00",
+      "currency": "EUR",
+      "description": "Lohn Maerz",
+      "counterparty": "Zelvorn Hafenwerke",
+      "raw": {
+        ":61:": "2603030303CR500,00NTRFNONREF",
+        ":86:": "166?00GUTSCHR. UEBERWEISUNG?20SVWZ+Lohn Maerz?32Zelvorn Hafenwerke"
+      },
+      "balance": "588.00",
+      "balanceChecked": true,
+      "currencyEvidence": "stated"
+    },
+    {
+      "externalId": "1ce34c214555f2a7c0fda800",
+      "bookingDate": "2026-03-04T00:00:00.000Z",
+      "valueDate": "2026-03-04T00:00:00.000Z",
+      "amount": "-10.00",
+      "currency": "GBP",
+      "description": "Kivdorn Textil London",
+      "counterparty": null,
+      "raw": {
+        ":61:": "2603040304DP10,00NMSCNONREF",
+        ":86:": "005?00KARTENZAHLUNG?20Kivdorn Textil London"
+      },
+      "currencyEvidence": "stated"
+    },
+    {
+      "externalId": "ae5a50e9f17fd226af4ea4e6",
+      "bookingDate": "2026-03-05T00:00:00.000Z",
+      "valueDate": "2026-03-05T00:00:00.000Z",
+      "amount": "-8.00",
+      "currency": "EUR",
+      "description": "Tavrix Hofladen",
+      "counterparty": null,
+      "raw": {
+        ":61:": "2603050305DR8,00NMSCNONREF",
+        ":86:": "005?00KARTENZAHLUNG?20Tavrix Hofladen"
+      },
+      "currencyEvidence": "proposed"
+    }
+  ],
+  "skipped": 0,
+  "statementProblems": [
+    {
+      "reason": "mismatch",
+      "firstDay": "2026-03-03",
+      "lastDay": "2026-03-04",
+      "currencies": [
+        "GBP"
+      ]
+    },
+    {
+      "reason": "mismatch",
+      "firstDay": "2026-03-04",
+      "lastDay": "2026-03-05",
+      "currencies": [
+        "EUR"
+      ]
+    }
+  ],
+  "currencyCheck": {
+    "votes": {
+      "EUR": 2,
+      "GBP": 1
+    },
+    "fileCurrency": "EUR",
+    "proposed": "EUR",
+    "proposedFrom": "file",
+    "proposedRows": 1
+  },
+  "encoding": "utf-8"
+}

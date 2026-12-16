@@ -3,9 +3,12 @@
 // wins. A bank whose export has no header row (Targobank) is recognised by the shape of its rows instead.
 // The profile then becomes a CsvLayout (column numbers) for that file, so known banks and layouts the person
 // confirmed are read by the same code (table.ts).
+import { COLS as VR_COLUMNS } from "./compat/vrbank-csv.js";
+import { currencyMap } from "./bindings.js";
+import type { ReaderOptions } from "./currency.js";
 import type { Separator } from "./csv.js";
 import { findHeaderRow, trimRow, uniqueHeader } from "./table.js";
-import { columnDateFormats, DATE_FORMATS, headerKey, normalizeIban, parseAmountStrict, parseDate, type DateFormat, type NumberFormat } from "./values.js";
+import { columnDateFormats, DATE_FORMATS, headerKey, monetaryHeading, normalizeIban, parseAmountStrict, parseDate, readMonetaryCell, type DateFormat, type NumberFormat } from "./values.js";
 import type { CsvLayout } from "./types.js";
 import { BANK_PROFILES } from "./bank-profiles.js";
 
@@ -74,8 +77,10 @@ function fitsHeaderless(profile: BankProfile, rows: string[][]): boolean {
 // The profile and header row (-1: no header row) for this file's rows, if a known layout fits. The table that
 // comes first wins recognition, then the profile naming more columns. The reader refuses a second table.
 // Recognition uses the cells alone, regardless of the separator.
-export function findProfile(rows: string[][], _separator?: Separator): { profile: BankProfile; headerRow: number } | null {
+export function findProfile(rows: string[][], _separator?: Separator, options?: ReaderOptions): { profile: BankProfile; headerRow: number } | null {
   let best: { profile: BankProfile; headerRow: number } | null = null;
+  const observed = options ? rows.slice(0, 60).map((row) =>
+    new Set(row.flatMap((value) => [headerKey(value), headerKey(monetaryHeading(value))]))) : undefined;
   for (const profile of BANK_PROFILES) {
     // Spreadsheets change separators without changing the bank's columns. The header (or the strict
     // headerless shape) identifies the bank; the detected separator only says how its cells were split.
@@ -83,7 +88,10 @@ export function findProfile(rows: string[][], _separator?: Separator): { profile
       if (!best && fitsHeaderless(profile, rows)) best = { profile, headerRow: -1 };
       continue;
     }
-    const headerRow = findHeaderRow(rows, profile.match.map((m) => (Array.isArray(m) ? m : [m]).map(headerKey)));
+    const keys = profile.match.map((m) => (Array.isArray(m) ? m : [m]).map(headerKey));
+    const headerRow = observed
+      ? observed.findIndex((present) => keys.every((group) => group.some((key) => present.has(key))))
+      : findHeaderRow(rows, keys);
     if (headerRow < 0) continue;
     if (!best || best.headerRow < 0 || headerRow < best.headerRow
       || (headerRow === best.headerRow && profile.match.length > best.profile.match.length)) best = { profile, headerRow };
@@ -92,12 +100,14 @@ export function findProfile(rows: string[][], _separator?: Separator): { profile
 }
 
 // "either": the decimal mark the amounts of this file use.
-function fileNumberFormat(rows: string[][], columns: number[], preferred: NumberFormat = "de"): NumberFormat {
+function fileNumberFormat(rows: string[][], columns: number[], preferred: NumberFormat, options?: ReaderOptions): NumberFormat {
   let de = 0, en = 0;
+  const reads = (value: string, format: NumberFormat) =>
+    (options ? readMonetaryCell(value, format).amount : parseAmountStrict(value, format)) !== null;
   for (const row of rows) for (const j of columns) {
     const v = row[j] ?? "";
-    if (parseAmountStrict(v, "de") !== null) de++;
-    if (parseAmountStrict(v, "en") !== null) en++;
+    if (reads(v, "de")) de++;
+    if (reads(v, "en")) en++;
   }
   return en === de ? preferred : en > de ? "en" : "de";
 }
@@ -126,8 +136,14 @@ export function fileBank(profile: BankProfile, rows: string[][], headerRow: numb
   return profile.bank;
 }
 
+// The exact component headings used in the booking id.
+export function profileComponentHeading(profile: BankProfile, role: "fees" | "addAmounts", heading: string): boolean {
+  const key = headerKey(heading);
+  return (profile.columns[role] ?? []).flatMap(names).some((name) => typeof name === "string" && headerKey(name) === key);
+}
+
 // The profile as a layout for this file. Null when a column the reading needs is missing.
-export function profileLayout(profile: BankProfile, rows: string[][], headerRow: number, separator: Separator): CsvLayout | null {
+export function profileLayout(profile: BankProfile, rows: string[][], headerRow: number, separator: Separator, options?: ReaderOptions): CsvLayout | null {
   const header = headerRow >= 0 ? trimRow(rows[headerRow]) : [];
   const keys = uniqueHeader(headerRow >= 0 ? rows[headerRow].map((h) => h.trim()) : []).map(headerKey);
   const at = (column: Column | undefined) => {
@@ -135,6 +151,10 @@ export function profileLayout(profile: BankProfile, rows: string[][], headerRow:
       if (typeof name === "number") return name;
       const i = keys.indexOf(headerKey(name));
       if (i >= 0) return i;
+      if (options) {
+        const base = header.findIndex((value) => headerKey(monetaryHeading(value)) === headerKey(name));
+        if (base >= 0) return base;
+      }
     }
     return undefined;
   };
@@ -149,12 +169,19 @@ export function profileLayout(profile: BankProfile, rows: string[][], headerRow:
     const list = (p[role] ?? []).map(at).filter((i): i is number => i !== undefined);
     if (list.length > 0) columns[role] = list;
   }
+  if (options && profile.reader === "vrbank") {
+    const sign = at(VR_COLUMNS.sign);
+    if (sign !== undefined) columns.sign = sign;
+  }
   if (columns.date < 0) return null;
   if (columns.amount === undefined && (columns.debit === undefined || columns.credit === undefined)) return null;
   const amountColumns = [columns.amount, columns.debit, columns.credit].filter((i): i is number => i !== undefined);
   const data = rows.slice(headerRow + 1).filter((r) => r.some((v) => v.trim() !== ""));
   const dateFormat = columnDateFormats(data.map((r) => r[columns.date] ?? ""), formats(profile))[0] ?? formats(profile)[0];
-  return {
+  const preferred = profile.numberFormat === "either" ? "de" : profile.numberFormat;
+  const numberFormat = fileNumberFormat(data, amountColumns, preferred, options);
+  const idNumberFormat = options && fileNumberFormat(data, amountColumns, preferred);
+  const layout: CsvLayout = {
     version: 1,
     name: fileBank(profile, rows, headerRow),
     profile: profile.id,
@@ -162,7 +189,8 @@ export function profileLayout(profile: BankProfile, rows: string[][], headerRow:
     header,
     ...(profile.headerless ? { columnCount: profile.headerless.columnCount } : {}),
     dateFormat,
-    numberFormat: fileNumberFormat(data, amountColumns, profile.numberFormat === "either" ? "de" : profile.numberFormat),
+    numberFormat,
+    ...(idNumberFormat && idNumberFormat !== numberFormat ? { idNumberFormat } : {}),
     columns,
     ...(profile.skipStatus ? { skipStatus: profile.skipStatus } : {}),
     ...(profile.keepStatus ? { keepStatus: profile.keepStatus } : {}),
@@ -170,4 +198,13 @@ export function profileLayout(profile: BankProfile, rows: string[][], headerRow:
     ...(profile.currency ? { currency: profile.currency } : {}),
     ...(profile.labelledText ? { labelledText: profile.labelledText } : {}),
   };
+  if (options) delete columns.currency;
+  return layout;
+}
+
+// A matched profile nominates the columns. Its currency map also serves the confirmation path.
+export function profileCurrencyMap(
+  profile: BankProfile, rows: string[][], headerRow: number, layout: CsvLayout,
+) {
+  return currencyMap(rows[headerRow] ?? [], rows.slice(headerRow + 1), layout.columns, profile.id);
 }

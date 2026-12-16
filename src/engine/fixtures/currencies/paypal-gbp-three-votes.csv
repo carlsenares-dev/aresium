@@ -1,0 +1,8 @@
+Date,Time,TimeZone,Name,Type,Status,Currency,Gross,Fee,Net,Transaction ID,Reference Txn ID
+"03/02/2026","10:00:00","CET","Lumen Druckhaus","Express Checkout Payment","Completed","GBP","-12.00","0.00","-12.00","QZ3201",""
+"03/03/2026","10:00:00","CET","Zelvorn Versand","Express Checkout Payment","Completed","USD","-20.00","0.00","-20.00","QZ3202",""
+"03/03/2026","10:00:00","CET","","General Currency Conversion","Completed","USD","20.00","0.00","20.00","QZ3203","QZ3202"
+"03/03/2026","10:00:00","CET","","General Currency Conversion","Completed","GBP","-15.00","0.00","-15.00","QZ3204","QZ3202"
+"03/04/2026","10:00:00","CET","Funkental Hoerbuch","Express Checkout Payment","Completed","USD","-40.00","0.00","-40.00","QZ3205",""
+"03/04/2026","10:00:00","CET","","General Currency Conversion","Completed","USD","40.00","0.00","40.00","QZ3206","QZ3205"
+"03/04/2026","10:00:00","CET","","General Currency Conversion","Completed","GBP","-30.00","0.00","-30.00","QZ3207","QZ3205"
