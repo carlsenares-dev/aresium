@@ -4,6 +4,7 @@
 import { sameCurrency } from "../readers/compat/util.js";
 import { readerCurrency } from "../readers/currency.js";
 import { parseDate } from "../readers/values.js";
+import { displayName, numberProblem } from "../readers/finish.js";
 import { shopWords } from "../sorting/shop-words.js";
 import { findShop, type ShopFound } from "../sorting/starter-rules.js";
 import { amountsIn, barePrice, currencyField, currencyFieldToken, currencyTokens, unitCodes, priceText, wholeAmountsIn, SHARED_SIGNS, type Price } from "./prices.js";
@@ -818,5 +819,19 @@ function presentReceipt(
     date: code.date ?? reading.date,
     time: code.date ? code.time : reading.time,
     sure: { shop: shop.sure, date: code.date ? true : date.sure, total: total.sure, method: code.method !== null },
+  };
+}
+
+/**
+ * The reading as the app gets it (docs/odd-input.md): a total the engine cannot count (AMOUNT_LIMIT or more, or finer
+ * than three decimals) is not found, and the shop's name and the rows are text a screen can show.
+ */
+export function finishedReceipt(reading: ReceiptReading): ReceiptReading {
+  const countable = reading.total === null || numberProblem(reading.total) === null;
+  return {
+    ...reading,
+    shop: displayName(reading.shop) || null,
+    rows: reading.rows.map(displayName),
+    ...(countable ? {} : { total: null, sure: { ...reading.sure, total: false } }),
   };
 }

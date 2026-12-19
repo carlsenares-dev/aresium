@@ -1,6 +1,8 @@
 // Errors carry a code; the app words them in its own language.
 export type BankFileErrorCode = "empty" | "noTable" | "headerMismatch" | "camt" | "mt940" | "zip" | "unknown"
-  | "zipLimit" | "zipEncrypted" | "zipAccounts" | "zipNoBankFile" | "zipLayout" | "xlsx" | "xls";
+  | "zipLimit" | "zipEncrypted" | "zipAccounts" | "zipNoBankFile" | "zipLayout" | "xlsx" | "xls"
+  // A payment's amount is at or beyond AMOUNT_LIMIT, or has more than three decimals (./finish.ts).
+  | "amountLimit" | "amountDecimals";
 export type RefusalDetails = {
   reason: "mixedHeader" | "conflictingUnit" | "componentCurrency" | "componentAmount" | "accountCurrency" | "duplicateBooking";
   column?: string;

@@ -77,7 +77,9 @@ function batchText(texts: string[]): string {
 }
 
 function signedAmount(node: Node): string | null {
-  const amount = parseAmountStrict(textOf(node.Amt), "en");
+  // ISO 20022 amounts are unsigned decimals; the sign is CdtDbtInd. A sign, grouping or exponent is no amount.
+  const text = textOf(node.Amt).trim();
+  const amount = /^\d+(?:\.\d+)?$/.test(text) ? parseAmountStrict(text, "en") : null;
   if (!amount) return null;
   return node.CdtDbtInd === "DBIT" ? negate(amount) : amount;
 }

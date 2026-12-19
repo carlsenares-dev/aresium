@@ -4,6 +4,14 @@ import { parseVrBankCsv as vrBank } from "./readers/compat/vrbank-csv.js";
 import { parseCamt as camt } from "./readers/compat/camt.js";
 import { parsePaypalCsv as paypal } from "./readers/paypal.js";
 import type { NormalizedTxn, ParsedFile } from "./readers/compat/types.js";
+import { finishedFile, finishedPreview } from "./readers/finish.js";
+import { detectBankFile, readBankFile as readFile, readBankText as readText } from "./readers/read.js";
+import { readCsv as readTable } from "./readers/table.js";
+import { guessCsvLayout as guessLayout } from "./readers/guess.js";
+import { readCamt as readCamtFile } from "./readers/camt.js";
+import { readMt940 as readMt940File } from "./readers/mt940.js";
+import { readingsOfUnknownFile as readings } from "./readers/readings.js";
+import { readReceipt as receipt, finishedReceipt } from "./receipts/read.js";
 
 export { buildDashboard } from "./dashboard.js";
 export { DEFAULT_CATEGORIES, BUILT_IN_CATEGORIES, CATEGORY_LOOK, CUSTOM_CATEGORY_LOOK, categoryLook } from "./categories.js";
@@ -42,18 +50,24 @@ function isoDates(file: ParsedFile): EngineFile {
     })),
   };
 }
-export const parseVrBankCsv = (text: string): EngineFile => isoDates(vrBank(text));
-export const parseCamt = (text: string): EngineFile => isoDates(camt(text));
-export const parsePaypalCsv = (text: string): EngineFile => isoDates(paypal(text));
+export const parseVrBankCsv = (text: string): EngineFile => finishedFile(isoDates(vrBank(text)));
+export const parseCamt = (text: string): EngineFile => finishedFile(isoDates(camt(text)));
+export const parsePaypalCsv = (text: string): EngineFile => finishedFile(isoDates(paypal(text)));
 
 // ── Bank files: any bank's CSV, CAMT or MT940, read on the phone ──────────────────────────────
 export { decodeBankFile } from "./readers/decode.js";
-export { detectBankFile, readBankFile, readBankText } from "./readers/read.js";
+// Every reader's result passes finishedFile (./readers/finish.ts, docs/odd-input.md): an amount or date it cannot
+// count is refused, and names are text a screen can show.
+export { detectBankFile };
+export const readBankFile: typeof readFile = (...args) => finishedFile(readFile(...args));
+export const readBankText: typeof readText = (...args) => finishedFile(readText(...args));
 export type { Detection } from "./readers/read.js";
-export { readCsv } from "./readers/table.js";
-export { guessCsvLayout } from "./readers/guess.js";
-export { readCamt } from "./readers/camt.js";
-export { readMt940 } from "./readers/mt940.js";
+export const readCsv: typeof readTable = (...args) => finishedFile(readTable(...args));
+export const guessCsvLayout: typeof guessLayout = (...args) => finishedPreview(guessLayout(...args));
+export const readCamt: typeof readCamtFile = (...args) => finishedFile(readCamtFile(...args));
+export const readMt940: typeof readMt940File = (...args) => finishedFile(readMt940File(...args));
+export { AMOUNT_LIMIT, NAME_LIMIT } from "./readers/finish.js";
+export { FIRST_YEAR, LAST_YEAR } from "./dates.js";
 export { BANK_PROFILES } from "./readers/profiles.js";
 export type { BankProfile } from "./readers/profiles.js";
 export type { BankFile, BankTxn, StatementProblem, CsvLayout, LayoutGuess, ColumnInfo } from "./readers/types.js";
@@ -63,14 +77,14 @@ export type { ReaderOptions, CurrencyCheck, CurrencyEvidence } from "./readers/c
 // ── end of bank files ─────────────────────────────────────────────────────────────────────────────────────
 
 // ── Unknown banks: readings to choose from, and a layout people can send us ──────────────────────
-export { readingsOfUnknownFile } from "./readers/readings.js";
+export const readingsOfUnknownFile: typeof readings = (...args) => readings(...args).map(finishedPreview);
 export type { FileReading, ReadingReason } from "./readers/readings.js";
 export { looksPersonal, shareableLayout } from "./readers/share.js";
 export type { ShareableLayout, NotShareable } from "./readers/share.js";
 // ── end of unknown banks ──────────────────────────────────────────────────────────────────────────────────
 
 // ── Receipts: read a receipt, find its bank payment; buildDashboardSource counts them (`receipts`) ──
-export { readReceipt } from "./receipts/read.js";
+export const readReceipt: typeof receipt = (...args) => finishedReceipt(receipt(...args));
 export type { ReceiptInput, ReceiptReading, Observation, Language } from "./receipts/read.js";
 export { matchReceipt } from "./receipts/match.js";
 export type { MatchReceipt, MatchPayment, ReceiptMatch, ReceiptCandidate, CandidateReason } from "./receipts/match.js";
