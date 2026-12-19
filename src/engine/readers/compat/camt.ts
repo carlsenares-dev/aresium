@@ -28,10 +28,13 @@ function textOf(node: unknown): string {
 }
 
 // A <Dt> or <DtTm> as a Date, or null when its day is not a real calendar day between FIRST_YEAR and LAST_YEAR
-// (2024-02-30 is never read as 1 March).
+// (2024-02-30 is never read as 1 March). A date without a time may carry a zone (2026-02-05Z, 2026-02-05+01:00):
+// it is that written day.
 function camtDate(value: unknown): Date | null {
   const text = textOf(value).trim();
-  if (!/^\d{4}-\d{2}-\d{2}(?:$|T)/.test(text) || Number.isNaN(parseDateFlexible(text.slice(0, 10)).getTime())) return null;
+  const day = /^(\d{4}-\d{2}-\d{2})(?:(?:Z|[+-]\d{2}:\d{2})?$|T)/.exec(text)?.[1];
+  if (!day || Number.isNaN(parseDateFlexible(day).getTime())) return null;
+  if (!text.includes("T")) return new Date(`${day}T00:00:00Z`);
   const date = new Date(text);
   return Number.isNaN(date.getTime()) ? null : date;
 }

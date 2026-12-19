@@ -8,7 +8,7 @@ import * as engine from "./index.js";
 import { readBankText as readBankTextUnfinished } from "./readers/read.js";
 import { readReceipt as readReceiptUnfinished } from "./receipts/read.js";
 import { buildDashboardSource } from "./source.js";
-import { assertDay, assertName, assertReceipt, readOrRefusal, REFUSAL_CODES } from "./testing/result-invariants.js";
+import { assertDay, assertName, assertReceipt, assertText, readOrRefusal, REFUSAL_CODES } from "./testing/result-invariants.js";
 
 const utf8 = (text: string) => new Uint8Array(Buffer.from(text, "utf8"));
 const HEADER = ["Datum", "Empfänger", "Verwendungszweck", "Betrag", "Währung"];
@@ -274,6 +274,10 @@ const OLDER_CASES: [string, () => OlderFile, string | { code: string }, Partial<
   ["parseCamt: a whole-number amount", () => engine.parseCamt(camt({ amount: "100" })), "-100"],
   ["parseCamt: a date with a time", () => engine.parseCamt(camt({ date: "<DtTm>2026-02-05T23:45:00+02:00</DtTm>" })), "-12.34",
     { bookingDate: "2026-02-05T21:45:00.000Z" }],
+  ["parseCamt: a date with a zone", () => engine.parseCamt(camt({ date: "<Dt>2026-02-05Z</Dt>" })), "-12.34",
+    { bookingDate: "2026-02-05T00:00:00.000Z" }],
+  ["parseCamt: a date with an offset", () => engine.parseCamt(camt({ date: "<Dt>2026-02-05+01:00</Dt>" })), "-12.34",
+    { bookingDate: "2026-02-05T00:00:00.000Z" }],
   ["parseCamt: a value date the calendar does not have", () => engine.parseCamt(withValueDate("2026-13-01")), "-12.34", { valueDate: null }],
   ["parseCamt: a DOCTYPE", () => engine.parseCamt(`<?xml version="1.0"?><!DOCTYPE d [<!ENTITY a "b">]>${camt()}`), { code: "camt" }],
   ["parseCamt: XML that is no statement", () => engine.parseCamt("<Document><Foo/></Document>"), { code: "camt" }],
@@ -308,6 +312,48 @@ test("MT940: amounts follow the limit; a day the calendar does not have is skipp
       else if (expected === "skipped") assert.equal(typeof result === "object" && result.transactions.length, 0);
       else assert.equal(typeof result === "object" && result.transactions[0].amount, expected);
     }
+  }
+});
+
+// Each wrapped reader on its own, with and without currency options.
+const WRAPPED: [string, (options?: engine.ReaderOptions) => engine.BankFile, (result: engine.BankFile | string, label: string) => void][] = [
+  ["readCsv: beyond the limit", (o) => engine.readCsv(table([["05.02.2026", "Fiktiv Markt", "Text", "1.000.000.000,00", "EUR"], PLAIN]), LAYOUT, o),
+    (r, l) => assert.equal(r, "amountLimit", l)],
+  ["readCsv: NaN and 31.02. are skipped", (o) => engine.readCsv(table([["05.02.2026", "Fiktiv Markt", "Text", "NaN", "EUR"],
+    ["31.02.2026", "Fiktiv Markt", "Text", "-1,00", "EUR"], PLAIN, ["07.02.2026", "Fiktiv Dritter", "Text", "-2,00", "EUR"],
+    ["08.02.2026", "Fiktiv Vierter", "Text", "-3,00", "EUR"]]), LAYOUT, o), (r, l) => assert.deepEqual(typeof r === "object" && [r.transactions.length, r.skipped], [3, 2], l)],
+  ["readCsv: a name with a zero-width space and a NUL", (o) => engine.readCsv(table([["05.02.2026", "Fiktiv\u200B Markt\u0000", "Text", "-5,00", "EUR"], PLAIN]), LAYOUT, o),
+    (r, l) => assert.equal(typeof r === "object" && r.transactions[0].counterparty, "Fiktiv Markt", l)],
+  ["readCamt: beyond the limit", (o) => engine.readCamt(camt({ amount: "1000000000.00" }), o), (r, l) => assert.equal(r, "amountLimit", l)],
+  ["readCamt: no direction", (o) => engine.readCamt(camt({ direction: "" }), o),
+    (r, l) => assert.deepEqual(typeof r === "object" && [r.transactions.length, r.skippedBookedCount], [0, 1], l)],
+  ["readCamt: a direction override in a name", (o) => engine.readCamt(camt({ name: "\u202EFiktiv Markt" }), o),
+    (r, l) => assert.equal(typeof r === "object" && r.transactions[0].counterparty, "Fiktiv Markt", l)],
+  ["readMt940: beyond the limit", (o) => engine.readMt940(mt940({ amount: "1000000000,00" }), o), (r, l) => assert.equal(r, "amountLimit", l)],
+  ["readMt940: 31.02. is skipped", (o) => engine.readMt940(mt940({ date: "260231" }), o), (r, l) => assert.equal(typeof r === "object" && r.transactions.length, 0, l)],
+];
+for (const [label, read, check] of WRAPPED) {
+  test(label, () => { for (const options of [undefined, {}]) check(readOrRefusal(() => read(options)), `${label}, options ${JSON.stringify(options)}`); });
+}
+
+test("guessCsvLayout and readingsOfUnknownFile: the header, column headers and samples a picker shows are clean", () => {
+  const header = ["Da\u202Etum", "Empfänger\tName", "Verwendungszweck", "Betrag", "Wäh\u200Brung"].join(";");
+  const text = [header, `05.02.2026;Fiktiv\u0000Markt;${"x".repeat(1 << 20)};-5,00;EUR`, "06.02.2026;\u200BFiktiv Zweiter;Text\u202E;-1,00;EUR",
+    "07.02.2026;Fiktiv Dritter;Text;-2,00;EUR"].join("\n");
+  for (const options of [undefined, {}]) {
+    const where = `options ${JSON.stringify(options)}`;
+    const guess = engine.guessCsvLayout(text, options);
+    guess.header.forEach((h, i) => assertText(h, `${where}: header ${i}`));
+    for (const column of guess.columns) {
+      assertText(column.header, `${where}: column ${column.index} header`);
+      column.samples.forEach((sample, j) => assertText(sample, `${where}: column ${column.index} sample ${j}`));
+    }
+    assert.ok(guess.columns.some((c) => c.header === "Empfänger Name"), where);
+    guess.preview.forEach((t, i) => { assertName(t.description, `${where}: preview ${i}`); if (t.counterparty) assertName(t.counterparty, `${where}: preview ${i}`); });
+    readOrRefusal(() => engine.readBankFile(utf8(text), [], options)); // a layout to confirm: its header and columns are checked too
+    const readings = engine.readingsOfUnknownFile(utf8(text), [], options);
+    assert.ok(readings.length > 0, where);
+    for (const reading of readings) reading.preview.forEach((t, i) => assertName(t.description, `${where}: reading preview ${i}`));
   }
 });
 

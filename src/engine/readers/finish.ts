@@ -6,7 +6,6 @@ import { inReadableYears } from "../dates.js";
 import { BankFileError } from "./errors.js";
 
 // A payment's or balance's absolute amount stays below this, in units of its currency (at most 999,999,999.99 EUR).
-// Sums of 90,000 payments at the limit still count exactly in cents.
 export const AMOUNT_LIMIT = 1_000_000_000;
 // A name keeps at most this many characters; longer text is cut.
 export const NAME_LIMIT = 1000;
@@ -90,17 +89,30 @@ function checkPayment(payment: NamedPayment): void {
 // shows there, and the person changes it); their names are cleaned. The import itself refuses what breaks the rules.
 const previewOf = <T extends NamedPayment>(preview: T[]): T[] => preview.map(finishedPayment);
 
+// A layout guess or reading as the "change a column" picker shows it: the preview's names, the header and each
+// column's header and samples are cleaned like names. A saved layout's own header stays as the file wrote it, since
+// layouts are matched by their header (compared without spacing or punctuation).
+function finishedGuess<T extends { preview: NamedPayment[] }>(guess: T): T {
+  const shown = guess as T & { header?: unknown; columns?: { header: string; samples: string[] }[] };
+  return {
+    ...guess,
+    preview: previewOf(guess.preview),
+    ...(Array.isArray(shown.header) ? { header: shown.header.map(displayName) } : {}),
+    ...(Array.isArray(shown.columns)
+      ? { columns: shown.columns.map((c) => ({ ...c, header: displayName(c.header), samples: c.samples.map(displayName) })) }
+      : {}),
+  };
+}
+
 /** A reader's file as the app gets it: refused when a payment's amount or date breaks the rules, names cleaned. */
 export function finishedFile<T extends { transactions: NamedPayment[]; account?: { name?: string };
   needsLayout?: { preview: NamedPayment[] } }>(file: T): T {
   file.transactions.forEach(checkPayment);
   const out = { ...file, transactions: file.transactions.map(finishedPayment) };
   if (file.account && typeof file.account.name === "string") out.account = { ...file.account, name: displayName(file.account.name) || "Bank" };
-  if (file.needsLayout) out.needsLayout = { ...file.needsLayout, preview: previewOf(file.needsLayout.preview) };
+  if (file.needsLayout) out.needsLayout = finishedGuess(file.needsLayout);
   return out;
 }
 
-/** A layout guess or reading with its preview made safe to show. */
-export function finishedPreview<T extends { preview: NamedPayment[] }>(reading: T): T {
-  return { ...reading, preview: previewOf(reading.preview) };
-}
+/** A layout guess or reading with its preview, header and columns made safe to show. */
+export const finishedPreview = finishedGuess;

@@ -56,6 +56,11 @@ export function assertBankFile(file: BankFile, again?: BankFile): void {
     assertName(t.description, `preview ${i} description`);
     if (t.counterparty) assertName(t.counterparty, `preview ${i} counterparty`);
   }
+  for (const [i, header] of (file.needsLayout?.header ?? []).entries()) assertText(header, `header ${i}`);
+  for (const column of file.needsLayout?.columns ?? []) {
+    assertText(column.header, `column ${column.index} header`);
+    column.samples.forEach((sample, j) => assertText(sample, `column ${column.index} sample ${j}`));
+  }
   if (file.account?.name !== undefined) assertName(file.account.name, "account name");
   if (again) assert.deepEqual(again.transactions.map((t) => t.externalId), [...ids], "ids differ for the same input");
 }
