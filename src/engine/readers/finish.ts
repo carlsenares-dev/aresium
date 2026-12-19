@@ -17,13 +17,19 @@ const LINE_BREAKS = /[\u0000-\u001F\u007F-\u009F]/g; // control characters: a ta
 // overrides. Zero-width joiner and non-joiner stay: emoji sequences and several scripts need them.
 const INVISIBLE = /[\u00AD\u061C\u180E\u200B\u200E\u200F\u202A-\u202E\u2060-\u2064\u2066-\u2069\uFEFF]/g;
 
-/** A name as a screen shows it: no control or invisible characters, single spaces, at most NAME_LIMIT characters. */
+/**
+ * A name as a screen shows it: each control character becomes one space, invisible characters go, the ends are
+ * trimmed and the text is cut to NAME_LIMIT characters. Runs of spaces inside stay: card lines separate shop and town
+ * with them and receipt rows line up prices with them, and sorting reads them (./sorting/merchant.ts).
+ */
 export function displayName(value: unknown): string {
   if (typeof value !== "string") return "";
-  const clean = value.replace(LINE_BREAKS, " ").replace(INVISIBLE, "").replace(/\s+/g, " ").trim();
+  const clean = value.replace(LINE_BREAKS, " ").replace(INVISIBLE, "").trim();
   if (clean.length <= NAME_LIMIT) return clean;
-  const characters = Array.from(clean);
-  if (characters.length <= NAME_LIMIT) return clean;
+  // NAME_LIMIT characters take at most twice as many code units, so the cut never makes an array of the whole field.
+  const head = clean.slice(0, NAME_LIMIT * 2);
+  const characters = Array.from(head);
+  if (head.length === clean.length && characters.length <= NAME_LIMIT) return clean;
   return characters.slice(0, NAME_LIMIT).join("").replace(/[\s\u200C\u200D]+$/, "");
 }
 

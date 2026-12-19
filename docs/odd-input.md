@@ -49,8 +49,10 @@ four-digit year in a two-digit column refuses the file (`unknown`, mixed date fo
 - no control characters (a tab, line break or NUL becomes a space) and no invisible characters (zero-width space,
   word joiner, byte order mark, soft hyphen, direction marks and overrides). The zero-width joiner and non-joiner
   stay, as emoji and several scripts need them.
-- single spaces, no leading or trailing blanks, at most `NAME_LIMIT` (1,000) characters, cut on a character
-  boundary.
+- no leading or trailing blanks, at most `NAME_LIMIT` (1,000) characters, cut on a character boundary. Each control
+  character becomes one space, and runs of spaces inside a name stay as the file wrote them: card lines separate the
+  shop from a town of several words with them, receipt rows line up their prices with them, and sorting reads them
+  (`merchantKey`). A screen that wants single spaces collapses them itself; that is the app's job.
 - never empty: an empty description becomes `"(no description)"`, an empty counterparty `null`, an empty account
   name `"Bank"`.
 

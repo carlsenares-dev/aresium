@@ -5,6 +5,8 @@ import { test } from "node:test";
 import { bankWorkbook, bankZip, type ExcelCell } from "../../eval/files/make-containers.js";
 import { buildDashboard } from "./counting.js";
 import * as engine from "./index.js";
+import { readBankText as readBankTextUnfinished } from "./readers/read.js";
+import { readReceipt as readReceiptUnfinished } from "./receipts/read.js";
 import { buildDashboardSource } from "./source.js";
 import { assertReceipt, readOrRefusal } from "./testing/result-invariants.js";
 
@@ -126,6 +128,33 @@ test("a name of 1 MB is cut to the name limit, on a character boundary", () => {
   assert.equal(file.transactions[0].counterparty, "🥨".repeat(engine.NAME_LIMIT));
 });
 
+test("a name of 1,001 two-unit characters is cut to 1,000", () => {
+  const file = readOrRefusal(() => engine.readBankFile(csvWith({ name: "🥨".repeat(engine.NAME_LIMIT + 1) }), [LAYOUT], {}));
+  assert.equal(typeof file === "object" && file.transactions[0].counterparty, "🥨".repeat(engine.NAME_LIMIT));
+});
+
+test("card lines keep their spacing, so a town of several words gives the same shop key before and after the check", () => {
+  for (const town of ["Bad Fiktivstadt", "Fiktivstadt am Main", "Fiktivstadt"]) {
+    const line = `Fiktiv Laden          DEU ${town}            EUR   12,34 Umsatz vom 15.02.2025 Debitkarte`;
+    const text = `${VR_HEADER}\n;17.02.2025;17.02.2025;;Kartenzahlung;${cell(line)};-12,34;EUR;S;987,66`;
+    const key = (file: engine.BankFile) => engine.merchantKey({ description: file.transactions[0].description, amount: -12.34 });
+    for (const options of [undefined, {}]) {
+      const before = readBankTextUnfinished(text, [], options), after = engine.readBankText(text, [], options);
+      assert.equal(after.transactions[0].description, line, town);
+      assert.equal(key(after), key(before), town);
+      assert.equal(key(after), "fiktiv laden", town);
+    }
+  }
+});
+
+test("the check leaves a receipt's clean rows as the reader made them, spaces included", () => {
+  const input = { observations: ["FIKTIV MARKT", "Brot      2,50", "Milch  1,00", "SUMME EUR 3,50"].map((text, i) =>
+    ({ text, x: 0.05, y: 0.05 + i * 0.03, width: 0.9, height: 0.02 })) };
+  const reading = engine.readReceipt(input);
+  assertReceipt(reading);
+  assert.deepEqual(reading.rows, readReceiptUnfinished(input).rows);
+});
+
 test("PayPal: amounts follow the limit; an unreadable amount or date refuses the file", () => {
   const paypal = (amount: string, date = "03.02.2026") =>
     utf8(`${PAYPAL_HEADER}\n${date},Fiktiv Markt,Allgemeine Zahlung,EUR,"${amount}","${amount}",FICT-1,Debit,\n04.02.2026,Fiktiv Zweiter,Rückzahlung,EUR,"3,50","3,50",FICT-2,Credit,`);
@@ -234,7 +263,7 @@ test("receipts: a total beyond the limit or finer than three decimals is not fou
   }
   const odd = read("Fik\u200Btiv\u0000 Markt", "31.02.2026", "SUMME EUR 2,50");
   assertReceipt(odd);
-  assert.deepEqual([odd.rows[0], odd.date], ["Fiktiv Markt", null]);
+  assert.deepEqual([odd.rows[0], odd.date], ["Fiktiv  Markt", null]); // the NUL becomes a space next to the written one
   for (const input of [undefined, { observations: null }, { observations: [] }, { observations: [{ text: null, x: NaN, y: Infinity, width: -1, height: 0 }] }]) {
     assertReceipt(engine.readReceipt(input as unknown as engine.ReceiptInput));
   }
