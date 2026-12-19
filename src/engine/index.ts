@@ -4,6 +4,8 @@ import { parseVrBankCsv as vrBank } from "./readers/compat/vrbank-csv.js";
 import { parseCamt as camt } from "./readers/compat/camt.js";
 import { parsePaypalCsv as paypal } from "./readers/paypal.js";
 import type { NormalizedTxn, ParsedFile } from "./readers/compat/types.js";
+import { ImportFileError } from "./readers/compat/errors.js";
+import { BankFileError } from "./readers/errors.js";
 import { finishedFile, finishedPreview } from "./readers/finish.js";
 import { detectBankFile, readBankFile as readFile, readBankText as readText } from "./readers/read.js";
 import { readCsv as readTable } from "./readers/table.js";
@@ -50,9 +52,25 @@ function isoDates(file: ParsedFile): EngineFile {
     })),
   };
 }
-export const parseVrBankCsv = (text: string): EngineFile => finishedFile(isoDates(vrBank(text)));
-export const parseCamt = (text: string): EngineFile => finishedFile(isoDates(camt(text)));
-export const parsePaypalCsv = (text: string): EngineFile => finishedFile(isoDates(paypal(text)));
+// The older readers refuse only with a BankFileError (docs/odd-input.md): missing columns are `headerMismatch`, a file
+// that is no CAMT statement or no XML `camt`, and a table the CSV parser cannot read (a broken quote) `unknown`.
+function refusingOnlyWithCodes(read: () => EngineFile, unreadable: "camt" | "unknown"): EngineFile {
+  try {
+    return read();
+  } catch (error) {
+    if (error instanceof BankFileError) throw error;
+    if (error instanceof ImportFileError) {
+      const code = error.key === "camtDocument" || error.key === "camtType" ? "camt" : error.key === "invalidFile" ? "unknown" : "headerMismatch";
+      throw new BankFileError(code, error.message);
+    }
+    throw new BankFileError(unreadable, unreadable === "camt"
+      ? "This XML file is not a CAMT bank statement (camt.052, .053 or .054)."
+      : "This file could not be read. Download the file again.");
+  }
+}
+export const parseVrBankCsv = (text: string): EngineFile => refusingOnlyWithCodes(() => finishedFile(isoDates(vrBank(text))), "unknown");
+export const parseCamt = (text: string): EngineFile => refusingOnlyWithCodes(() => finishedFile(isoDates(camt(text))), "camt");
+export const parsePaypalCsv = (text: string): EngineFile => refusingOnlyWithCodes(() => finishedFile(isoDates(paypal(text))), "unknown");
 
 // ── Bank files: any bank's CSV, CAMT or MT940, read on the phone ──────────────────────────────
 export { decodeBankFile } from "./readers/decode.js";

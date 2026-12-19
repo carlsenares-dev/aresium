@@ -1,7 +1,8 @@
 // Parser for ISO 20022 CAMT bank statements (camt.052 intraday / camt.053 end-of-day).
 import { XMLParser } from "fast-xml-parser";
 import { sha1 } from "./sha1.js";
-import { currencyCode, parseAmount } from "./util.js";
+import { currencyCode, parseAmount, parseDateFlexible } from "./util.js";
+import { BankFileError } from "../errors.js";
 import type { NormalizedTxn, ParsedFile } from "./types.js";
 import { ImportFileError } from "./errors.js";
 import { parseXml, xmlEntities } from "../xml-entities.js";
@@ -24,6 +25,15 @@ function textOf(node: unknown): string {
     return String((node as Record<string, unknown>)["#text"]);
   }
   return node == null ? "" : String(node);
+}
+
+// A <Dt> or <DtTm> as a Date, or null when its day is not a real calendar day between FIRST_YEAR and LAST_YEAR
+// (2024-02-30 is never read as 1 March).
+function camtDate(value: unknown): Date | null {
+  const text = textOf(value).trim();
+  if (!/^\d{4}-\d{2}-\d{2}(?:$|T)/.test(text) || Number.isNaN(parseDateFlexible(text.slice(0, 10)).getTime())) return null;
+  const date = new Date(text);
+  return Number.isNaN(date.getTime()) ? null : date;
 }
 
 export function parseCamt(xml: string): ParsedFile {
@@ -49,8 +59,9 @@ export function parseCamt(xml: string): ParsedFile {
       const amount = `${isDebit ? "-" : ""}${parseAmount(textOf(ntry.Amt))}`;
       const ccy = currencyCode(ntry.Amt && typeof ntry.Amt === "object" ? ntry.Amt["@_Ccy"] : undefined);
 
-      const bookingDate = new Date(ntry.BookgDt?.Dt || ntry.BookgDt?.DtTm || ntry.ValDt?.Dt);
-      const valueDate = ntry.ValDt?.Dt ? new Date(ntry.ValDt.Dt) : null;
+      const bookingDate = camtDate(ntry.BookgDt?.Dt || ntry.BookgDt?.DtTm || ntry.ValDt?.Dt);
+      if (!bookingDate) throw new BankFileError("unknown", "A payment's date could not be read. Check the file's date format.");
+      const valueDate = ntry.ValDt?.Dt ? camtDate(ntry.ValDt.Dt) : null;
 
       // One entry can bundle several TxDtls (batch booking); use the first for details.
       const tx = arr(ntry.NtryDtls?.TxDtls)[0];

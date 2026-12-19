@@ -42,10 +42,11 @@ export type AmountProblem = "unreadable" | "limit" | "decimals";
 
 /** What is wrong with a decimal amount string for its currency, or null when it is a countable amount. */
 export function amountProblem(amount: unknown): AmountProblem | null {
-  const match = typeof amount === "string" ? /^-?(\d+)\.(\d+)$/.exec(amount) : null;
+  // A whole number ("100", "-12", as the older readers give them) counts too.
+  const match = typeof amount === "string" ? /^-?(\d+)(?:\.(\d+))?$/.exec(amount) : null;
   if (!match) return "unreadable";
   if (match[1].replace(/^0+(?=\d)/, "").length > String(AMOUNT_LIMIT - 1).length) return "limit";
-  return /[1-9]/.test(match[2].slice(FINEST_DECIMALS)) ? "decimals" : null;
+  return /[1-9]/.test((match[2] ?? "").slice(FINEST_DECIMALS)) ? "decimals" : null;
 }
 
 /** The same for a number (a receipt's total). */

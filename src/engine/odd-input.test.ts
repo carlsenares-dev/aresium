@@ -8,7 +8,7 @@ import * as engine from "./index.js";
 import { readBankText as readBankTextUnfinished } from "./readers/read.js";
 import { readReceipt as readReceiptUnfinished } from "./receipts/read.js";
 import { buildDashboardSource } from "./source.js";
-import { assertReceipt, readOrRefusal } from "./testing/result-invariants.js";
+import { assertDay, assertName, assertReceipt, readOrRefusal, REFUSAL_CODES } from "./testing/result-invariants.js";
 
 const utf8 = (text: string) => new Uint8Array(Buffer.from(text, "utf8"));
 const HEADER = ["Datum", "Empfänger", "Verwendungszweck", "Betrag", "Währung"];
@@ -241,6 +241,60 @@ test("CAMT: a signed, unreadable or out-of-range entry is skipped and counted; a
     }
   }
 });
+
+// The older readers the website calls: a result whose amounts, dates and names hold the rules, or a coded refusal.
+type OlderFile = ReturnType<typeof engine.parseCamt>;
+function olderOrRefusal(read: () => OlderFile): OlderFile | string {
+  let file: OlderFile;
+  try { file = read(); }
+  catch (error) {
+    const code = (error as { code?: unknown }).code;
+    assert.ok(error instanceof Error && error.name === "BankFileError" && typeof code === "string" && REFUSAL_CODES.has(code),
+      `not a coded refusal: ${String(error)}`);
+    return code as string;
+  }
+  file.transactions.forEach((t, i) => {
+    assert.match(t.amount, /^-?\d+(?:\.\d+)?$/, `payment ${i} amount`);
+    assertDay(t.bookingDate, `payment ${i} booking date`);
+    if (t.valueDate) assertDay(t.valueDate, `payment ${i} value date`);
+    assertName(t.description, `payment ${i} description`);
+    if (t.counterparty) assertName(t.counterparty, `payment ${i} counterparty`);
+  });
+  return file;
+}
+const withValueDate = (day: string) => camt().replace("</BookgDt>", `</BookgDt><ValDt><Dt>${day}</Dt></ValDt>`);
+const OLDER_CASES: [string, () => OlderFile, string | { code: string }, Partial<{ bookingDate: string; valueDate: string | null }>?][] = [
+  ["parseCamt: a day the calendar does not have", () => engine.parseCamt(camt({ date: "<Dt>2024-02-30</Dt>" })), { code: "unknown" }],
+  ["parseCamt: a text date", () => engine.parseCamt(camt({ date: "<Dt>gestern</Dt>" })), { code: "unknown" }],
+  ["parseCamt: no date and no reference", () => engine.parseCamt(camt({ date: "" }).replace("<AcctSvcrRef>FICT-1</AcctSvcrRef>", "")), { code: "unknown" }],
+  ["parseCamt: a year beyond the range", () => engine.parseCamt(camt({ date: "<Dt>2200-01-01</Dt>" })), { code: "unknown" }],
+  ["parseCamt: a whole-number amount", () => engine.parseCamt(camt({ amount: "100" })), "-100"],
+  ["parseCamt: a date with a time", () => engine.parseCamt(camt({ date: "<DtTm>2026-02-05T23:45:00+02:00</DtTm>" })), "-12.34",
+    { bookingDate: "2026-02-05T21:45:00.000Z" }],
+  ["parseCamt: a value date the calendar does not have", () => engine.parseCamt(withValueDate("2026-13-01")), "-12.34", { valueDate: null }],
+  ["parseCamt: a DOCTYPE", () => engine.parseCamt(`<?xml version="1.0"?><!DOCTYPE d [<!ENTITY a "b">]>${camt()}`), { code: "camt" }],
+  ["parseCamt: XML that is no statement", () => engine.parseCamt("<Document><Foo/></Document>"), { code: "camt" }],
+  ["parseCamt: text that is no XML", () => engine.parseCamt("Datum;Betrag\n03.02.2026;1,00"), { code: "camt" }],
+  ["parseVrBankCsv: a broken quote", () => engine.parseVrBankCsv(`${VR_HEADER}\n;03.02.2026;;"Fiktiv;Lastschrift;Einkauf;12,34;EUR;S;1,00`), { code: "unknown" }],
+  ["parseVrBankCsv: missing columns", () => engine.parseVrBankCsv("Foo;Bar\na;b"), { code: "headerMismatch" }],
+  ["parseVrBankCsv: a whole-number amount", () => engine.parseVrBankCsv(`${VR_HEADER}\n;03.02.2026;03.02.2026;Fiktiv Markt;Lastschrift;Einkauf;12;EUR;S;100`), "-12"],
+  ["parseVrBankCsv: unpadded ISO dates", () => engine.parseVrBankCsv(`${VR_HEADER}\n;2026-2-3;2026-2-4;Fiktiv Markt;Lastschrift;Einkauf;12,34;EUR;S;100`), "-12.34",
+    { bookingDate: "2026-02-03T00:00:00.000Z", valueDate: "2026-02-04T00:00:00.000Z" }],
+  ["parsePaypalCsv: a broken quote", () => engine.parsePaypalCsv(`${PAYPAL_HEADER}\n03.02.2026,"Fiktiv,Allgemeine Zahlung,EUR,"-1,00","-1,00",FICT-1,Debit,`), { code: "unknown" }],
+  ["parsePaypalCsv: missing columns", () => engine.parsePaypalCsv("Datum,Name\n03.02.2026,Fiktiv"), { code: "headerMismatch" }],
+  ["parsePaypalCsv: an empty amount", () => engine.parsePaypalCsv(paypalDe("")), { code: "unknown" }],
+  ["parsePaypalCsv: a name with a NUL and a line break", () => engine.parsePaypalCsv(paypalDe("-1,00").replace("Fiktiv Markt", '"Fiktiv\u0000Markt\nZeile"')), "-1.00"],
+];
+for (const [label, read, expected, dates] of OLDER_CASES) {
+  test(`${label}: ${JSON.stringify(expected)}`, () => {
+    const result = olderOrRefusal(read);
+    if (typeof expected === "object") { assert.equal(result, expected.code, label); return; }
+    assert.ok(typeof result === "object", `${label}: refused with ${String(result)}`);
+    assert.equal(result.transactions[0].amount, expected, label);
+    if (dates?.bookingDate) assert.equal(result.transactions[0].bookingDate, dates.bookingDate, label);
+    if (dates && "valueDate" in dates) assert.equal(result.transactions[0].valueDate ?? null, dates.valueDate, label);
+  });
+}
 
 test("MT940: amounts follow the limit; a day the calendar does not have is skipped; years are this century's", () => {
   for (const [input, expected] of [[{ amount: "99999999,99" }, "-99999999.99"], [{ amount: "1000000000,00" }, { code: "amountLimit" }],
