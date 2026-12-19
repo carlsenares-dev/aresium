@@ -210,9 +210,12 @@ export function readCamtEvidence(xml: string, withCurrencies = false): Evidence 
     };
     for (const ntry of arr(stmt.Ntry) as Node[]) {
       if (PENDING.has(statusOf(ntry))) { skipped++; continue; }
-      const amount = withCurrencies && ntry.CdtDbtInd !== "CRDT" && ntry.CdtDbtInd !== "DBIT" ? null : signedAmount(ntry);
+      // An entry without a direction (CdtDbtInd CRDT or DBIT) has no sign: it is skipped and counted.
+      const amount = ntry.CdtDbtInd !== "CRDT" && ntry.CdtDbtInd !== "DBIT" ? null : signedAmount(ntry);
       const valueDay = dayOf(ntry.ValDt?.Dt ?? ntry.ValDt?.DtTm);
-      const bookingDay = dayOf(ntry.BookgDt?.Dt ?? ntry.BookgDt?.DtTm) ?? valueDay;
+      // The value date stands in only for a missing booking date: one written but unreadable is skipped and counted.
+      const bookedOn = ntry.BookgDt?.Dt ?? ntry.BookgDt?.DtTm;
+      const bookingDay = textOf(bookedOn).trim() ? dayOf(bookedOn) : valueDay;
       bookingDays.push(bookingDay);
       if (!amount || !bookingDay) { skipped++; skippedBookedCount++; skippedBooked = true; continue; }
       const bookingDate = midnight(bookingDay);

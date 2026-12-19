@@ -91,7 +91,7 @@ const NAMES: [string, string, string | null][] = [
 ];
 const VR_HEADER = "IBAN Auftragskonto;Buchungstag;Valutadatum;Name Zahlungsbeteiligter;Buchungstext;Verwendungszweck;Betrag;Währung;Soll/Haben;Saldo nach Buchung";
 const PAYPAL_HEADER = "Datum,Name,Typ,Währung,Brutto,Netto,Transaktionscode,Auswirkung auf Guthaben,Absender E-Mail-Adresse";
-const camt = ({ amount = "12.34", date = "<Dt>2026-02-05</Dt>", name = "Fiktiv Markt" } = {}) => `<Document xmlns="urn:iso:std:iso:20022:tech:xsd:camt.053.001.08"><BkToCstmrStmt><Stmt><Acct><Id><IBAN>DE45760501010000987654</IBAN></Id><Ccy>EUR</Ccy></Acct><Ntry><Amt Ccy="EUR">${amount}</Amt><CdtDbtInd>DBIT</CdtDbtInd><Sts><Cd>BOOK</Cd></Sts><BookgDt>${date}</BookgDt><AcctSvcrRef>FICT-1</AcctSvcrRef><NtryDtls><TxDtls><RltdPties><Cdtr><Pty><Nm>${name}</Nm></Pty></Cdtr></RltdPties><RmtInf><Ustrd>Einkauf</Ustrd></RmtInf></TxDtls></NtryDtls></Ntry></Stmt></BkToCstmrStmt></Document>`;
+const camt = ({ amount = "12.34", date = "<Dt>2026-02-05</Dt>", name = "Fiktiv Markt", direction = "DBIT", value = "" } = {}) => `<Document xmlns="urn:iso:std:iso:20022:tech:xsd:camt.053.001.08"><BkToCstmrStmt><Stmt><Acct><Id><IBAN>DE45760501010000987654</IBAN></Id><Ccy>EUR</Ccy></Acct><Ntry><Amt Ccy="EUR">${amount}</Amt>${direction ? `<CdtDbtInd>${direction}</CdtDbtInd>` : ""}<Sts><Cd>BOOK</Cd></Sts><BookgDt>${date}</BookgDt>${value ? `<ValDt><Dt>${value}</Dt></ValDt>` : ""}<AcctSvcrRef>FICT-1</AcctSvcrRef><NtryDtls><TxDtls><RltdPties><Cdtr><Pty><Nm>${name}</Nm></Pty></Cdtr></RltdPties><RmtInf><Ustrd>Einkauf</Ustrd></RmtInf></TxDtls></NtryDtls></Ntry></Stmt></BkToCstmrStmt></Document>`;
 const xmlText = (text: string) => text.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/\u0000/g, "");
 const mt940 = ({ amount = "3,20", date = "260205", text = "Fiktiv Markt" } = {}) => `:20:STARTUMSE\n:25:76050101/0000987654\n:28C:00001/001\n:60F:C260101EUR100,00\n:61:${date}${date.slice(2)}DR${amount}NMSCNONREF\n:86:005?00KARTENZAHLUNG?20${text.replace(/[\n?]/g, " ")}\n:62F:C260205EUR100,00\n-`;
 const nameReaders: [string, (name: string) => Uint8Array, (file: engine.BankFile) => string | null | undefined][] = [
@@ -232,11 +232,14 @@ test("CAMT: a signed, unreadable or out-of-range entry is skipped and counted; a
     [{ amount: "-5.00" }, "skipped"], [{ amount: "NaN" }, "skipped"], [{ amount: "1e9" }, "skipped"], [{ amount: "" }, "skipped"],
     [{ amount: "12.3456" }, { code: "amountDecimals" }], [{ date: "<Dt>2026-02-31</Dt>" }, "skipped"], [{ date: "<Dt>0000-00-00</Dt>" }, "skipped"],
     [{ date: "<Dt>2200-01-01</Dt>" }, "skipped"], [{ date: "<Dt>gestern</Dt>" }, "skipped"], [{ date: "<Dt>1999-01-01</Dt>" }, "-12.34"],
-    [{ date: "<DtTm>2026-02-05T23:45:00+02:00</DtTm>" }, "-12.34"]] as [Parameters<typeof camt>[0], Expect][]) {
+    [{ date: "<DtTm>2026-02-05T23:45:00+02:00</DtTm>" }, "-12.34"], [{ direction: "" }, "skipped"], [{ direction: "dbit" }, "skipped"],
+    [{ direction: "CRDT" }, "12.34"], [{ date: "<Dt>2026-02-31</Dt>", value: "2026-02-05" }, "skipped"],
+    [{ date: "<Dt>0000-00-00</Dt>", value: "2026-02-05" }, "skipped"], [{ date: "", value: "2026-02-05" }, "-12.34"],
+  ] as [Parameters<typeof camt>[0], Expect][]) {
     for (const read of readers) {
       const result = readOrRefusal(() => read(utf8(camt(input)), []));
       if (typeof expected === "object") assert.equal(result, expected.code, JSON.stringify(input));
-      else if (expected === "skipped") assert.deepEqual(typeof result === "object" && [result.transactions.length, result.skippedBookedCount], [0, 1]);
+      else if (expected === "skipped") assert.deepEqual(typeof result === "object" && [result.transactions.length, result.skippedBookedCount], [0, 1], JSON.stringify(input));
       else assert.equal(typeof result === "object" && result.transactions[0].amount, expected, JSON.stringify(input));
     }
   }
@@ -366,7 +369,7 @@ test("a file of 100,000 rows imports within the time box", (t) => {
 test("receipts: a total beyond the limit or finer than three decimals is not found; names are cleaned", () => {
   const read = (...texts: string[]) => engine.readReceipt({ observations: texts.map((text, i) => ({ text, x: 0.05, y: 0.05 + i * 0.03, width: 0.9, height: 0.02 })) });
   for (const [texts, total] of [[["FIKTIV MARKT", "SUMME EUR 9.999.999,99"], 9999999.99], [["FIKTIV MARKT", "SUMME EUR 1.000.000.000,00"], null],
-    [["FIKTIV MARKT", "SUMME EUR NaN"], null], [["FIKTIV MARKT", "SUMME 1e9"], null], [["FIKTIV MARKT", "SUMME EUR 0,01"], 0.01]] as [string[], number | null][]) {
+    [["FIKTIV MARKT", "SUMME EUR NaN"], null], [["FIKTIV MARKT", "SUMME 1e9"], null], [["FIKTIV MARKT", "SUMME EUR 0,01"], 0.01]]] as [string[], number | null][]) {
     const reading = read(...texts);
     assertReceipt(reading);
     assert.equal(reading.total, total, texts.join(" / "));
