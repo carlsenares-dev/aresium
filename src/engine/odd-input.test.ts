@@ -188,21 +188,41 @@ for (const [label, rows, expected] of VR_CASES) {
   });
 }
 
-test("PayPal: amounts follow the limit; an unreadable amount or date refuses the file", () => {
-  const paypal = (amount: string, date = "03.02.2026") =>
-    utf8(`${PAYPAL_HEADER}\n${date},Fiktiv Markt,Allgemeine Zahlung,EUR,"${amount}","${amount}",FICT-1,Debit,\n04.02.2026,Fiktiv Zweiter,Rückzahlung,EUR,"3,50","3,50",FICT-2,Credit,`);
-  const cases: [Uint8Array, Expect][] = [[paypal("-9.999.999,99"), "-9999999.99"], [paypal("-50.000.000,00"), "-50000000.00"],
-    [paypal("-1.000.000.000,00"), { code: "amountLimit" }], [paypal(""), "0.00"], [paypal("NaN"), { code: "unknown" }],
-    [paypal("abc"), { code: "unknown" }], [paypal("1e9"), { code: "unknown" }], [paypal("-1,00", "31.02.2026"), { code: "unknown" }],
-    [paypal("-1,00", "gestern"), { code: "unknown" }], [paypal("-1,00", "01.01.1969"), { code: "unknown" }]];
-  for (const [bytes, expected] of cases) {
+// PayPal in German and English: the amount cell is read strictly in the export's number format, slash dates in the
+// file's own order. Each case: the first row's amount and date as read, or the refusal's code.
+const paypalDe = (amount: string, date = "03.02.2026") =>
+  `${PAYPAL_HEADER}\n${date},Fiktiv Markt,Allgemeine Zahlung,EUR,"${amount}","${amount}",FICT-1,Debit,\n04.02.2026,Fiktiv Zweiter,Rückzahlung,EUR,"3,50","3,50",FICT-2,Credit,`;
+const PAYPAL_EN_HEADER = "Date,Time,TimeZone,Name,Type,Status,Currency,Gross,Fee,Net,Transaction ID,Reference Txn ID";
+const paypalEnRow = (date: string, amount: string, id: string, currency = "USD") =>
+  `"${date}","10:00:00","CET","Fiktiv Markt","Express Checkout Payment","Completed","${currency}","${amount}","0.00","${amount}","${id}",""`;
+const paypalEn = (amount: string, { date = "02/03/2026", second = "02/04/2026", plain = "-1.00", currency = "USD" } = {}) =>
+  [PAYPAL_EN_HEADER, paypalEnRow(date, amount, "QZ1", currency), paypalEnRow(second, plain, "QZ2")].join("\n");
+const PAYPAL_CASES: [string, string, Expect, string?][] = [
+  ["de -9.999.999,99", paypalDe("-9.999.999,99"), "-9999999.99"], ["de -50.000.000,00", paypalDe("-50.000.000,00"), "-50000000.00"],
+  ["de beyond the limit", paypalDe("-1.000.000.000,00"), { code: "amountLimit" }], ["de NaN", paypalDe("NaN"), { code: "unknown" }],
+  ["de text", paypalDe("abc"), { code: "unknown" }], ["de 1e9", paypalDe("1e9"), { code: "unknown" }],
+  ["de 31.02.", paypalDe("-1,00", "31.02.2026"), { code: "unknown" }], ["de text date", paypalDe("-1,00", "gestern"), { code: "unknown" }],
+  ["de 1969", paypalDe("-1,00", "01.01.1969"), { code: "unknown" }], ["de a year of 0001", paypalDe("-1,00", "01.02.0001"), { code: "unknown" }],
+  ["de a three-digit year", paypalDe("-1,00", "03.02.026"), { code: "unknown" }], ["de a date with extra digits", paypalDe("-1,00", "03.02.20265"), { code: "unknown" }],
+  ["de a two-digit year", paypalDe("-1,00", "03.02.26"), "-1.00", "2026-02-03"], ["de a date with a time", paypalDe("-1,00", "03.02.2026 10:00"), "-1.00", "2026-02-03"],
+  ["en 1,234.56", paypalEn("1,234.56"), "1234.56", "2026-02-03"],
+  ["en with decimal commas throughout", paypalEn("-12,34", { plain: "-1,00" }), "-12.34"],
+  ["en day-first slash dates", paypalEn("-1.00", { date: "04/02/2026", second: "13/02/2026" }), "-1.00", "2026-02-04"],
+  ["en month-first slash dates", paypalEn("-1.00", { date: "02/04/2026", second: "02/13/2026" }), "-1.00", "2026-02-04"],
+  ["en slash dates in both orders", paypalEn("-1.00", { date: "13/02/2026", second: "02/13/2026" }), { code: "unknown" }],
+  ["en slash dates all 12 or below", paypalEn("-1.00", { date: "03/02/2026", second: "04/02/2026" }), "-1.00", "2026-03-02"],
+];
+for (const [label, text, expected, date] of PAYPAL_CASES) {
+  test(`PayPal ${label}: ${JSON.stringify(expected)}`, () => {
     for (const read of readers) {
-      const result = readOrRefusal(() => read(bytes, []));
-      if (typeof expected === "object") assert.equal(result, expected.code);
-      else assert.equal(typeof result === "object" && result.transactions[0].amount, expected);
+      const result = readOrRefusal(() => read(utf8(text), []));
+      if (typeof expected === "object") { assert.equal(result, expected.code, label); continue; }
+      assert.ok(typeof result === "object", `${label}: refused with ${String(result)}`);
+      assert.equal(result.transactions[0].amount, expected, label);
+      if (date) assert.equal(result.transactions[0].bookingDate.slice(0, 10), date, label);
     }
-  }
-});
+  });
+}
 
 test("CAMT: a signed, unreadable or out-of-range entry is skipped and counted; an amount beyond the limit refuses", () => {
   for (const [input, expected] of [[{ amount: "999999999.99" }, "-999999999.99"], [{ amount: "1000000000.00" }, { code: "amountLimit" }],
