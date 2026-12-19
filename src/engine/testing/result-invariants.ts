@@ -63,7 +63,7 @@ export function assertBankFile(file: BankFile, again?: BankFile): void {
 export function assertReceipt(reading: ReceiptReading): void {
   if (reading.total !== null) {
     assert.ok(Number.isFinite(reading.total) && Math.abs(reading.total) < AMOUNT_LIMIT, `total ${reading.total}`);
-    assert.ok(Math.abs(Math.round(reading.total * 1000) - reading.total * 1000) < 1e-6, `total ${reading.total} too fine`);
+    assert.ok(Number(reading.total.toFixed(3)) === reading.total, `total ${reading.total} too fine`);
   }
   if (reading.shop !== null) assertName(reading.shop, "shop");
   if (reading.date !== null) assertDay(reading.date, "receipt date");

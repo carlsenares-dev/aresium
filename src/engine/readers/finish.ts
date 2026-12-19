@@ -53,8 +53,8 @@ export function amountProblem(amount: unknown): AmountProblem | null {
 export function numberProblem(amount: number): AmountProblem | null {
   if (!Number.isFinite(amount)) return "unreadable";
   if (Math.abs(amount) >= AMOUNT_LIMIT) return "limit";
-  const scale = 10 ** FINEST_DECIMALS;
-  return Math.abs(Math.round(amount * scale) - amount * scale) > 1e-6 ? "decimals" : null;
+  // Exact: the number is the one its three-decimal writing reads back as (12,345,678.91 is, 0.1 + 0.2 is not).
+  return Number(amount.toFixed(FINEST_DECIMALS)) !== amount ? "decimals" : null;
 }
 
 function refuseAmount(problem: AmountProblem): never {

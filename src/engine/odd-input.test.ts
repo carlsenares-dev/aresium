@@ -369,10 +369,19 @@ test("a file of 100,000 rows imports within the time box", (t) => {
 test("receipts: a total beyond the limit or finer than three decimals is not found; names are cleaned", () => {
   const read = (...texts: string[]) => engine.readReceipt({ observations: texts.map((text, i) => ({ text, x: 0.05, y: 0.05 + i * 0.03, width: 0.9, height: 0.02 })) });
   for (const [texts, total] of [[["FIKTIV MARKT", "SUMME EUR 9.999.999,99"], 9999999.99], [["FIKTIV MARKT", "SUMME EUR 1.000.000.000,00"], null],
-    [["FIKTIV MARKT", "SUMME EUR NaN"], null], [["FIKTIV MARKT", "SUMME 1e9"], null], [["FIKTIV MARKT", "SUMME EUR 0,01"], 0.01]]] as [string[], number | null][]) {
+    [["FIKTIV MARKT", "SUMME EUR NaN"], null], [["FIKTIV MARKT", "SUMME 1e9"], null], [["FIKTIV MARKT", "SUMME EUR 0,01"], 0.01],
+    [["FIKTIV MARKT", "SUMME EUR 12.345.678,91"], 12345678.91], [["FIKTIV MARKT", "SUMME EUR 16.777.216,01"], 16777216.01]] as [string[], number | null][]) {
     const reading = read(...texts);
     assertReceipt(reading);
     assert.equal(reading.total, total, texts.join(" / "));
+  }
+  // A register code's time must be a real calendar day within the readable years, else the code gives no date.
+  const code = (time: string) => `V0;FIKTIV-1;Kassenbeleg-V1;Beleg^2.50_0.00_0.00_0.00_0.00^2.50:Bar;13;44131;${time};${time};ecdsa-plain-SHA384;unixTime;U0lH;S0VZ`;
+  for (const [time, date] of [["2026-02-05T11:30:00.000Z", "2026-02-05"], ["2026-02-31T11:30:00.000Z", null], ["1900-01-15T11:30:00.000Z", null],
+    ["2026-13-01T11:30:00.000Z", null]] as [string, string | null][]) {
+    const reading = engine.readReceipt({ observations: [{ text: "FIKTIV MARKT", x: 0.05, y: 0.05, width: 0.9, height: 0.02 }], codes: [code(time)] });
+    assertReceipt(reading);
+    assert.deepEqual([reading.date, reading.total], [date, 2.5], time);
   }
   const odd = read("Fik\u200Btiv\u0000 Markt", "31.02.2026", "SUMME EUR 2,50");
   assertReceipt(odd);
