@@ -31,6 +31,9 @@ The engine reads CSV, CAMT.052, CAMT.053, CAMT.054, MT940, Excel (.xlsx), and ZI
 archives of supported exports. An unfamiliar table may require column
 confirmation. Pass the confirmed layout back to the reader to import the file.
 
+What the readers do with odd and broken files (limits for amounts, dates and names, and which files they refuse):
+[docs/odd-input.md](docs/odd-input.md).
+
 ## Try it
 
 With Node.js 24:

@@ -1,5 +1,6 @@
 import { hasWholeCurrencyUnits, isReadableCurrency } from "../currencies.js";
 import type { StatementProblem } from "./types.js";
+import { FIRST_YEAR, LAST_YEAR } from "../dates.js";
 
 // Reading single cells: dates and amounts in a stated format, IBANs, and header names for comparison.
 // Strict on purpose: the layout guesser decides what a column holds by which of these accept its values.
@@ -29,7 +30,7 @@ export function parseDate(value: string, format: DateFormat): string | null {
   let year = +m[order[0]];
   if (m[order[0]].length === 2) year += 2000;
   const month = +m[order[1]], day = +m[order[2]];
-  if (year < 1970 || year > 2100 || month < 1 || month > 12 || day < 1) return null;
+  if (year < FIRST_YEAR || year > LAST_YEAR || month < 1 || month > 12 || day < 1) return null;
   if (day > new Date(Date.UTC(year, month, 0)).getUTCDate()) return null;
   return `${year}-${String(month).padStart(2, "0")}-${String(day).padStart(2, "0")}`;
 }

@@ -65,7 +65,7 @@ test("CAMT: any DOCTYPE is refused, alone or in a ZIP, with or without declarati
   for (const reader of engines) for (const xml of refused) {
     assert.throws(() => reader.readBankFile(enc(xml)), { code: "camt" });
     assert.throws(() => reader.readCamt(xml), { code: "camt" });
-    assert.throws(() => reader.parseCamt(xml), /has a DOCTYPE/);
+    assert.throws(() => reader.parseCamt(xml), { name: "BankFileError", code: "camt" });
     assert.throws(() => reader.readBankFile(bankZip({ "bank.xml": xml })), { code: "camt" });
     assert.throws(() => reader.readBankFile(bankZip({ "day1.xml": xml, "day2.xml": bankCamt([2]) })), { code: "camt" });
   }
@@ -90,6 +90,6 @@ test("CAMT readers take text: bytes passed to them are refused", () => {
   const plain = bankCamt([0]);
   for (const reader of engines) for (const bytes of [enc(plain), Buffer.from(plain)]) {
     assert.throws(() => reader.readCamt(bytes as unknown as string), { code: "camt" });
-    assert.throws(() => reader.parseCamt(bytes as unknown as string), { name: "TypeError" }); // the bundle's own class
+    assert.throws(() => reader.parseCamt(bytes as unknown as string), { name: "BankFileError", code: "camt" });
   }
 });

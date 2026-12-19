@@ -1,3 +1,4 @@
+import { FIRST_YEAR, LAST_YEAR } from "../../dates.js";
 // Number/date helpers shared by the CSV + CAMT parsers.
 
 // Normalises "1.234,56" (de), "1,234.56" (en), "-42,99", "42.99" → "1234.56" etc.
@@ -13,21 +14,47 @@ export function parseAmount(input: string): string {
   return v || "0";
 }
 
+// A year written with two digits is this century's; four digits are that year (so 0001 is out of range).
 function fullYear(y: string): number {
-  const n = parseInt(y, 10);
-  return n < 100 ? 2000 + n : n;
+  return y.length === 2 ? 2000 + Number(y) : Number(y);
 }
 
-// Handles YYYY-MM-DD, DD.MM.YYYY (de), MM/DD/YYYY (PayPal en).
-export function parseDateFlexible(input: string): Date {
+export type SlashOrder = "month-first" | "day-first";
+
+// Handles YYYY-MM-DD, YYYYMMDD, DD.MM.YYYY (de) and slash dates in the given order (PayPal en: MM/DD/YYYY by default).
+// A date is whole: it may be followed only by the end, a space, "T" or a comma, and its year has two or four digits.
+// Anything else, a day the calendar does not have (31.02.) or a year outside FIRST_YEAR..LAST_YEAR gives an invalid
+// Date: never the clock's day, never a day rolled into the next month. With no order (null), slash dates are invalid.
+export function parseDateFlexible(input: string, slashOrder: SlashOrder | null = "month-first"): Date {
   const t = input.trim();
-  if (/^\d{4}-\d{2}-\d{2}/.test(t)) return new Date(`${t.slice(0, 10)}T00:00:00Z`);
-  let m = t.match(/^(\d{1,2})\.(\d{1,2})\.(\d{2,4})/);
-  if (m) return new Date(Date.UTC(fullYear(m[3]), +m[2] - 1, +m[1]));
-  m = t.match(/^(\d{1,2})\/(\d{1,2})\/(\d{2,4})/);
-  if (m) return new Date(Date.UTC(fullYear(m[3]), +m[1] - 1, +m[2]));
-  const fallback = new Date(t);
-  return isNaN(fallback.getTime()) ? new Date() : fallback;
+  let m = /^(\d{4})-(\d{1,2})-(\d{1,2})(?:$|[\sT,])/.exec(t) ?? /^(\d{4})(\d{2})(\d{2})$/.exec(t);
+  if (m) return calendarDay(+m[1], +m[2], +m[3]);
+  m = /^(\d{1,2})\.(\d{1,2})\.(\d{2}|\d{4})(?:$|[\sT,])/.exec(t);
+  if (m) return calendarDay(fullYear(m[3]), +m[2], +m[1]);
+  m = /^(\d{1,2})\/(\d{1,2})\/(\d{2}|\d{4})(?:$|[\sT,])/.exec(t);
+  if (m && slashOrder === "month-first") return calendarDay(fullYear(m[3]), +m[1], +m[2]);
+  if (m && slashOrder === "day-first") return calendarDay(fullYear(m[3]), +m[2], +m[1]);
+  return new Date(NaN);
+}
+
+// The order of a file's slash dates, decided once from all of them: a first part above 12 anywhere means day-first,
+// a second part above 12 month-first, both at once null (the file contradicts itself); neither stays month-first.
+export function slashDateOrder(cells: readonly string[]): SlashOrder | null {
+  let dayFirst = false, monthFirst = false;
+  for (const cell of cells) {
+    const m = /^(\d{1,2})\/(\d{1,2})\//.exec(cell.trim());
+    if (!m) continue;
+    if (+m[1] > 12) dayFirst = true;
+    if (+m[2] > 12) monthFirst = true;
+  }
+  if (dayFirst && monthFirst) return null;
+  return dayFirst ? "day-first" : "month-first";
+}
+
+function calendarDay(year: number, month: number, day: number): Date {
+  const date = new Date(Date.UTC(year, month - 1, day));
+  const real = year >= FIRST_YEAR && year <= LAST_YEAR && date.getUTCMonth() === month - 1 && date.getUTCDate() === day;
+  return real ? date : new Date(NaN);
 }
 
 // A currency code as the file writes it, trimmed and in capitals ("eur" → "EUR"); undefined when empty or not text.

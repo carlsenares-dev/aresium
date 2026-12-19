@@ -17,6 +17,7 @@
 //   - payments joined by "_", each <amount>:<"Bar" | "Unbar">[:<ISO currency, when not EUR>]; zero payments left out.
 // Amounts have a decimal point and two decimals; negatives a leading "-". Times are the TSE's, in UTC
 // ("YYYY-MM-DDThh:mm:ss.fffZ"). The total is the sum of the gross amounts (they "must match the printed receipt").
+import { inReadableYears } from "../dates.js";
 import { addAmounts, parseAmountStrict } from "../readers/values.js";
 
 export type RegisterCode = {
@@ -74,15 +75,15 @@ export function germanTime(value: string | undefined): { date: string; time: str
   if (!m) return null;
   const [y, mo, d, h, mi] = [1, 2, 3, 4, 5].map((i) => Number(m[i]));
   let utc = Date.UTC(y, mo - 1, d, h, mi);
-  if (Number.isNaN(utc) || mo < 1 || mo > 12 || d < 1 || d > 31 || h > 23 || mi > 59) return null;
+  // A day the calendar does not have (02-31) is no time, never a day in the next month.
+  if (Number.isNaN(utc) || mo < 1 || mo > 12 || d < 1 || d > new Date(Date.UTC(y, mo, 0)).getUTCDate() || h > 23 || mi > 59) return null;
   if (m[7]) {
     const summerStart = Date.UTC(y, 2, lastSunday(y, 3), 1);
     const summerEnd = Date.UTC(y, 9, lastSunday(y, 10), 1);
     utc += (utc >= summerStart && utc < summerEnd ? 2 : 1) * 3_600_000;
   }
   const t = new Date(utc);
-  return {
-    date: `${t.getUTCFullYear()}-${pad(t.getUTCMonth() + 1)}-${pad(t.getUTCDate())}`,
-    time: `${pad(t.getUTCHours())}:${pad(t.getUTCMinutes())}`,
-  };
+  const date = `${t.getUTCFullYear()}-${pad(t.getUTCMonth() + 1)}-${pad(t.getUTCDate())}`;
+  if (!inReadableYears(date)) return null; // outside FIRST_YEAR..LAST_YEAR
+  return { date, time: `${pad(t.getUTCHours())}:${pad(t.getUTCMinutes())}` };
 }
