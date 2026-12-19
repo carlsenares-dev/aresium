@@ -32,7 +32,9 @@ function detectDelimiter(content: string): string {
   return (firstLine.match(/;/g)?.length ?? 0) >= (firstLine.match(/,/g)?.length ?? 0) ? ";" : ",";
 }
 
-export function parseVrBankCsv(content: string): ParsedFile {
+// `readDate` reads a booking or value date cell (an invalid Date when it cannot); the layout reader passes one for the
+// layout's own date format (../read.ts).
+export function parseVrBankCsv(content: string, readDate: (cell: string) => Date = parseDateFlexible): ParsedFile {
   const rows = parse(content, {
     columns: true,
     delimiter: detectDelimiter(content),
@@ -67,10 +69,10 @@ export function parseVrBankCsv(content: string): ParsedFile {
     iban = iban || pick(row, COLS.ownIban);
     const ccy = currencyCode(pick(row, COLS.currency)) ?? "EUR";
     currency = ccy;
-    const bookingDate = parseDateFlexible(pick(row, COLS.booking) ?? "");
+    const bookingDate = readDate(pick(row, COLS.booking) ?? "");
     if (Number.isNaN(bookingDate.getTime())) continue; // a row without a readable booking date is no booking
     const valueRaw = pick(row, COLS.value);
-    const valueDate = valueRaw ? parseDateFlexible(valueRaw) : null;
+    const valueDate = valueRaw ? readDate(valueRaw) : null;
     const purpose = pick(row, COLS.purpose) || pick(row, COLS.bookingText) || "(no description)";
     const counterparty = pick(row, COLS.name) || null;
     const balanceRaw = pick(row, COLS.balance);

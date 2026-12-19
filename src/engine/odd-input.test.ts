@@ -155,6 +155,39 @@ test("the check leaves a receipt's clean rows as the reader made them, spaces in
   assert.deepEqual(reading.rows, readReceiptUnfinished(input).rows);
 });
 
+// VR Bank's file read through its known layout: dates and amounts in the layout's formats, with and without options.
+const vrRow = (date: string, amount: string, { value = date, balance = "987,66", sign = "S" } = {}) =>
+  ["", date, value, "Fiktiv Markt", "Lastschrift", "Einkauf", amount, "EUR", sign, balance].join(";");
+const VR_CASES: [string, string[], { dates: string[]; values?: (string | null)[]; amounts: string[]; balances?: (string | null)[] }][] = [
+  ["unpadded ISO dates", [vrRow("2026-2-3", "12,34"), vrRow("2026-2-5", "1,00", { sign: "H" })],
+    { dates: ["2026-02-03", "2026-02-05"], amounts: ["-12.34", "1.00"] }],
+  ["day-first dates with dashes", [vrRow("03-02-2026", "12,34"), vrRow("05-02-2026", "1,00")],
+    { dates: ["2026-02-03", "2026-02-05"], values: ["2026-02-03", "2026-02-05"], amounts: ["-12.34", "-1.00"] }],
+  ["padded and unpadded ISO dates", [vrRow("2026-02-03", "12,34"), vrRow("2026-2-5", "1,00")],
+    { dates: ["2026-02-03", "2026-02-05"], amounts: ["-12.34", "-1.00"] }],
+  ["a value date the format cannot read", [vrRow("03.02.2026", "12,34", { value: "irgendwann" }), vrRow("05.02.2026", "1,00")],
+    { dates: ["2026-02-03", "2026-02-05"], values: [null, "2026-02-05"], amounts: ["-12.34", "-1.00"] }],
+  ["a grouped whole number", [vrRow("03.02.2026", "1.234"), vrRow("05.02.2026", "1,00")],
+    { dates: ["2026-02-03", "2026-02-05"], amounts: ["-1234.00", "-1.00"] }],
+  ["a balance that cannot be read", [vrRow("03.02.2026", "12,34", { balance: "n/a" }), vrRow("05.02.2026", "1,00", { balance: "1.234,5" })],
+    { dates: ["2026-02-03", "2026-02-05"], amounts: ["-12.34", "-1.00"], balances: [null, "1234.50"] }],
+];
+for (const [label, rows, expected] of VR_CASES) {
+  test(`VR Bank: ${label} are read in the layout's format, and no valid booking is lost`, () => {
+    for (const options of [undefined, {}]) {
+      const where = `${label}, ${options ? "with" : "without"} options`;
+      const file = readOrRefusal(() => engine.readBankText([VR_HEADER, ...rows].join("\n"), [], options));
+      assert.ok(typeof file === "object", `${where}: refused with ${String(file)}`);
+      assert.equal(file.bank?.id, "volksbank", where);
+      assert.deepEqual(file.transactions.map((t) => t.bookingDate.slice(0, 10)), expected.dates, where);
+      assert.deepEqual(file.transactions.map((t) => t.amount), expected.amounts, where);
+      if (expected.values) assert.deepEqual(file.transactions.map((t) => t.valueDate?.slice(0, 10) ?? null), expected.values, where);
+      if (expected.balances) assert.deepEqual(file.transactions.map((t) => t.balance ?? null), expected.balances, where);
+      assert.equal(file.skipped ?? 0, 0, where);
+    }
+  });
+}
+
 test("PayPal: amounts follow the limit; an unreadable amount or date refuses the file", () => {
   const paypal = (amount: string, date = "03.02.2026") =>
     utf8(`${PAYPAL_HEADER}\n${date},Fiktiv Markt,Allgemeine Zahlung,EUR,"${amount}","${amount}",FICT-1,Debit,\n04.02.2026,Fiktiv Zweiter,Rückzahlung,EUR,"3,50","3,50",FICT-2,Credit,`);

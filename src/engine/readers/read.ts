@@ -7,7 +7,7 @@ import { archiveBankMembers, archiveBankTexts, readArchive, readArchiveEvidence 
 import { isZip, unzipBankEntries, unzipBankFile } from "./zip.js";
 import { isXlsx, xlsxTableText } from "./xlsx.js";
 import { parsePaypalCsv } from "./paypal.js";
-import { parseVrBankCsv } from "./compat/vrbank-csv.js";
+import { COLS as VR_COLUMNS, parseVrBankCsv } from "./compat/vrbank-csv.js";
 import { COLS as PAYPAL_COLUMNS } from "./compat/paypal-csv.js";
 import { pick } from "./compat/util.js";
 import type { ParsedFile } from "./compat/types.js";
@@ -22,7 +22,7 @@ import { readMt940, readMt940Evidence } from "./mt940.js";
 import { BANK_PROFILES, findProfile, profileCurrencyMap, profileDateAmbiguous, profileLayout, type BankProfile } from "./profiles.js";
 import { accountName, BankFileError, checkedCsvRows, findTable, layoutCurrencyMap, readTable, readTableEvidence, withoutBom, type CheckedTable } from "./table.js";
 import {
-  DATE_FORMATS, decodeCurrencyCell, headerKey, normalizeIban, parseAmountStrict, parseDate,
+  decodeCurrencyCell, headerKey, isNegative, negate, normalizeIban, parseAmountStrict, parseDate,
 } from "./values.js";
 import type { BankFile, BankTxn, ColumnInfo, CsvLayout, LayoutGuess } from "./types.js";
 
@@ -195,28 +195,34 @@ export function recordCounterpartyIban(record: unknown, profile: BankProfile): s
 }
 
 // VR Bank and Sparda-Bank CSVs with the header on line 1 use the cells' exact text for ids.
-// Require a booking date, distinguish repeated payments and read the other party's IBAN from the row.
-function readVrBank(text: string, profile: BankProfile, bank = profile.bank): BankFile {
-  const parsed = parseVrBankCsv(text);
-  const dateColumns = ["Buchungstag", "Buchung", "Buchungsdatum"];
-  const kept = parsed.transactions.filter((t) => {
-    const raw = t.raw as Record<string, string>;
-    const value = dateColumns.map((c) => raw[c]).find((v) => v !== undefined && v.trim() !== "") ?? "";
-    return DATE_FORMATS.some((f) => parseDate(value, f) !== null);
-  });
+// Require a booking date, distinguish repeated payments and read the other party's IBAN from the row. Dates and amounts
+// are read in the layout's formats; the ids keep the direct parser's reading of the amount cell.
+function readVrBank(text: string, profile: BankProfile, bank: string, layout: Pick<CsvLayout, "dateFormat" | "numberFormat">): BankFile {
+  const readDate = (cell: string) => {
+    const day = parseDate(cell, layout.dateFormat);
+    return new Date(day ? `${day}T00:00:00.000Z` : NaN);
+  };
+  const parsed = parseVrBankCsv(text, readDate);
+  // The amount and balance as the layout's number format reads the cells; a balance it cannot read is left out.
+  const amountOf = (raw: Record<string, string>) => {
+    const amount = parseAmountStrict(pick(raw, VR_COLUMNS.amount) ?? "", layout.numberFormat);
+    const debit = /^(s|d|soll)/i.test(pick(raw, VR_COLUMNS.sign) ?? "");
+    return amount !== null && debit && !isNegative(amount) ? negate(amount) : amount;
+  };
+  const balanceOf = (raw: Record<string, string>) => parseAmountStrict(pick(raw, VR_COLUMNS.balance) ?? "", layout.numberFormat);
+  const kept = parsed.transactions.filter((t) => amountOf(t.raw as Record<string, string>) !== null);
   const ids = withOccurrences(kept.map((t) => ({
     id: t.externalId,
     fields: `${t.bookingDate.toISOString()}|${t.amount}|${t.description}|${t.counterparty ?? ""}`,
   })));
-  // Format the amount after computing the id because the hash uses the cell precision.
-  const canonical = (v: string) => parseAmountStrict(v, "en") ?? v;
   const transactions = isoTransactions({ ...parsed, transactions: kept }).map((t, i) => {
-    const counterpartyIban = recordCounterpartyIban(t.raw, profile);
+    const raw = t.raw as Record<string, string>;
+    const counterpartyIban = recordCounterpartyIban(raw, profile);
     return {
       ...t,
       externalId: ids[i],
-      amount: canonical(t.amount),
-      ...(t.balance ? { balance: canonical(t.balance) } : {}),
+      amount: amountOf(raw)!,
+      ...(t.balance ? { balance: balanceOf(raw) } : {}),
       ...(counterpartyIban ? { counterpartyIban } : {}),
     };
   });
@@ -397,19 +403,14 @@ function readBankTextWithoutOptions(text: string, savedLayouts: readonly CsvLayo
         const c = layout.columns;
         const kept = rows.filter((r, i) => i === 0 || (parseDate(r[c.date] ?? "", layout.dateFormat) !== null
           && parseAmountStrict(r[c.amount!] ?? "", layout.numberFormat) !== null));
-        const changedDates = layout.dateFormat === "DD/MM/YYYY";
-        if (changedDates) for (let i = 1; i < kept.length; i++) {
-          kept[i] = [...kept[i]];
-          for (const j of [c.date, c.valueDate]) if (j !== undefined) {
-            kept[i][j] = parseDate(kept[i][j] ?? "", layout.dateFormat) ?? "";
-          }
-        }
         // The direct parser accepts commas and semicolons. Quote each cell to preserve spaces and delimiters.
-        const compatible = changedDates || kept.length !== rows.length || detected.separator === "\t" || detected.separator === "|"
+        const compatible = kept.length !== rows.length || detected.separator === "\t" || detected.separator === "|"
           ? kept
             .map((row) => row.map((v) => `"${v.replace(/"/g, '""')}"`).join(";")).join("\n")
           : text;
-        return { ...readVrBank(compatible, known, layout.name), skipped: checked.skipped };
+        const file = readVrBank(compatible, known, layout.name ?? known.bank, layout);
+        // A row the table reader kept but the direct parser leaves out is counted too, never lost unseen.
+        return { ...file, skipped: (checked.skipped ?? 0) + Math.max(0, kept.length - 1 - file.transactions.length) };
       }
       if (layout) {
         const file = readTable(rows, detected.headerRow, layout);
