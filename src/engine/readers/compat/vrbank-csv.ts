@@ -68,7 +68,9 @@ export function parseVrBankCsv(content: string): ParsedFile {
     const ccy = currencyCode(pick(row, COLS.currency)) ?? "EUR";
     currency = ccy;
     const bookingDate = parseDateFlexible(pick(row, COLS.booking) ?? "");
+    if (Number.isNaN(bookingDate.getTime())) continue; // a row without a readable booking date is no booking
     const valueRaw = pick(row, COLS.value);
+    const valueDate = valueRaw ? parseDateFlexible(valueRaw) : null;
     const purpose = pick(row, COLS.purpose) || pick(row, COLS.bookingText) || "(no description)";
     const counterparty = pick(row, COLS.name) || null;
     const balanceRaw = pick(row, COLS.balance);
@@ -79,7 +81,7 @@ export function parseVrBankCsv(content: string): ParsedFile {
     transactions.push({
       externalId,
       bookingDate,
-      valueDate: valueRaw ? parseDateFlexible(valueRaw) : null,
+      valueDate: valueDate && !Number.isNaN(valueDate.getTime()) ? valueDate : null,
       amount,
       balance: balanceRaw ? parseAmount(balanceRaw) : null,
       currency: ccy,

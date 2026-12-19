@@ -10,6 +10,7 @@
 // Use the entry or transaction AcctSvcrRef. Cooperative banks and files without a bank identifier also
 // accept EndToEndId and TxId, in that order. Other banks can reuse a payer-supplied EndToEndId.
 // A missing reference or a selected NOTPROVIDED requires a hash of the booking fields.
+import { inReadableYears } from "../dates.js";
 import { XMLParser } from "fast-xml-parser";
 import { currencyCode, parseAmount } from "./compat/util.js";
 import { hashId, withOccurrences, type IdCandidate } from "./ids.js";
@@ -45,7 +46,7 @@ const dayOf = (value: unknown) => {
   if (!/^\d{4}-\d{2}-\d{2}/.test(v)) return null;
   const day = v.slice(0, 10);
   const date = new Date(`${day}T00:00:00.000Z`);
-  return Number.isFinite(date.getTime()) && date.toISOString().startsWith(day + "T") ? day : null;
+  return Number.isFinite(date.getTime()) && date.toISOString().startsWith(day + "T") && inReadableYears(day) ? day : null;
 };
 const midnight = (day: string) => `${day}T00:00:00.000Z`;
 
