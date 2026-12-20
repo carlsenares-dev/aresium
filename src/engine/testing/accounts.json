@@ -1,5 +1,5 @@
 {
-  "static sample": "e30dab08ca0634cf8206db12105bcd5685512de1fe1602a4a17cd1ad46d05075",
+  "static sample": "c80dbaa838a1de05f59c105087c6df154a8fc4d4a8b2f572c8036e2482fc172d",
   "banks/amex.csv.expected.json: reference source": "5db7d29a279b246d7da96739f6bff698c61a09cf0cadc1a7be779293011582b5",
   "banks/amex.csv.expected.json: reference dashboard": "f44faff2efd5f35eb0fb2511d1a6404b25c54ad4b7e74193fb5791f3181f06e5",
   "banks/amex.csv.expected.json: phone source": {
@@ -1750,14 +1750,14 @@
       "byMonth"
     ]
   },
-  "static sample: reference source": "7812480f8c9dedd4510a798a1facef6e227cedd7c90fce84a5f32984c1515f19",
-  "static sample: reference dashboard": "1601337f176d6a2bad1b07be52b68c8589422e675f3b69f0591a2abb4a925f12",
-  "static sample: phone source": "4968534977385648b9086fd35bb75a19bcc9102bc3290b0056363ccd3db73d34",
-  "static sample: phone dashboard": "db3ad229bbd2aa52c3b73d72c6128fe79d80e72c0e1f1591009fffbdbfb5e76b",
+  "static sample: reference source": "2c4a74ef3d92e14b76f336adf42c1b352bba9ae85846ffbddfb9caefb5ddd9e8",
+  "static sample: reference dashboard": "aa82a695e73499648fcdb7b4a7bee025cb183f455dbf339e26d57985d380fd68",
+  "static sample: phone source": "b0ee9a155cacffee27c7382d9fee2472b4dcb4c4d933f562de200beb6db41bf5",
+  "static sample: phone dashboard": "51f4e75b906faca7f9d19858dc3cc5502e325a770f8628b16d1e0d91b5950ba1",
   "uncovered debit and tomorrow: reference source": "2bbc8cf9fbe19dcf758978d0a378023207b926161cc3847fe61305c8f8fabf1c",
   "uncovered debit and tomorrow: reference dashboard": "a0d168a6c1b94b8d311c279af0674002f61a37d970571b84dd51e72e6fb3a1a1",
   "uncovered debit and tomorrow: phone source": {
-    "digest": "d5283bf1f8e35d334d05ad0be70b969f4d01f5da12c549f8628e3d132d9e4036",
+    "digest": "07c5edc873d56b585f48a4aed03cfd85f778013d28000abcf56ed8b8ed8259a0",
     "fields": [
       "categories",
       "months",
@@ -1766,7 +1766,7 @@
     ]
   },
   "uncovered debit and tomorrow: phone dashboard": {
-    "digest": "a89ca50091cbbaf907564d9f51177310fb4e72136a625eae706db005498f2511",
+    "digest": "f0b55c41dfcceff520ec386d01d6447df4313e93d4187770d2f591159ceee2d9",
     "fields": [
       "version",
       "months",

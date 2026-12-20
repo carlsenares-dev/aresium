@@ -108,7 +108,7 @@ export type DashboardSourceInput = {
 };
 
 /** The entry for payments without a category. Used by both source and counting functions. */
-export const UNCATEGORISED: Readonly<Category> = Object.freeze({ name: "Uncategorised", icon: "CircleHelp", color: "#9ca3af", kind: "spend" });
+export const UNCATEGORISED: Readonly<Category> = Object.freeze({ name: "Uncategorised", icon: "CircleHelp", color: "#767b80", kind: "spend" });
 const MONTH_ABBR = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
 const pad = (n: number) => String(n).padStart(2, "0");
 
