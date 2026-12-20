@@ -1,8 +1,8 @@
 import type { Category, DashboardSource, Month, SourceTxn } from "../counting.js";
 
 const categories: Category[] = [
-  { name: "Groceries", icon: "ShoppingCart", color: "#26E07A", kind: "spend" },
-  { name: "Rent", icon: "House", color: "#6366FF", kind: "spend" },
+  { name: "Groceries", icon: "ShoppingCart", color: "#349D62", kind: "spend" },
+  { name: "Rent", icon: "House", color: "#A9C4FC", kind: "spend" },
   { name: "Insurance", icon: "Shield", color: "#FFC02E", kind: "spend" },
   { name: "Clothes", icon: "Shirt", color: "#FF5CC8", kind: "spend" },
   { name: "Travel", icon: "TrainFront", color: "#13C8E8", kind: "spend" },

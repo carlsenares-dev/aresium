@@ -118,7 +118,7 @@ const money = (n: number) => Math.round(n * 100) / 100;
 // Uncategorised payments appear under their own side according to the sign of the amount.
 const UNSORTED = "Uncategorised";
 const isUnsorted = (categoryName: string) => !categoryName || categoryName === UNSORTED;
-const UNSORTED_META: Category = { name: UNSORTED, icon: "CircleHelp", color: "#9ca3af", kind: "spend" };
+const UNSORTED_META: Category = { name: UNSORTED, icon: "CircleHelp", color: "#767b80", kind: "spend" };
 
 export function resultSides(t: SourceTxn, isTransfer: boolean) {
   // Cash covered by receipts lowers spending in the withdrawal's month.

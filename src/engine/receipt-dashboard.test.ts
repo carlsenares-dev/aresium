@@ -50,8 +50,8 @@ const fixtureCategories: SourceCategory[] = DEFAULT_CATEGORIES.map((c) => ({
 }));
 const sha256 = (value: unknown) => createHash("sha256").update(JSON.stringify(value)).digest("hex");
 // Frozen digests of the fictional bank-fixture dashboard and source.
-const DASHBOARD_HASH = "0638be2720b37f797ddc814a4396f9dd718c18af80363a94653a3b3f29cccdd8";
-const SOURCE_HASH = "152c45d9c266f55098ff5ba37ff21a0832b58315a9326a8405d1ca9116a41f45";
+const DASHBOARD_HASH = "c9953c145718e43d651d4c40241408e0d176392eb34dca3fe95e7487d1b43ae9";
+const SOURCE_HASH = "e32d2e1e7201d6f06937d7e6042f1d4f1343e6fca1ce76f1dac8b3848bfcd15e";
 
 function assertFixtureDashboard(
   dashboard: ReturnType<typeof buildDashboard>, reference: ReturnType<typeof buildDashboard>,
@@ -391,7 +391,7 @@ test("cash beyond the bank: a wrong direction, kind or paidFrom is refused by id
 test("the category of the withdrawals is called Cash withdrawals / Abhebungen; its id, look and the shop list's rule stay", () => {
   const cash = DEFAULT_CATEGORIES.find((c) => c.id === "cash");
   assert.deepEqual(cash, { id: "cash", name: { en: "Cash withdrawals", de: "Abhebungen" }, group: "Money", kind: "spend" });
-  assert.deepEqual(engine.categoryLook("cash"), { icon: "Banknote", color: "#6BCB77" });
+  assert.deepEqual(engine.categoryLook("cash"), { icon: "Banknote", color: "#9BD69C" });
   assert.equal(starterCategory({ counterparty: null, description: "Bargeldauszahlung Geldautomat Fiktivbank", amount: -50 }, DEFAULT_CATEGORIES), "cash");
 });
 
