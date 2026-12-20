@@ -274,7 +274,7 @@ test("links leave frozen inputs untouched and outputs independent and JSON-frien
 test("without links the fictional sample dashboard matches the fixed reference", () => {
   const d = buildDashboard(buildSampleSource());
   assert.equal(createHash("sha256").update(JSON.stringify(d)).digest("hex"),
-    "2cdd12f19867a551cef55302ef182861a97a50c791179ff74be0a5694159f3ef");
+    "459bda525be30db5db231756b41a7f6f998271bcf8dd75134c4d741e0e308b18");
   const payments = [pay("shop", -20), pay("back", 10)];
   assert.deepEqual(build(payments.map((p) => ({ ...p, paysBack: [] }))), build(payments));
 });

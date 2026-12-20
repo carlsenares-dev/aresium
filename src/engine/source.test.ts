@@ -45,7 +45,7 @@ test("kinds follow each category's net, excluded categories are transfers, and U
 
   const open = build([pay("2026-02-02", -3, { category: null }), pay("2026-02-02", -4, { category: "Gone" })]);
   assert.deepEqual(open.transactions.map((t) => t.categoryName), ["Uncategorised", "Uncategorised"]);
-  assert.deepEqual(open.categories.at(-1), { name: "Uncategorised", icon: "CircleHelp", color: "#9ca3af", kind: "spend" });
+  assert.deepEqual(open.categories.at(-1), { name: "Uncategorised", icon: "CircleHelp", color: "#767b80", kind: "spend" });
   assert.deepEqual(open.databaseCategoryNames, ["Groceries", "Income", "Transfer", "Clothes"]);
 });
 
