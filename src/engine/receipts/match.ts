@@ -4,6 +4,7 @@
 import { sameCurrency } from "../readers/compat/util.js";
 import { dayNumber, parseDay } from "../dates.js";
 import { merchantKey, type SortingPayment } from "../sorting/merchant.js";
+import { RECEIPT_SERVICE_WORDS } from "../sorting/services.js";
 import { shopWords } from "../sorting/shop-words.js";
 import { findShop, type ShopFound } from "../sorting/starter-rules.js";
 
@@ -39,11 +40,8 @@ const MAX_CANDIDATES = 5;
 
 // A bank text naming only a card processor or a wallet says nothing about the shop: unknown, not different. Removed
 // as whole phrases, so a shop's own words stay ("Kivdorn Sporthaus" keeps "sporthaus").
-const PROCESSORS: readonly (readonly string[])[] = [
-  "sumup", "zettle", "izettle", "sq", "stripe", "adyen", "worldline", "nexi", "concardis", "payone", "elavon", "telecash",
-  "ingenico", "mollie", "klarna", "paypal", "ccv", "unzer", "computop", "fiserv", "vr payment", "global payments", "first data",
-  "viva wallet", "apple pay", "google pay",
-].map((name) => name.split(" "));
+// The names are the payment services' receipt spellings (../sorting/services.ts).
+const PROCESSORS = RECEIPT_SERVICE_WORDS;
 // Card booking words merchantKey leaves in the text.
 const BOOKING = new Set(["girocard", "debitkarte", "debitk", "kreditkarte", "visa", "mastercard", "maestro", "vpay", "kontaktlos",
   "contactless", "karte", "card", "pos", "nfc", "kartenzahlung", "zahlung", "kaufumsatz", "terminal", "kfn", "uhr", "datum", "deu"]);

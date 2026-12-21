@@ -1,4 +1,5 @@
 import { SHOP_PROCESSOR_PREFIX } from "./merchant.js";
+import { serviceAlternatives, SERVICE_BARE_NAMES } from "./services.js";
 import { byPriority, compileShopList, type ShopListData } from "./shop-matcher.js";
 import { shopWords } from "./shop-words.js";
 import shopList from "./shops.de.json" with { type: "json" };
@@ -39,6 +40,38 @@ function cleaned(key: string): string {
   let previous: string;
   do { previous = text; text = text.replace(legalSuffix, "").trim(); } while (text !== previous);
   return text;
+}
+
+// A key that names a payment service alone: its name or a company name of it, with legal suffixes ("Klarna Bank AB
+// (publ)": "publ" marks a public company), numbers and "publ" left out. Takes a cleaned text.
+function namesOnlyAService(text: string): boolean {
+  let name = text.split(" ").filter((word) => /\p{L}/u.test(word) && word !== "publ").join(" "), previous: string;
+  do { previous = name; name = name.replace(legalSuffix, "").trim(); } while (name !== previous);
+  return SERVICE_BARE_NAMES.has(name);
+}
+
+// A service's name, "*" or "_", and what follows it.
+const SERVICE_AND_REST = new RegExp(String.raw`^(?:${serviceAlternatives(SERVICE_BARE_NAMES)})\s*[*_]\s*(.*)$`, "su");
+
+/**
+ * Whether a merchant key names a payment service and no shop: the service's name or company name alone ("klarna
+ * bank ab (publ)", "sumup payments", "stripe payments europe"), or its name with "*" or "_" and then nothing that
+ * names a seller: no letter ("sumup *12", "sumup _"), only legal suffixes, or again only a service's name. False for
+ * the empty key, for a seller after the separator ("sumup *baeckerei fiktiv") and for every other key.
+ */
+export function serviceOnly(key: string): boolean {
+  const text = cleaned(key);
+  if (!text) return false;
+  if (namesOnlyAService(text)) return true;
+  const rest = key.trim().toLowerCase().match(SERVICE_AND_REST)?.[1];
+  if (rest === undefined) return false;
+  const seller = cleaned(rest);
+  return !/\p{L}/u.test(rest) || !seller || namesOnlyAService(seller);
+}
+
+/** For each merchant key, whether it names a payment service and no shop (see serviceOnly). */
+export function serviceOnlyKeys(keys: string[]): boolean[] {
+  return keys.map(serviceOnly);
 }
 
 // A card descriptor prints the shop's short name, an asterisk, then the product ("FIKTIVA* CLOUD SUB",
