@@ -10,9 +10,13 @@
 // src/engine/testing/uk-us-rows.ts. The engine code comes from `--root` (default: this checkout), so the same inputs
 // can be measured on another checkout of the engine. `--home <code>` gives every payment `homeAtImport: <code>`.
 //
-// For each payment and each of three learned states (none; every merchant key learned; every second key in sorted
-// order changed to travel) it records the category and its source, and once the merchant key, its shop identity and
-// the shop list's decision. The learned maps are written into the record and read back by `--check`, so both runs use
+// For each payment and each of five learned states (none; every merchant key learned; every second key in sorted
+// order changed to travel; and two sparse states) it records the category and its source, and once the merchant key,
+// its shop identity and the shop list's decision. The sparse states learn travel on one key per shop identity, so a
+// payment's category shows which rule it inherits through its identity: once on a payment service's descriptor (a key
+// with a processor prefix) where the identity has one, once on a key without that prefix where it has one; otherwise
+// on its first key. Identities for choosing the keys come from all rows' keys together. A record without the sparse
+// maps is checked without the sparse states. The learned maps are written into the record and read back by `--check`, so both runs use
 // the same maps. Then two ledgers go through buildDashboardSource with their import spans: all fixtures, and the
 // made-up German ledger of src/engine/testing/german-ledger.ts, whose bank PayPal lines fall inside its PayPal
 // export's dates (top-ups) and whose money paid back is linked by hand (paybacks). Each is recorded as sorted,
@@ -40,6 +44,7 @@ type Engine = {
   sortPayments(payments: readonly Payment[], options: { categories: readonly { id: string }[];
     learned?: Record<string, string>; phoneCoverage?: unknown }): Result[];
   merchantKey(payment: Payment): string;
+  SHOP_PROCESSOR_PREFIX: RegExp;
   shopIdentities(keys: string[]): string[];
   findShop(payment: Payment): unknown;
   buildDashboardSource(input: unknown): { transactions: unknown[]; categoryChangedPaymentIds?: string[] };
@@ -61,7 +66,7 @@ async function loadEngine(root: string): Promise<Engine> {
     load("src/engine/categories.ts"),
   ]);
   return {
-    sortPayments: sort.sortPayments, merchantKey: merchant.merchantKey, shopIdentities: identity.shopIdentities,
+    sortPayments: sort.sortPayments, merchantKey: merchant.merchantKey, SHOP_PROCESSOR_PREFIX: merchant.SHOP_PROCESSOR_PREFIX, shopIdentities: identity.shopIdentities,
     findShop: starter.findShop, buildDashboardSource: source.buildDashboardSource, readBankFile: read.readBankFile,
     DEFAULT_CATEGORIES: categories.DEFAULT_CATEGORIES, BUILT_IN_CATEGORIES: categories.BUILT_IN_CATEGORIES,
   };
@@ -117,8 +122,8 @@ async function fixtures(engine: Engine): Promise<Fixture[]> {
 const plainJson = (value: unknown) => JSON.parse(JSON.stringify(value ?? null));
 
 type States = Record<(typeof STATES)[number], Result>;
-type RowRecord = { merchantKey: string; identity: string; findShop: unknown } & States;
-type Maps = Record<"learned" | "changed", Record<string, string>>;
+type RowRecord = { merchantKey: string; identity: string; findShop: unknown; sparseDescriptor?: Result; sparsePlain?: Result } & States;
+type Maps = Record<"learned" | "changed", Record<string, string>> & Partial<Record<"sparseDescriptor" | "sparsePlain", Record<string, string>>>;
 type Expanded = { maps: Maps; rows: Record<string, RowRecord>; builtIn: Record<string, States>;
   ledger: Record<string, unknown>; germanLedger: Record<string, unknown> };
 type Snapshot = { maps: Maps; rows: Record<string, RowRecord>; ledger: Record<string, unknown>;
@@ -132,7 +137,24 @@ function learnedMaps(groups: Group[], firstResults: Map<string, Result>, engine:
   }
   const changed = { ...learned };
   Object.keys(learned).sort().forEach((key, index) => { if (index % 2 === 1) changed[key] = "travel"; });
-  return { learned, changed };
+  return { learned, changed, ...sparseMaps(Object.keys(learned).sort(), engine) };
+}
+
+/** One travel rule per shop identity: on a processor descriptor where there is one, and on a plain key where there is one. */
+function sparseMaps(keys: string[], engine: Engine): Required<Pick<Maps, "sparseDescriptor" | "sparsePlain">> {
+  const identities = engine.shopIdentities(keys);
+  const byIdentity = new Map<string, string[]>();
+  keys.forEach((key, index) => {
+    if (identities[index]) byIdentity.set(identities[index], [...byIdentity.get(identities[index]) ?? [], key]);
+  });
+  const sparseDescriptor: Record<string, string> = {}, sparsePlain: Record<string, string> = {};
+  for (const members of byIdentity.values()) {
+    const descriptor = members.find((key) => engine.SHOP_PROCESSOR_PREFIX.test(key));
+    const plain = members.find((key) => !engine.SHOP_PROCESSOR_PREFIX.test(key));
+    sparseDescriptor[descriptor ?? members[0]] = "travel";
+    sparsePlain[plain ?? members[0]] = "travel";
+  }
+  return { sparseDescriptor, sparsePlain };
 }
 
 /** One ledger's payments, import spans and dashboard source, to sort and count it in different ways. */
@@ -205,10 +227,13 @@ function recordRows(engine: Engine, groups: Group[], first: Map<string, Result>,
     const found = engine.shopIdentities(distinct);
     const identities = new Map(distinct.map((key, i) => [key, found[i]]));
     const learned = sortGroup(group, used.learned), changed = sortGroup(group, used.changed);
+    const sparse = used.sparseDescriptor && used.sparsePlain
+      ? [sortGroup(group, used.sparseDescriptor), sortGroup(group, used.sparsePlain)] : null;
     group.rows.forEach(({ id, payment }, i) => {
       if (Object.hasOwn(rows, id)) throw new Error(`Two inputs share the id ${id}`);
       rows[id] = plainJson({ merchantKey: keys[i], identity: identities.get(keys[i]), findShop: engine.findShop(payment),
-        none: first.get(id), learned: learned[i], changed: changed[i] });
+        none: first.get(id), learned: learned[i], changed: changed[i],
+        ...sparse ? { sparseDescriptor: sparse[0][i], sparsePlain: sparse[1][i] } : {} });
     });
   }
   return rows;
