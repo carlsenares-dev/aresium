@@ -124,33 +124,94 @@ const node = (): PrefixNode => ({ children: new Map(), best: "", lastWord: "" })
  * Name groups use their fewest-word, lexical first member, unless a prefix leads to a longer name's identity.
  * Last, a card descriptor "SHOP* PRODUCT" takes the identity of its plain shop "SHOP" when that key is supplied
  * too (see joinDescriptors).
+ * Payment services keep to their own shop. A key that names only a service (serviceOnly) is its own identity and
+ * joins nothing. A service descriptor ("SUMUP *BAECKEREI FIKTIV") never changes a plain key's identity: plain keys
+ * are grouped first, without them. Then a descriptor takes a plain group's identity when the same rules would put
+ * its seller (the cleaned text after the prefix) into that one group; otherwise descriptors group among
+ * themselves by their sellers alone, across services (see serviceDescriptors).
  * Identities of unknown names depend on the supplied set; callers must pass all keys they want to compare.
  */
 export function shopIdentities(keys: string[]): string[] {
-  const forms = new Map<string, string>();
-  const known = new Map<string, string>();
-  // Cleaned names of keys that are not descriptors, and each descriptor's cleaned name with its cleaned head.
+  const identities = new Map<string, string>();
+  const forms = new Map<string, string>(), known = new Map<string, string>();
+  // Cleaned names of keys that are not descriptors, and each card descriptor's cleaned name with its cleaned head.
   const plain = new Set<string>(), descriptors: [name: string, head: string][] = [];
+  const services: ServiceDescriptor[] = [];
   for (const key of new Set(keys)) {
     const text = cleaned(key);
+    if (!text) { identities.set(key, ""); continue; }
+    if (serviceOnly(key)) { identities.set(key, text); continue; }
+    const trimmed = key.trimStart();
+    if (SHOP_PROCESSOR_PREFIX.test(trimmed)) {
+      services.push({ key, name: text, seller: cleaned(trimmed.replace(SHOP_PROCESSOR_PREFIX, "")) });
+      continue;
+    }
     forms.set(key, text);
-    if (!text) continue;
-    const shop = knownShop(key, text);
-    if (shop && (!known.has(text) || shop < known.get(text)!)) known.set(text, shop);
+    remember(known, text, knownShop(key, text));
     const head = descriptorHead(key);
     if (head === null) plain.add(text);
-    // A payment processor's descriptor ("SUMUP *BAECKEREI") names the seller after the asterisk, not before;
-    // a seller platform's names another company.
-    else if (head !== text && !SHOP_PROCESSOR_PREFIX.test(key.trimStart()) && !SELLER_PLATFORM_HEAD.test(head)) {
-      descriptors.push([text, head]);
-    }
+    // A seller platform's descriptor names another company.
+    else if (head !== text && !SELLER_PLATFORM_HEAD.test(head)) descriptors.push([text, head]);
   }
-  const names = [...new Set(forms.values())].filter(Boolean).sort();
-  const identities = joinDescriptors(nameIdentities(names, known), descriptors, plain);
-  return keys.map((key) => {
-    const text = forms.get(key)!;
-    return text ? identities.get(text)! : "";
-  });
+  const names = [...new Set(forms.values())].sort();
+  const plainIdentities = joinDescriptors(nameIdentities(names, known), descriptors, plain);
+  for (const [key, text] of forms) identities.set(key, plainIdentities.get(text)!);
+  for (const [key, identity] of serviceDescriptors(services, names, known, plainIdentities)) identities.set(key, identity);
+  return keys.map((key) => identities.get(key)!);
+}
+
+/** A known shop for a name; with two, the lexical first. */
+function remember(known: Map<string, string>, name: string, shop: string | null) {
+  if (shop && (!known.has(name) || shop < known.get(name)!)) known.set(name, shop);
+}
+
+/** A payment service's descriptor: its key, its cleaned name and its seller (the cleaned text after the prefix). */
+type ServiceDescriptor = { key: string; name: string; seller: string };
+
+/**
+ * The identities of service descriptors, given the plain names, their known shops and their identities. The plain
+ * rules run once more with every seller added. A seller that lands in a group holding plain names of exactly one
+ * plain identity takes that identity; plain names keep theirs either way. A seller grouped with no plain name, or
+ * with plain names of two identities (it would bridge two shops), stays with the descriptors: they group by their
+ * sellers alone, and a group is named like any other, by a known shop or its fewest-word, lexical first member.
+ * serviceOnly already keeps apart a seller with no letter or only a service's name.
+ */
+function serviceDescriptors(services: ServiceDescriptor[], plainNames: string[], plainKnown: Map<string, string>,
+  plainIdentities: Map<string, string>): Map<string, string> {
+  const result = new Map<string, string>();
+  if (!services.length) return result;
+  const sellerShops = new Map<string, string>();
+  for (const { key, seller } of services) remember(sellerShops, seller, knownShop(key, seller));
+  const known = new Map(plainKnown);
+  for (const [seller, shop] of sellerShops) remember(known, seller, shop);
+  const combined = nameIdentities([...new Set([...plainNames, ...sellerShops.keys(), ...services.map((s) => s.seller)])].sort(), known);
+  const plainOf = new Map<string, Set<string>>();
+  for (const name of plainNames) {
+    const group = combined.get(name)!.identity;
+    plainOf.set(group, (plainOf.get(group) ?? new Set()).add(plainIdentities.get(name)!));
+  }
+  const apart: ServiceDescriptor[] = [];
+  for (const service of services) {
+    const found = plainOf.get(combined.get(service.seller)!.identity);
+    if (found?.size === 1) result.set(service.key, [...found][0]); else apart.push(service);
+  }
+  const sellers = nameIdentities([...new Set(apart.map((s) => s.seller))].sort(), sellerShops);
+  const groups = new Map<string, ServiceDescriptor[]>();
+  for (const service of apart) {
+    const group = sellers.get(service.seller)!.identity;
+    groups.set(group, [...groups.get(group) ?? [], service]);
+  }
+  for (const [group, members] of groups) {
+    const identity = sellers.get(members[0].seller)!.shop ? group : members.map((m) => m.name).reduce(fewerWords);
+    for (const { key } of members) result.set(key, identity);
+  }
+  return result;
+}
+
+/** The name with fewer words, then the lexical first. */
+function fewerWords(a: string, b: string): string {
+  const aWords = a.split(" ").length, bWords = b.split(" ").length;
+  return aWords < bWords || (aWords === bWords && a < b) ? a : b;
 }
 
 type NameIdentity = { identity: string; shop: boolean };
