@@ -275,7 +275,7 @@ test("who was paid decides: a name in the memo, across the two fields, or beside
   }
 });
 
-test("a learned Savings or Own transfers choice reaches another line of the same shop only without a GBP or USD home", () => {
+test("a learned Savings or Own transfers choice never reaches another line of the same shop, whatever the home", () => {
   const card = probe.get("spread-tesco-cc")!, store = probe.get("spread-tesco-stores")!;
   const savings = probe.get("spread-tesco-bank-savings")!, credit = probe.get("spread-ikea-family-credit")!;
   const ikea = probe.get("spread-ikea-store")!;
@@ -285,19 +285,17 @@ test("a learned Savings or Own transfers choice reaches another line of the same
   ];
   for (const [learnedFrom, choice, other, starter] of cases) {
     const learned = learn({}, learnedFrom, choice);
-    // One batch with lines of every home: the choice reaches the other line under no home and EUR, as it always has.
+    // One batch with lines of every home. Without a GBP or USD home the English list does not sort the other line.
     const batch = [under(learnedFrom, "GBP"), under(other, "GBP"), under(other, "USD"), under(other), under(other, "EUR")];
-    assert.deepEqual(sortPayments(batch, { categories: all, learned }), [
-      { categoryId: choice, source: "learned" }, { categoryId: starter, source: "starter" },
-      { categoryId: starter, source: "starter" }, { categoryId: choice, source: "learned" },
-      { categoryId: choice, source: "learned" },
-    ], `${choice} → ${other.description}`);
+    const alone = sortPayments(batch, { categories: all }).slice(1);
+    assert.deepEqual(sortPayments(batch, { categories: all, learned }), [{ categoryId: choice, source: "learned" }, ...alone],
+      `${choice} → ${other.description}`);
+    assert.deepEqual(alone.slice(0, 2), Array(2).fill({ categoryId: starter, source: "starter" }), other.description);
   }
   // A choice that counts still reaches it, also beside an earlier Own transfers choice of the same shop.
   const learned = learn(learn({}, card, OWN), { description: "TESCO 0123 QUARZFORD" }, "shopping");
-  assert.deepEqual(sortPayments([under(store, "GBP"), under(store)], { categories: all, learned }), [
-    { categoryId: "shopping", source: "learned" }, { categoryId: OWN, source: "learned" },
-  ]);
+  assert.deepEqual(sortPayments([under(store, "GBP"), under(store)], { categories: all, learned }),
+    Array(2).fill({ categoryId: "shopping", source: "learned" }));
 });
 
 test("a card bill to a shop's card stays unsorted through every later step; only its own learned choice sorts it", async () => {
