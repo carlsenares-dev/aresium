@@ -17,7 +17,8 @@ test("bare service names and company names are service-only keys", () => {
 });
 
 test("service references without letters are service-only merchant keys", () => {
-  for (const name of ["SUMUP *12345", "SUMUP _12345", "SUMUP *12", "SUMUP*12-34", "SumUp _ 12345"]) {
+  for (const name of ["SUMUP *12345", "SUMUP _12345", "SUMUP *12", "SUMUP*12-34", "SumUp _ 12345",
+    "SUMUP 12", "PAYONE *12345"]) {
     const [key] = keysFor(name);
     assert.deepEqual(serviceOnlyKeys([key]), [true], `${name} became "${key}"`);
   }
@@ -69,6 +70,7 @@ for (const [plain, descriptor] of [
   ["quarzbirke lagerverzeichnis", "stripe *quarzbirke lagerver"],
   ["kieselkrug", "sumup *kieselkrug gmbh"],
   ["zunderkrug", "stripe *zunderkrug* keramik"],
+  ["quarzkorb", "payone *quarzkorb"],
 ]) {
   test(`service seller "${descriptor}" joins plain shop "${plain}"`, () => {
     const [identity] = shopIdentities([plain]);
@@ -115,6 +117,12 @@ test("each service-only key keeps its identity and joins no other key", () => {
       assert.notEqual(identity, identities.get(other), `${key} / ${other}`);
     }
   }
+});
+
+test("a service-only reference keeps its identity separate from the bare service", () => {
+  const keys = ["sumup", "sumup _"];
+  const [bare, reference] = shopIdentities(keys);
+  assert.notEqual(bare, reference, keys.join(" / "));
 });
 
 test("a descriptor whose seller is a bare service stays apart", () => {
@@ -221,4 +229,17 @@ test("a bare service rule applies only to payments with the same merchant key", 
   assert.deepEqual(results.slice(0, 2), [groceryRule, groceryRule]);
   assert.deepEqual(results.slice(2).map(({ source }) => source === "learned"), [false, false, false, false],
     `merchant keys: ${JSON.stringify(payments.map(merchantKey))}; results: ${JSON.stringify(results)}`);
+});
+
+test("learned categories stay separate for a plain shop and a similarly spelled service descriptor", () => {
+  const payments = paymentsFor("SumUp Quarzkorb", "SUMUP *Quarzkorb");
+  const keys = payments.map(merchantKey);
+  assert.notEqual(keys[0], keys[1]);
+  const results = payments.map((payment, index) => {
+    const learned = learn({}, payment, "groceries");
+    const [other] = sortPayments([payments[1 - index]], { categories: DEFAULT_CATEGORIES, learned });
+    return other;
+  });
+  assert.deepEqual(results.map(({ source }) => source === "learned"), [false, false],
+    `merchant keys: ${JSON.stringify(keys)}; identities: ${JSON.stringify(shopIdentities(keys))}; results: ${JSON.stringify(results)}`);
 });
