@@ -5,10 +5,15 @@ A category the person sets on a payment is learned under the payment's **merchan
 dates, legal forms and a trailing town removed. Stored keys never change.
 
 **Shop identities** (`shopIdentities`, `src/engine/sorting/shop-identity.ts`) group the keys of one shop, so a choice
-learned on one key also sorts the shop's other spellings: a known shop from the shop list, the same words in another
+learned on one key can also sort the shop's other spellings: a known shop from the shop list, the same words in another
 order, the same first and last words (not for names that start with a payment service's name, see below), a cut-off
 name, and a card descriptor ("FIKTIVA* CLOUD") with its plain shop.
 An identity depends on the set of keys it is given.
+
+A learned category that counts (spending, income, the person's own categories) reaches the shop's other spellings; where
+several keys of one identity have such a choice, a key without its own takes that of the lexical first key. A learned
+category that leaves the totals (Savings & investing, Own transfers) sorts only payments with exactly that merchant key,
+under every home currency, and never keeps another key's counting choice from reaching the rest of the shop.
 
 ## Payment services
 
