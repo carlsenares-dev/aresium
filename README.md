@@ -34,6 +34,9 @@ confirmation. Pass the confirmed layout back to the reader to import the file.
 What the readers do with odd and broken files (limits for amounts, dates and names, and which files they refuse):
 [docs/odd-input.md](docs/odd-input.md).
 
+How a learned category reaches a shop's other payments, and why payment services such as SumUp or Klarna keep to
+the shop they were paid for: [docs/merchant-keys.md](docs/merchant-keys.md).
+
 ## Try it
 
 With Node.js 24:
