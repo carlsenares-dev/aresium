@@ -13,7 +13,7 @@
 //   positive amount, so that category shows only the cash without a receipt and the total spending stays the same.
 //   What it takes from cash received needs no row: that cash counted as income, and its spending counts where it is.
 // - The Cash page (`cashView`) lists every cash movement from the wallet's side. It is a view and counts nowhere.
-import type { CashMonth, CashMovement, CashView } from "../counting.js";
+import { unaccountedCash, type CashMonth, type CashMovement, type CashView } from "../counting.js";
 import { isHome } from "../readers/compat/util.js";
 import { dayNumber, parseDay } from "../dates.js";
 import { findShop } from "../sorting/starter-rules.js";
@@ -193,5 +193,5 @@ export function cashView(count: ReceiptCount, categoryName: (category: string | 
   for (const [key, m] of tally) {
     months[key] = { withdrawn: m.withdrawn / 100, received: m.received / 100, spent: m.spent / 100, unaccounted: m.unaccounted / 100 };
   }
-  return { months, movements };
+  return { months, unaccounted: unaccountedCash(months), movements };
 }

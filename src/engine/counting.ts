@@ -44,6 +44,8 @@ export interface ReceiptMarks {
 export interface CashView {
   /** Per month ("YYYY-MM") with any cash movement; a month without one is left out. */
   months: Record<MonthKey, CashMonth>;
+  /** What the withdrawals of every month still hold: the months' `unaccounted` added up in cents (0 without one). */
+  unaccounted: number;
   /** Every cash movement, by date, the newest last (on one day the money in first). */
   movements: CashMovement[];
 }
@@ -74,6 +76,9 @@ export interface CashMovement {
   /** Cash in: what it still holds after everything that took from it. Cash out: null. */
   left: number | null;
 }
+/** All cash the withdrawals still hold, in units of the home currency; the cents add up exactly. */
+export const unaccountedCash = (months: CashView["months"]): number =>
+  Object.values(months).reduce((cents, month) => cents + Math.round(month.unaccounted * 100), 0) / 100;
 export interface SourceTxn extends ReceiptMarks, PaybackMarks {
   id: string; date: string; amount: number; categoryName: string; tags: string[]; place: string; city: string;
 }
@@ -85,7 +90,8 @@ export interface DashboardSource {
   categories: Category[]; months: Month[]; transactions: SourceTxn[];
   balanceByDay: Record<string, number | null>; openingBalance: number | null;
   databaseCategoryNames: string[]; // recategorise targets; excludes dashboard-only categories
-  cash?: CashView; // the Cash page; present when receipts or manual cash inputs are supplied
+  // The Cash page; present when receipts or manual cash inputs are supplied. The dashboard adds up a missing `unaccounted`.
+  cash?: Omit<CashView, "unaccounted"> & Partial<Pick<CashView, "unaccounted">>;
   paybacksIgnored?: PaybackIgnored[];
   balanceUncertainDays?: BalanceUncertainDay[];
 }
@@ -281,7 +287,7 @@ export function buildDashboard(source: DashboardSource, integerCents = false): D
     },
     ...(source.balanceUncertainDays?.length
       ? { balanceUncertainDays: source.balanceUncertainDays.map((day) => ({ ...day })) } : {}),
-    ...(source.cash ? { cash: source.cash } : {}),
+    ...(source.cash ? { cash: { ...source.cash, unaccounted: source.cash.unaccounted ?? unaccountedCash(source.cash.months) } } : {}),
     ...(source.paybacksIgnored?.length ? { paybacksIgnored: source.paybacksIgnored.map((link) => ({ ...link })) } : {}),
   };
 }

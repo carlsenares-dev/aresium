@@ -122,7 +122,7 @@ test("a card receipt joined to its bank payment adds nothing: the payment counts
   const without = buildDashboardSource({ transactions: [salary, shop], categories, today: "2026-02-27" });
   const { source: { cash, ...source } } = both([salary, shop], [receipt("r1", "2026-02-02", 25, "card", { paymentId: "bank", category: "Coffee & snacks" })]);
   assert.deepEqual(source, without);
-  assert.deepEqual(cash, { months: {}, movements: [] });
+  assert.deepEqual(cash, { months: {}, unaccounted: 0, movements: [] });
 });
 
 test("a card receipt not joined yet counts on its own, provisional, until its bank payment comes", () => {
@@ -353,6 +353,7 @@ test("the Cash page over two months: every movement from the wallet's side, and 
       "2026-01": { withdrawn: 100, received: 50, spent: 30, unaccounted: 50 },
       "2026-02": { withdrawn: 60, received: 0, spent: 80, unaccounted: 50 },
     },
+    unaccounted: 100,
     movements: [
       { id: "atm1", date: "2026-01-10", amount: 100, kind: "withdrawal", place: "Bargeldauszahlung Geldautomat Fiktivbank", category: "Cash",
         paidFrom: null, coveredBy: ["r1", "r2"], left: 50 },
@@ -376,6 +377,19 @@ test("the Cash page over two months: every movement from the wallet's side, and 
   const { cash, ...counted } = dashboard;
   assert.deepEqual(buildDashboard({ ...source, cash: undefined }), counted);
   assert.deepEqual([dashboard.total.expense, dashboard.total.income], [25 + 210 + 5, 1550]);
+});
+
+test("all cash not accounted for: every month's withdrawals in exact cents, 0 for an empty Cash page, absent without one", () => {
+  const transactions = [withdrawal("2026-01-10", -10.1, { id: "a" }), withdrawal("2026-02-10", -10.1, { id: "b" }), withdrawal("2026-03-10", -10.1, { id: "c" })];
+  const { source, dashboard } = both(transactions, [receipt("r", "2026-03-11", 0.01, "cash"), gift("gift", "2026-03-20", 50)]);
+  assert.equal(source.cash!.unaccounted, 30.29, "without the money received, and with no rounding remainder");
+  assert.equal(dashboard.cash!.unaccounted, 30.29);
+  assert.equal(both([], []).dashboard.cash!.unaccounted, 0);
+  assert.equal("cash" in buildDashboard(buildDashboardSource({ categories, today: "2026-04-01", transactions })), false);
+  // A Cash page handed in without the sum gets it; one with it keeps it.
+  const { unaccounted, ...cash } = source.cash!;
+  assert.deepEqual(buildDashboard({ ...source, cash }), dashboard);
+  assert.deepEqual(buildDashboard(source).cash, source.cash);
 });
 
 test("cash beyond the bank: a wrong direction, kind or paidFrom is refused by id; money received is cash only", () => {

@@ -26,7 +26,15 @@ type Expected = string | { digest: string; fields: string[] };
 const answers = new Map<string, Expected>(Object.entries(
   JSON.parse(readFileSync(new URL("./testing/accounts.json", import.meta.url), "utf8")),
 ));
-function check(label: string, value: unknown) {
+// The digests are of dashboards without the Cash page's sum: it must follow from the months, and nothing else may differ.
+function withoutDerivedFields(value: unknown) {
+  const { cash, ...rest } = value as Partial<ReturnType<typeof buildLedgerDashboard>>;
+  const { unaccounted, ...page } = cash ?? {};
+  if (cash) assert.equal(unaccounted, Object.values(cash.months).reduce((n, m) => n + Math.round(m.unaccounted * 100), 0) / 100);
+  return { ...rest, ...(cash ? { cash: page } : {}) };
+}
+function check(label: string, full: unknown) {
+  const value = withoutDerivedFields(full);
   const answer = answers.get(label);
   assert.ok(answer, label);
   if (typeof answer === "string") {
