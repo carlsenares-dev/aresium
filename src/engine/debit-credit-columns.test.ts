@@ -28,7 +28,7 @@ function firstConfirmed(file: PairFile) {
 }
 
 for (const file of READ_AS_PAIR) {
-  const { title, columns, amounts, balances, sameAsOrdinary } = file;
+  const { title, columns, amounts, balances, currencies, sameAsOrdinary } = file;
   test(`read as money out and money in: ${title}`, () => {
     const guess = engine.guessCsvLayout(file.text, optionsOf(file));
     const { first, confirmed } = firstConfirmed(file);
@@ -39,6 +39,7 @@ for (const file of READ_AS_PAIR) {
     assert.ok(!guess.unsure.includes("amount") && !guess.unsure.includes("sign"));
     assert.deepEqual(confirmed.map((t) => t.amount), amounts);
     if (balances) assert.deepEqual(confirmed.map((t) => t.balance), balances);
+    if (currencies) assert.deepEqual(confirmed.map((t) => t.currency), currencies);
     if (sameAsOrdinary) {
       const before = recorded[title].withOptions as Extract<PairRecord, { payments: string[] }>;
       const kept = ([, amount, currency, , , , id]: string[]) => [amount, currency, id];
@@ -61,7 +62,9 @@ const named = (title: string) => [...READ_AS_PAIR, ...LEFT_TO_THE_ORDINARY_GUESS
 test("the two sides swapped are offered after a pair, unless a balance proves the direction", () => {
   for (const [title, swapped] of [["no balance", ["12.00", "-100.00", "3.50"]], ["marks that agree", ["12.00", "-100.00", "3.50"]],
     ["whole yen", ["1200.00", "-15000.00", "350.00"]], ["a filtered list whose balance fits neither way", ["12.00", "-100.00", "3.50"]],
-    ["whole balances that rise with each debit under an unknown label", ["12.00", "3.50", "20.00"]]] as const) {
+    ["whole balances that rise with each debit under an unknown label", ["12.00", "3.50", "20.00"]],
+    ["equal amounts whose balance fits both ways", ["12.00", "12.00", "12.00"]],
+    ["one balance column beside payments in two currencies", ["20.00", "-5.00", "10.00"]]] as const) {
     const [first, second] = readingsOf(named(title));
     assert.deepEqual(money(second.layout.columns), { debit: first.layout.columns.credit, credit: first.layout.columns.debit }, title);
     assert.deepEqual([second.reason, second.preview.map((t) => t.amount)], ["debitCredit", swapped], title);

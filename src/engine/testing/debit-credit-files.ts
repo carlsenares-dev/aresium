@@ -12,6 +12,7 @@ export type ReadAsPair = PairFile & {
   columns: { debit: number; credit: number; balance?: number };
   amounts: string[];
   balances?: string[];
+  currencies?: string[];
   sameAsOrdinary?: true; // money both ways with debit on the left: the ordinary guess has these payments in its first reading too
 };
 
@@ -81,6 +82,11 @@ export const READ_AS_PAIR: ReadAsPair[] = [
   both("a filtered list whose balance fits neither way", table("Debit Amount,Credit Amount,Balance", "12.00,,500.00", ",100.00,900.00", "3.50,,120.00"), { ...PAIR, balance: 4 }),
   { title: "whole balances that move with amounts in cents", columns: PAIR, amounts: ["-12.00", "100.00", "-3.00"], sameAsOrdinary: true,
     text: table("Debit Amount,Credit Amount,Balance", "12.00,,1088", ",100.00,1188", "3.00,,1185") },
+  { title: "equal amounts whose balance fits both ways", home: "USD", columns: PAIR, amounts: ["-12.00", "-12.00", "-12.00"],
+    text: table("Debit Amount,Credit Amount,Balance", "12.00,,112", "12.00,,124", "12.00,,136") },
+  { title: "one balance column beside payments in two currencies", home: "JPY", columns: { ...PAIR, balance: 5 }, amounts: ["-20.00", "5.00", "-10.00"],
+    currencies: ["JPY", "USD", "JPY"], sameAsOrdinary: true,
+    text: table("Debit Amount,Credit Amount,Currency,Balance", "20.00,,JPY,1000", ",5.00,USD,1020", "10.00,,JPY,1010") },
   { title: "a closing balance on the last row only beside sequential numbers", columns: { ...PAIR, balance: 4 }, amounts: ["-12.00", "-1.00"],
     text: table("Debit Amount,Credit Amount,Balance,Transaction ID", "12.00,,,1000", "1.00,,87.00,1001") },
   { title: "transaction ids that rise by the amounts", columns: PAIR, amounts: ["-1.00", "-1.00"], text: table("Debit Amount,Credit Amount,Transaction ID", "1.00,,1000", "1.00,,1001") },
@@ -89,7 +95,7 @@ export const READ_AS_PAIR: ReadAsPair[] = [
   { title: "a category that looks like a mark", columns: PAIR, amounts: ["-12.00", "-3.50", "-20.00"], text: table("Debit Amount,Credit Amount,Category", "12.00,,Credit", "3.50,,Shopping", "20.00,,") },
   onlyAsPair(both("marks that agree", table("Debit Amount,Credit Amount,Type", "12.00,,D", ",100.00,C", "3.50,,D"))),
   both("a minus on every debit", table("Debit Amount,Credit Amount", "-12.00,", ",100.00", "-3.50,")),
-  { title: "a currency in the credit label only", columns: PAIR, amounts: ["150.00", "20.50"], text: table("Debit Amount,Credit Amount (USD)", ",150.00", ",20.50") },
+  { title: "a currency in the credit label only", columns: PAIR, amounts: ["150.00", "20.50"], currencies: ["USD", "USD"], text: table("Debit Amount,Credit Amount (USD)", ",150.00", ",20.50") },
 
   // Known limits: the labels decide, whatever the other column says.
   { title: "whole balances that rise with each debit under an unknown label", columns: PAIR, amounts: ["-12.00", "-3.50", "-20.00"],

@@ -116,9 +116,11 @@ export function clearMoneyPair({ columns, booked, read, hasDecimals, ordinary, w
 }
 
 // The last condition, on the payments as read with the pair: a balance that moves only the other way round (a ledger seen
-// from the bank's side) speaks against it. Null where the balance fits neither way, or there is none.
+// from the bank's side) speaks against it. Null where the balance fits neither way or both (equal amounts one after
+// another), or there is none. Balances after payments in two currencies are not compared.
 export function balanceDirection(payments: readonly BankTxn[]): "labelled" | "reversed" | null {
-  const balances = payments.map((t) => ({ amount: t.balance ?? null }));
+  const balances = payments.map((t) => ({ amount: t.balance ?? null, currency: t.currency }));
   const fits = (amounts: string[]) => balanceFits(amounts, balances) >= 0.8;
-  return fits(payments.map((t) => t.amount)) ? "labelled" : fits(payments.map((t) => negate(t.amount))) ? "reversed" : null;
+  const labelled = fits(payments.map((t) => t.amount)), reversed = fits(payments.map((t) => negate(t.amount)));
+  return labelled === reversed ? null : labelled ? "labelled" : "reversed";
 }

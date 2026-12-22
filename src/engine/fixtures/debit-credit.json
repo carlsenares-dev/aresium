@@ -1582,6 +1582,94 @@
    ]
   }
  },
+ "equal amounts whose balance fits both ways": {
+  "withoutOptions": {
+   "asks": {
+    "columns": {
+     "date": 0,
+     "amount": 2,
+     "text": [
+      1
+     ]
+    },
+    "numbers": "en",
+    "unsure": [
+     "sign",
+     "counterparty"
+    ],
+    "missing": [],
+    "confidence": 0.63
+   },
+   "readings": [
+    " {\"date\":0,\"amount\":2,\"text\":[1]} en   12.00,12.00,12.00",
+    "invertSign {\"date\":0,\"amount\":2,\"text\":[1]} en  true -12.00,-12.00,-12.00",
+    "counterpartyText {\"date\":0,\"amount\":2,\"counterparty\":[1]} en   12.00,12.00,12.00"
+   ],
+   "payments": [
+    "2026-02-03T00:00:00.000Z|12.00|EUR|||Fiktiv Markt|5b2dec98b7eb503bbc9fc1c3",
+    "2026-02-04T00:00:00.000Z|12.00|EUR|||Fiktiv Werke|1c5428a1fba1df12a66445c8",
+    "2026-02-05T00:00:00.000Z|12.00|EUR|||Fiktiv Cafe|63461b91e24becf59f2875de"
+   ]
+  }
+ },
+ "one balance column beside payments in two currencies": {
+  "withoutOptions": {
+   "asks": {
+    "columns": {
+     "date": 0,
+     "amount": 2,
+     "text": [
+      1
+     ],
+     "currency": 4
+    },
+    "numbers": "en",
+    "unsure": [
+     "sign",
+     "counterparty"
+    ],
+    "missing": [],
+    "confidence": 0.42
+   },
+   "readings": [
+    "debitCredit {\"date\":0,\"text\":[1],\"currency\":4,\"debit\":2,\"credit\":3} en   -20.00,5.00,-10.00",
+    "debitCredit {\"date\":0,\"text\":[1],\"currency\":4,\"debit\":3,\"credit\":2} en   20.00,-5.00,10.00"
+   ],
+   "payments": [
+    "2026-02-03T00:00:00.000Z|-20.00|JPY|||Fiktiv Markt|21f919231d921178bf99a75e",
+    "2026-02-04T00:00:00.000Z|5.00|USD|||Fiktiv Werke|17c1d633340e0a4957f25b24",
+    "2026-02-05T00:00:00.000Z|-10.00|JPY|||Fiktiv Cafe|e5f9b9589d44a11f381a9a4d"
+   ]
+  },
+  "withOptions": {
+   "asks": {
+    "columns": {
+     "date": 0,
+     "amount": 2,
+     "text": [
+      1
+     ],
+     "currency": 4
+    },
+    "numbers": "en",
+    "unsure": [
+     "sign",
+     "counterparty"
+    ],
+    "missing": [],
+    "confidence": 0.42
+   },
+   "readings": [
+    "debitCredit {\"date\":0,\"text\":[1],\"debit\":2,\"credit\":3,\"currency\":4} en   -20.00,5.00,-10.00",
+    "debitCredit {\"date\":0,\"text\":[1],\"debit\":3,\"credit\":2,\"currency\":4} en   20.00,-5.00,10.00"
+   ],
+   "payments": [
+    "2026-02-03T00:00:00.000Z|-20.00|JPY|||Fiktiv Markt|21f919231d921178bf99a75e",
+    "2026-02-04T00:00:00.000Z|5.00|USD|||Fiktiv Werke|17c1d633340e0a4957f25b24",
+    "2026-02-05T00:00:00.000Z|-10.00|JPY|||Fiktiv Cafe|e5f9b9589d44a11f381a9a4d"
+   ]
+  }
+ },
  "a closing balance on the last row only beside sequential numbers": {
   "withoutOptions": {
    "asks": {
