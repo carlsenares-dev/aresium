@@ -60,6 +60,31 @@ function wordScore(header, role) {
   return best;
 }
 
+// The amount words that can stand beside money out or money in in one label ("Debit Amount", "Umsatz Soll"). "Total" and
+// "Summe" are left out: a column with one of them and "Soll" holds a sum, not a payment.
+const PAIR_AMOUNTS = ["amount", "betrag", "umsatz"];
+const PAIR_LABELS = new Map(["debit", "credit"].flatMap((side) => WORDS[side].flatMap((word) => [
+  [word, { side, compound: false }],
+  ...PAIR_AMOUNTS.flatMap((amount) => [word + amount, amount + word].map((label) => [label, { side, compound: true }])),
+])));
+
+// What a whole label says: money out or money in, on its own ("Soll") or with an amount word ("Soll Betrag"). Null for
+// any other label, also one that names both or says more ("Debit/Credit", "Original Debit Amount").
+function pairLabel(header) {
+  return PAIR_LABELS.get(headerKey(header)) ?? null;
+}
+
+// The sides of money a label names anywhere in it, looser than pairLabel: "Soll/Haben", "Original Debit Amount".
+function namedSides(header) {
+  const words = header.split(/[^\p{L}\p{N}]+/u).map(pairLabel);
+  return ["debit", "credit"].filter((side) => wordScore(header, side) > 0 || words.some((label) => label?.side === side));
+}
+
+// Whole labels of a column that is the payment's one amount.
+const OWN_AMOUNTS = new Set([...WORDS.amount, "paymentamount", "transactionamount", "bookingamount", "buchungsbetrag",
+  "umsatzbetrag", "zahlungsbetrag", "transaktionsbetrag"]);
+const isOwnAmount = (header) => OWN_AMOUNTS.has(headerKey(header));
+
 // Sharing requires the whole label to be recognisable. The guesser can rank partial matches for local imports,
 // but arbitrary text containing a header word must not qualify as a header to send.
 function hasHeaderWords(header, columns) {
@@ -81,4 +106,4 @@ function hasHeaderWords(header, columns) {
     && matches(columns.credit, ["credit", "amount"], moneySuffixes);
 }
 
-module.exports = { headerKey, wordScore, hasHeaderWords };
+module.exports = { headerKey, wordScore, hasHeaderWords, pairLabel, namedSides, isOwnAmount };

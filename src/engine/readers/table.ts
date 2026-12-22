@@ -154,7 +154,8 @@ function guessedProfileIds(
   if (!nominated || layout.invertSign !== nominated.invertSign || idColumns.some((role) =>
     JSON.stringify(layout.columns[role]) !== JSON.stringify(nominated.columns[role]))) return undefined;
   try {
-    const { guess, payments } = analyseCsvTable({ rows, separator: layout.separator });
+    // Without the rule for a labelled pair of amount columns: the ids stay those of the guess with one amount.
+    const { guess, payments } = analyseCsvTable({ rows, separator: layout.separator }, undefined, false, false);
     const guessedColumns = guess.layout?.columns;
     if (guess.headerRow !== headerIndex || !guessedColumns ||
       (["amount", "debit", "credit"] as const).some((role) => guessedColumns[role] !== layout.columns[role])) return undefined;

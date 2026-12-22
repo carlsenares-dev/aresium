@@ -9,3 +9,6 @@ export function hasHeaderWords(header: string[], columns: {
   debit?: number;
   credit?: number;
 }): boolean;
+export function pairLabel(header: string): { side: "debit" | "credit"; compound: boolean } | null;
+export function namedSides(header: string): ("debit" | "credit")[];
+export function isOwnAmount(header: string): boolean;

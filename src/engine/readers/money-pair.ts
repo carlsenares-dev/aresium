@@ -1,0 +1,101 @@
+// "Debit Amount" and "Credit Amount", "Umsatz Soll" and "Umsatz Haben": two columns whose whole labels say money out and
+// money in. Their amount word alone would make one of them the file's one amount and lose the other. Only one clear pair
+// counts; the guess (guess.ts) decides every other file by its header words and values.
+import { isOwnAmount, namedSides, pairLabel, wordScore } from "./header-words.cjs";
+import { signMark } from "./table.js";
+import { decodeCurrencyCell, headerCodes, monetaryHeading, readMonetaryCell } from "./values.js";
+import type { ColumnInfo } from "./types.js";
+
+type Side = "debit" | "credit";
+const SIDES: readonly Side[] = ["debit", "credit"];
+const other = (side: Side): Side => (side === "debit" ? "credit" : "debit");
+const isZero = (amount: string) => /^-?0\.0+$/.test(amount);
+
+// `booked`: the rows that count as payments. `read`: an amount cell in the file's number format, null for anything else.
+export function clearMoneyPair(
+  columns: readonly ColumnInfo[], booked: readonly string[][], read: (cell: string) => string | null,
+): Record<Side, number> | null {
+  const cell = (row: string[], j: number) => (row[j] ?? "").trim();
+  const labels = columns.map((col) => pairLabel(monetaryHeading(col.header)));
+  const [debits, credits] = SIDES.map((side) => columns.filter((_, j) => labels[j]?.side === side));
+  if (debits.length !== 1 || credits.length !== 1) return null;
+  const pair = { debit: debits[0].index, credit: credits[0].index };
+  // Two bare labels ("Debit", "Credit") hold no amount word and are found by their words.
+  if (!SIDES.some((side) => labels[pair[side]]!.compound)) return null;
+  if (SIDES.some((side) => columns[pair[side]].kind === "date")) return null;
+
+  // The amount in each booked row, null where the cell is blank or zero. The two are never both filled.
+  const amounts = { debit: [] as (string | null)[], credit: [] as (string | null)[] };
+  for (const row of booked) {
+    for (const side of SIDES) {
+      const value = cell(row, pair[side]);
+      const amount = value === "" ? null : read(value);
+      if (value !== "" && amount === null) return null;
+      amounts[side].push(amount !== null && !isZero(amount) ? amount : null);
+    }
+    if (amounts.debit.at(-1) && amounts.credit.at(-1)) return null;
+  }
+  const filled = (side: Side) => booked.filter((_, i) => amounts[side][i] !== null);
+  if (SIDES.every((side) => filled(side).length === 0)) return null;
+
+  const rest = columns.filter((col) => col.index !== pair.debit && col.index !== pair.credit && col.kind !== "date");
+  const holdsAmounts = ({ index, kind }: ColumnInfo) => {
+    const cells = booked.map((row) => cell(row, index)).filter(Boolean).map(read);
+    return (kind === "amount" || cells.every((v) => v !== null)) && cells.some((v) => v !== null && !isZero(v));
+  };
+  // The file has one amount column of its own, or more columns for money out or in (another currency, before tax).
+  const wholeNumbers = SIDES.every((side) => columns[pair[side]].kind !== "amount");
+  const competes = (col: ColumnInfo) => {
+    const heading = monetaryHeading(col.header);
+    if (isOwnAmount(heading)) return holdsAmounts(col);
+    if (namedSides(heading).length === 0 || wordScore(heading, "balance") > 0) return false;
+    // Without decimals only an amount word tells such a column from a card number or a creditor id.
+    return (col.kind === "amount" || wholeNumbers || wordScore(heading, "amount") > 0) && holdsAmounts(col);
+  };
+  if (rest.some(competes)) return null;
+
+  // Signs: money in is never negative, and money out is either always or never written with a minus.
+  const signs = (side: Side) => new Set(booked.flatMap((row, i) => {
+    const amount = amounts[side][i];
+    return amount === null ? [] : amount.startsWith("-") ? "-" : cell(row, pair[side]).includes("+") ? "+" : "none";
+  }));
+  if (signs("credit").has("-") || signs("debit").has("+") || signs("debit").size > 1) return null;
+
+  // A column of marks (S/H, Debit/Credit) that says the other side for a payment. A column of nothing but "-" marks nothing.
+  for (const { index } of rest) {
+    const cells = booked.map((row) => cell(row, index));
+    const written = cells.filter(Boolean);
+    if (written.every((v) => v === "-") || !written.every((v) => signMark(v) !== null)) continue;
+    if (cells.some((v, i) => SIDES.some((side) => amounts[side][i] !== null && signMark(v) === other(side)))) return null;
+  }
+
+  // Currencies: one for both, by the labels, the cells and a currency column of either side ("Debit Currency").
+  const units = { debit: new Set<string>(), credit: new Set<string>() };
+  const labelsOf = (side: Side) => rest.filter((col) => wordScore(col.header, "currency") > 0
+    && namedSides(col.header).join() === side);
+  const code = (row: string[], j: number) => {
+    const unit = decodeCurrencyCell(cell(row, j));
+    return unit.kind === "valid" ? unit.code : undefined;
+  };
+  for (const side of SIDES) {
+    const named = headerCodes(columns[pair[side]].header);
+    if (named.length > 1) return null;
+    for (const unit of named) units[side].add(unit);
+    for (const row of filled(side)) {
+      const { unit } = readMonetaryCell(cell(row, pair[side]), "de");
+      if (unit.kind === "conflicting") return null;
+      if (unit.kind === "valid") units[side].add(unit.code);
+      for (const col of labelsOf(side)) {
+        const written = code(row, col.index);
+        if (written) units[side].add(written);
+      }
+    }
+  }
+  if (units.debit.size && units.credit.size && ![...units.debit].some((unit) => units.credit.has(unit))) return null;
+  // A list of exchanges names both currencies in one row.
+  const exchanged = booked.some((row) => labelsOf("debit").some((out) => labelsOf("credit").some((inn) => {
+    const [from, to] = [code(row, out.index), code(row, inn.index)];
+    return from !== undefined && to !== undefined && from !== to;
+  })));
+  return exchanged ? null : pair;
+}

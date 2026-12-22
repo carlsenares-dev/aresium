@@ -98,6 +98,14 @@ Each names its trigger and its harm.
   than 0.00001) instead of refusing the file with `amountDecimals`; and `amountLimit` is checked on the summed
   amount, so a cell beyond the limit whose fee brings it below imports.
 - **A third decimal in a two-decimal currency** is rounded per payment, with the signs rounded differently (above).
+- **A file with "Debit Amount" and "Credit Amount" imported twice under two layouts.** Such a pair of labels is read as
+  money out and money in; a layout saved for the file with one of the two as its only amount still reads it as it was
+  confirmed. Trigger: that layout is gone and the file is imported again with the pair. Harm: a debit first read as
+  +12.00 is now -12.00 with another id, so the wrong row stays beside the right one until the first import is deleted. A
+  first import that was corrected to money out keeps its ids, and the second one adds the money that came in.
+- **Whole amounts with a comma and nothing that shows the number format.** Trigger: "Debit Amount" and "Credit Amount"
+  hold only cells such as `1,200` and `350`, in a currency with decimals. Harm: `1,200` could be 1.20 or 1200, so the
+  two labels are not read as a pair: no amount column is guessed, or only one of them, and the person picks the columns.
 - **PayPal slash dates where every day is 12 or below** are read month-first, as before: a day-first file with only
   such days swaps day and month.
 - **Characters that draw as blank.** Trigger: a lone surrogate (from a damaged UTF-16 file) or a character that shows
