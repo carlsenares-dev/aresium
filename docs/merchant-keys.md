@@ -27,7 +27,8 @@ list, `src/engine/sorting/services.ts`.
 - A **service descriptor** ("SUMUP *BAECKEREI FIKTIV", "PAYONE *BAECKEREI FIKTIV") keeps to its own shop, for every
   service on the list. Plain keys are grouped first without descriptors, so a descriptor never joins or renames plain
   groups. A descriptor takes a plain group's identity only when the same rules put its seller (the text after "*" or
-  "_") into exactly that group; otherwise descriptors group by their sellers alone, also across services.
+  "_") into exactly that group; otherwise descriptors group by their sellers alone, also across services. A seller
+  spelled like a plain key's name always goes with that key, and a seller on the shop list keeps its shop.
 - Some banks print a descriptor **without the star** ("SumUp Baeckerei Lumkeldstern"). Such a key is a plain key, but
   its first word is the service, so it never joins another by equal first and last words. The other rules still apply.
 
@@ -40,6 +41,13 @@ Limits:
 - `sumup quarzkorb` and `sumup *quarzkorb` share an identity on their own. When the descriptor finds its shop's plain
   key (`quarzkorb`) or the same shop behind another service, it goes with those, and the key without the star may stay
   apart.
+
+- A descriptor whose seller is spelled differently from its plain shop can leave it, or go with another one that fits
+  as well, when a key that fits both is added: the rules look at all supplied keys together. A cut-off seller goes with
+  the longest name it could be.
+- Without the star the service's name counts toward the prefix rule's 12 characters, so a short name joins a longer one
+  behind the same service (`sumup friseur`, `sumup friseur lumkeld`).
+- A seller whose whole name is company words (`stripe *bank technology`) counts as the service alone.
 
 A service-only key is not re-keyed by a seller, because no export the engine reads names the shop behind such a key.
 That stays so until an export shows two sellers behind one such key that a field the engine reads tells apart; then

@@ -189,9 +189,11 @@ function remember(known: Map<string, string>, name: string, shop: string | null)
 type ServiceDescriptor = { key: string; name: string; seller: string; shop: string | null };
 
 /**
- * The identities of service descriptors, given the plain names, their known shops and their identities. The plain
- * rules run once more with every seller added. A seller that lands in a group holding plain names of exactly one
- * plain identity takes that identity; plain names keep theirs either way. A seller grouped with no plain name, or
+ * The identities of service descriptors, given the plain names, their known shops and their identities. A seller
+ * spelled like a plain name takes that name's identity, whatever else is supplied, and a seller that is a known
+ * shop keeps that shop. For the others the plain rules run once more with every seller added. A seller that lands
+ * in a group holding plain names of exactly one plain identity takes that identity; plain names keep theirs either
+ * way. A seller grouped with no plain name, or
  * with plain names of two identities (it would bridge two shops), stays with the descriptors: they group by their
  * sellers alone, and a group is named like any other, by a known shop or its fewest-word, lexical first member.
  * serviceOnly already keeps apart a seller with no letter or only a service's name.
@@ -212,7 +214,9 @@ function serviceDescriptors(services: ServiceDescriptor[], plainNames: string[],
   }
   const apart: ServiceDescriptor[] = [];
   for (const service of services) {
-    const found = plainOf.get(combined.get(service.seller)!.identity);
+    const exact = plainIdentities.get(service.seller);
+    if (exact !== undefined) { result.set(service.key, exact); continue; }
+    const found = sellerShops.has(service.seller) ? undefined : plainOf.get(combined.get(service.seller)!.identity);
     if (found?.size === 1) result.set(service.key, [...found][0]); else apart.push(service);
   }
   const sellers = nameIdentities([...new Set(apart.map((s) => s.seller))].sort(), sellerShops);

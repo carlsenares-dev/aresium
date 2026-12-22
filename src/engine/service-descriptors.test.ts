@@ -36,6 +36,12 @@ const cases: [label: string, keys: string[], expected: string[]][] = [
   // Its seller matches one plain shop by its words and another by its first and last words: it joins neither.
   ["a descriptor that would join two plain shops stays apart", ["sumup *werkstatt lumkeld", "lumkeld werkstatt", "werkstatt nord lumkeld"],
     ["sumup werkstatt lumkeld", "lumkeld werkstatt", "werkstatt nord lumkeld"]],
+  // The other descriptor fits both plain shops and so ties their groups together.
+  ["a descriptor spelled like its plain shop stays with it beside one that fits two shops",
+    ["sumup *lumkeld werkstatt", "klarna *werkstatt lumkeld", "lumkeld werkstatt", "werkstatt nord lumkeld"],
+    ["lumkeld werkstatt", "klarna werkstatt lumkeld", "lumkeld werkstatt", "werkstatt nord lumkeld"]],
+  ["descriptors of a known shop never take an unknown shop's identity",
+    ["cafe sonne lumkeld", "sumup *cafe rewe lumkeld", "klarna *rewe"], ["cafe sonne lumkeld", "rewe", "rewe"]],
   ["a descriptor never joins a plain key that only shares the service's name", ["sumup *baeckerei fiktiv", "sumup baeckerei"],
     ["sumup baeckerei fiktiv", "sumup baeckerei"]],
 ];
@@ -102,6 +108,13 @@ test("a rule learned on one shop's descriptor leaves another shop alone behind s
   const otherService = pay("MOLLIE *DAXLORN LUMKELDSTERN"), plain = pay("Daxlorn Lumkeldstern");
   assert.deepEqual(sortWith([shop, sibling, otherService, plain], { [merchantKey(shop)]: "travel" }),
     ["travel", null, "travel", "travel"]);
+});
+
+test("a rule on an unknown shop does not sort a known shop's descriptors, nor the other way round", () => {
+  const rows = [pay("Cafe Sonne Lumkeld"), pay("SUMUP *CAFE REWE LUMKELD"), pay("KLARNA *REWE")];
+  const [cafe, ...known] = sortWith(rows, {});
+  assert.deepEqual(sortWith(rows, { [merchantKey(rows[0])]: "travel" }), ["travel", ...known]);
+  assert.deepEqual(sortWith(rows, { [merchantKey(rows[2])]: "travel" }), [cafe, "travel", "travel"]);
 });
 
 test("shops after a service's name without a separator do not join by their first and last words", () => {
