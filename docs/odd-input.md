@@ -112,9 +112,10 @@ Each names its trigger and its harm.
   Trigger: "Local Amount" in the account's currency, and a "Balance" that moves by it. Harm: the pair is offered first,
   although the account is kept in the local amounts; those are a later reading.
 - **Whole numbers under "Debit Amount" and "Credit Amount" in a currency with decimals.** Trigger: more than half of the
-  amounts on one side are written without decimals (`12`, `1.500`), whatever currency the label names; or the file is in
-  yen while the currency of the reader options is the euro. Harm: the two are not read as a pair. No amount column is
-  guessed, or only one of them, and the person picks the columns.
+  amounts on one side are written without decimals (`12`, `1.500`, or a bare `0` on the unused side), whatever currency
+  the label names; or the file is in yen while the currency of the reader options is the euro. Harm: the two are not read
+  as a pair. No amount column is guessed, or only one of them, so the payments of the other side are missing until the
+  person picks the columns.
 - **"Debit Amount" and "Credit Amount" read without reader options.** The rule for the pair is off. Harm: the guess takes
   one of the two as the only amount, so money in is missing or spending reads as income. With money both ways the first
   reading offered is the two columns as a pair, the left one as money out.
