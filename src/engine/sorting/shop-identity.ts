@@ -56,6 +56,10 @@ function namesOnlyAService(text: string): boolean {
   return SERVICE_NAMES.has(name) || SERVICE_COMPANY.test(name);
 }
 
+// A name that starts with a service's name. Some banks print a service's descriptor without a separator ("SumUp
+// Baeckerei Lumkeldstern"): its first word is then the service, which says nothing about the shop.
+const STARTS_WITH_SERVICE = new RegExp(`^(?:${serviceAlternatives(SERVICE_NAMES)}) `, "u");
+
 /**
  * The text after a payment service's name and the first "*" or "_" ("payone *baeckerei fiktiv", "stripe payments
  * europe *baeckerei fiktiv" → "baeckerei fiktiv"), or null. Every service of the list counts, also those the shop list
@@ -133,7 +137,8 @@ const node = (): PrefixNode => ({ children: new Map(), best: "", lastWord: "" })
 
 /**
  * One identity per merchant key, in input order. Only distinct keys are processed. Known shops win; unknowns
- * join by 2–4 digit-free words (permutations or equal first/last words), then by a >=12-character prefix ending
+ * join by 2–4 digit-free words (permutations, or equal first/last words unless the name starts with a payment
+ * service's name: "sumup baeckerei lumkeldstern" and "sumup zahnarzt lumkeldstern" are two shops), then by a >=12-character prefix ending
  * at a word boundary or inside the longer name's last word. Prefix ties choose the lexical first longest name.
  * Name groups use their fewest-word, lexical first member, unless a prefix leads to a longer name's identity.
  * Last, a card descriptor "SHOP* PRODUCT" takes the identity of its plain shop "SHOP" when that key is supplied
@@ -257,6 +262,7 @@ function nameIdentities(names: string[], known: Map<string, string>): Map<string
     for (const [index, signature] of [
       [permutations, [...words].sort().join(" ")], [endpoints, `${words[0]} ${words.at(-1)}`],
     ] as const) {
+      if (index === endpoints && STARTS_WITH_SERVICE.test(name)) continue;
       const previous = index.get(signature);
       if (previous) join(name, previous); else index.set(signature, name);
     }

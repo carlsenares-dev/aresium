@@ -104,6 +104,31 @@ test("a rule learned on one shop's descriptor leaves another shop alone behind s
     ["travel", null, "travel", "travel"]);
 });
 
+test("shops after a service's name without a separator do not join by their first and last words", () => {
+  for (const name of SERVICE_NAMES) {
+    const keys = [`${name} baeckerei lumkeldstern`, `${name} zahnarzt lumkeldstern`];
+    assert.deepEqual(shopIdentities(keys), keys, name);
+  }
+  // The other rules still join them: the same words in another order, a name cut off, a known shop.
+  assert.deepEqual(shopIdentities(["sumup lumkeldstern baeckerei", "sumup baeckerei lumkeldstern"]),
+    ["sumup baeckerei lumkeldstern", "sumup baeckerei lumkeldstern"]);
+  assert.deepEqual(shopIdentities(["sumup baeckerei lumkeld", "sumup baeckerei lumkeldstern"]),
+    ["sumup baeckerei lumkeldstern", "sumup baeckerei lumkeldstern"]);
+  assert.deepEqual(shopIdentities(["sumup rewe", "rewe markt"]), ["rewe", "rewe"]);
+  // Names that only begin with the same letters, or hold the service's name later, keep the rule.
+  for (const first of ["sumuphalle", "stripes"]) {
+    const [a, b] = shopIdentities([`${first} nord lumkeldstern`, `${first} lumkeldstern`]);
+    assert.equal(a, b, first);
+  }
+  const [a, b] = shopIdentities(["fiktiv sumup lumkeldstern", "fiktiv lumkeldstern"]);
+  assert.equal(a, b);
+});
+
+test("a rule learned on a shop after a service's name without a separator leaves another shop there alone", () => {
+  const shop = pay("SumUp Daxlorn Lumkeldstern"), sibling = pay("SumUp Zelvorn Lumkeldstern");
+  assert.deepEqual(sortWith([shop, sibling], { [merchantKey(shop)]: "travel" }), ["travel", null]);
+});
+
 test("a rule inherits between a descriptor and its shop's plain key in both directions", () => {
   const descriptor = pay("STRIPE *FITNESSSTUDIO TAVRIX"), plain = pay("Tavrix Fitnessstudio"), sibling = pay("STRIPE *QUARZWERK TAVRIX");
   assert.deepEqual(sortWith([descriptor, plain, sibling], { [merchantKey(descriptor)]: "travel" }), ["travel", "travel", null]);
