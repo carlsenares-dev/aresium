@@ -66,6 +66,11 @@ test("the lexical first choice that counts wins, after choices that leave the to
     [merchantKey(market)]: "custom", [merchantKey(city)]: "gifts" }, [unsorted, byList("groceries")], without("custom"));
 });
 
+test("interest stays interest beside a choice that leaves the totals on the payer's other name", () => {
+  const interest = { ...llc, amount: 5, description: "Zinsgutschrift" };
+  for (const choice of LEAVING) everyHome([interest, oy], learn({}, oy, choice), [byList("interest-dividends"), byLearning(choice)]);
+});
+
 test("a Salary choice on money going out tries no other key of the shop", () => {
   const learned = { "zelvorn druck llc": OWN_TRANSFERS, "zelvorn druck oy": "salary", "zelvorn druck uab": "gifts" };
   everyHome([pay("Zelvorn Druck", 12), pay("Zelvorn Druck")], learned, [byLearning("salary"), unsorted]);

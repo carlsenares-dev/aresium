@@ -95,7 +95,7 @@ export function sortPayments(payments: readonly TransferPayment[], options: {
     // the reading takes for no shop at all (a card bill to the shop's card; only ever in the English scope, ./scope.ts).
     const counted = key ? countedShops.get(identities.get(key)!) : undefined;
     const remembered = key && Object.hasOwn(learned, key) ? learned[key]
-      : counted && !starter().notAShop ? counted : null;
+      : counted && !(inEnglishScope(payment) && starter().notAShop) ? counted : null;
     const amount = payment.amount ?? 0;
     // Payments out to a name learned as Salary fall through to the built-in list and other fallbacks,
     // so salary paid back stays out of Salary.
