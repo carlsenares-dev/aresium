@@ -73,7 +73,7 @@ test("debit and credit with nothing to tell them apart: left as money out first,
 
 test("debit and credit the guess read as one amount column: the readings use both, and the guess is left out", () => {
   // "Betrag" is an amount word, so the guess reads only the first column and loses the money in.
-  const text = csv("Datum;Text;Betrag Soll;Betrag Haben",
+  const text = csv("Datum;Text;Betrag 1;Betrag 2",
     "02.02.2025;Fiktiv Markt Einkauf;12,00;",
     "03.02.2025;Fiktiv Werke Gehalt;;100,00",
     "04.02.2025;Fiktiv Café;3,50;");

@@ -98,6 +98,35 @@ Each names its trigger and its harm.
   than 0.00001) instead of refusing the file with `amountDecimals`; and `amountLimit` is checked on the summed
   amount, so a cell beyond the limit whose fee brings it below imports.
 - **A third decimal in a two-decimal currency** is rounded per payment, with the signs rounded differently (above).
+- **A file with "Debit Amount" and "Credit Amount" imported twice under two layouts.** With reader options, one clear pair
+  of such labels is read as money out and money in (`readers/money-pair.ts`); a layout saved for the file with one of the
+  two as its only amount still reads it as it was confirmed. Trigger: that layout is gone and the file is imported again
+  with the pair. Harm: a debit first read as +12.00 is now -12.00 with another id, so the wrong row stays beside the right
+  one until the first import is deleted. A first import that was corrected to money out keeps its ids, and the second one
+  adds the money that came in. The exception is a first import that used the money-in column as the text, for want of a text
+  column: its debits get new ids and count twice.
+- **Marks that contradict "Debit Amount" and "Credit Amount", among other words or in one direction only.** Trigger: a
+  column such as "Direction" with `Credit` beside the debits and also `Reversal`, or with `Credit` in every row; only a
+  column of nothing but marks, for both directions, speaks against the pair. Harm: the first reading follows the labels.
+  The one with the sides swapped comes after it.
+- **"Debit Amount" and "Credit Amount" beside another amount column that the balance moves by.** Trigger: "Net Amount"
+  after the pair, or "Local Amount", in the same currency or another. Harm: the pair is offered first, although the
+  account is kept in the other amounts; those are a later reading or none, and then the person picks the column.
+- **A refund among the debits without a minus sign.** Trigger: a money-out column written with minus signs (`-18.00`), and
+  in it a refund as `12.00`. Every layout with money out and money in reads both as spending, bare "Debit" and "Credit"
+  too. Harm: the refund counts as spending, and without a question when the layout is saved. A file with only money out,
+  all with a minus, keeps its one amount column and reads such a refund right, but a layout saved from it misses the money
+  in that a later file has in the other column.
+- **A running balance under a heading the reader doesn't know**, beside "Debit Amount" and "Credit Amount". Trigger: "Book
+  value" or "Available" instead of "Balance". Harm: the payments are read without their balances.
+- **Whole numbers under "Debit Amount" and "Credit Amount" in a currency with decimals.** Trigger: more than half of the
+  amounts on one side are written without decimals (`12`, `1.500`; zeros don't count), whatever currency
+  the label names; or the file is in yen while the currency of the reader options is the euro. Harm: the two are not read
+  as a pair. No amount column is guessed, or only one of them, so the payments of the other side are missing until the
+  person picks the columns.
+- **"Debit Amount" and "Credit Amount" read without reader options.** The rule for the pair is off. Harm: the guess takes
+  one of the two as the only amount, so money in is missing or spending reads as income. With money both ways the first
+  reading offered is the two columns as a pair, the left one as money out.
 - **PayPal slash dates where every day is 12 or below** are read month-first, as before: a day-first file with only
   such days swaps day and month.
 - **Characters that draw as blank.** Trigger: a lone surrogate (from a damaged UTF-16 file) or a character that shows

@@ -1,0 +1,4631 @@
+{
+ "type, sort code and account before the text, money both ways": {
+  "withoutOptions": {
+   "asks": {
+    "columns": {
+     "date": 0,
+     "amount": 5,
+     "text": [
+      4
+     ],
+     "kind": 1,
+     "balance": 7
+    },
+    "numbers": "en",
+    "unsure": [
+     "sign",
+     "counterparty",
+     "dateFormat"
+    ],
+    "missing": [],
+    "confidence": 0.29
+   },
+   "readings": [
+    "debitCredit {\"date\":0,\"text\":[4],\"kind\":1,\"balance\":7,\"debit\":5,\"credit\":6} en   -12.00,100.00,-3.50",
+    "debitCredit {\"date\":0,\"text\":[4],\"kind\":1,\"balance\":7,\"debit\":6,\"credit\":5} en   12.00,-100.00,3.50"
+   ],
+   "payments": [
+    "2026-02-03T00:00:00.000Z|-12.00|EUR|1088.00||FIKTIV MARKT 3|c6aca5e530489c81531cdbbc",
+    "2026-02-04T00:00:00.000Z|100.00|EUR|1188.00||FIKTIV MARKT 4|07c4e79f5917a2ac6dda42eb",
+    "2026-02-05T00:00:00.000Z|-3.50|EUR|1184.50||FIKTIV MARKT 5|87f793e12156f4e822c9917e"
+   ]
+  },
+  "withOptions": {
+   "asks": {
+    "columns": {
+     "date": 0,
+     "amount": 5,
+     "text": [
+      4
+     ],
+     "kind": 1,
+     "balance": 7
+    },
+    "numbers": "en",
+    "unsure": [
+     "sign",
+     "counterparty",
+     "dateFormat"
+    ],
+    "missing": [],
+    "confidence": 0.29
+   },
+   "readings": [
+    "debitCredit {\"date\":0,\"text\":[4],\"kind\":1,\"balance\":7,\"debit\":5,\"credit\":6} en   -12.00,100.00,-3.50",
+    "debitCredit {\"date\":0,\"text\":[4],\"kind\":1,\"balance\":7,\"debit\":6,\"credit\":5} en   12.00,-100.00,3.50"
+   ],
+   "payments": [
+    "2026-02-03T00:00:00.000Z|-12.00|EUR|1088.00||FIKTIV MARKT 3|c6aca5e530489c81531cdbbc",
+    "2026-02-04T00:00:00.000Z|100.00|EUR|1188.00||FIKTIV MARKT 4|07c4e79f5917a2ac6dda42eb",
+    "2026-02-05T00:00:00.000Z|-3.50|EUR|1184.50||FIKTIV MARKT 5|87f793e12156f4e822c9917e"
+   ]
+  }
+ },
+ "type, sort code and account before the text, only money out": {
+  "withoutOptions": {
+   "asks": {
+    "columns": {
+     "date": 0,
+     "amount": 5,
+     "text": [
+      4
+     ],
+     "kind": 1,
+     "balance": 7
+    },
+    "numbers": "en",
+    "unsure": [
+     "sign",
+     "counterparty",
+     "dateFormat"
+    ],
+    "missing": [],
+    "confidence": 0.44
+   },
+   "readings": [
+    " {\"date\":0,\"amount\":5,\"text\":[4],\"kind\":1,\"balance\":7} en   12.00,7.00,3.50",
+    "dateFormat {\"date\":0,\"amount\":5,\"text\":[4],\"kind\":1,\"balance\":7} en   12.00,7.00,3.50",
+    "invertSign {\"date\":0,\"amount\":5,\"text\":[4],\"kind\":1,\"balance\":7} en  true -12.00,-7.00,-3.50",
+    "counterpartyText {\"date\":0,\"amount\":5,\"text\":[2],\"kind\":1,\"balance\":7,\"counterparty\":[4]} en   12.00,7.00,3.50"
+   ],
+   "payments": [
+    "2026-02-03T00:00:00.000Z|12.00|EUR|1088.00||FIKTIV MARKT 3|dfb7a93cf88fe3e7f6b89512",
+    "2026-02-04T00:00:00.000Z|7.00|EUR|1081.00||FIKTIV MARKT 4|75464f47c098768d1aa7a6d3",
+    "2026-02-05T00:00:00.000Z|3.50|EUR|1077.50||FIKTIV MARKT 5|a3b004651885239ed317385b"
+   ]
+  }
+ },
+ "type, sort code and account before the text, only money in": {
+  "withoutOptions": {
+   "asks": {
+    "columns": {
+     "date": 0,
+     "amount": 6,
+     "text": [
+      4
+     ],
+     "kind": 1,
+     "balance": 7
+    },
+    "numbers": "en",
+    "unsure": [
+     "sign",
+     "counterparty",
+     "dateFormat"
+    ],
+    "missing": [],
+    "confidence": 0.44
+   },
+   "readings": [
+    " {\"date\":0,\"amount\":6,\"text\":[4],\"kind\":1,\"balance\":7} en   12.00,7.00,3.50",
+    "dateFormat {\"date\":0,\"amount\":6,\"text\":[4],\"kind\":1,\"balance\":7} en   12.00,7.00,3.50",
+    "counterpartyText {\"date\":0,\"amount\":6,\"text\":[2],\"kind\":1,\"balance\":7,\"counterparty\":[4]} en   12.00,7.00,3.50",
+    "counterparty {\"date\":0,\"amount\":6,\"text\":[4],\"kind\":1,\"balance\":7,\"counterparty\":[2]} en   12.00,7.00,3.50"
+   ],
+   "payments": [
+    "2026-02-03T00:00:00.000Z|12.00|EUR|1112.00||FIKTIV MARKT 3|dfb7a93cf88fe3e7f6b89512",
+    "2026-02-04T00:00:00.000Z|7.00|EUR|1119.00||FIKTIV MARKT 4|75464f47c098768d1aa7a6d3",
+    "2026-02-05T00:00:00.000Z|3.50|EUR|1122.50||FIKTIV MARKT 5|a3b004651885239ed317385b"
+   ]
+  }
+ },
+ "account before the date, category and serial at the end, money both ways": {
+  "withoutOptions": {
+   "asks": {
+    "columns": {
+     "date": 1,
+     "amount": 3,
+     "text": [
+      2
+     ],
+     "balance": 5
+    },
+    "numbers": "en",
+    "unsure": [
+     "sign",
+     "text",
+     "counterparty",
+     "dateFormat"
+    ],
+    "missing": [],
+    "confidence": 0.26
+   },
+   "readings": [
+    "debitCredit {\"date\":1,\"text\":[2],\"balance\":5,\"debit\":3,\"credit\":4} en   -12.00,100.00,-3.50",
+    "debitCredit {\"date\":1,\"text\":[2],\"balance\":5,\"debit\":4,\"credit\":3} en   12.00,-100.00,3.50"
+   ],
+   "payments": [
+    "2026-02-03T00:00:00.000Z|-12.00|EUR|1088.00||FIKTIV MARKT 3|c6aca5e530489c81531cdbbc",
+    "2026-02-04T00:00:00.000Z|100.00|EUR|1188.00||FIKTIV MARKT 4|07c4e79f5917a2ac6dda42eb",
+    "2026-02-05T00:00:00.000Z|-3.50|EUR|1184.50||FIKTIV MARKT 5|87f793e12156f4e822c9917e"
+   ]
+  },
+  "withOptions": {
+   "asks": {
+    "columns": {
+     "date": 1,
+     "amount": 3,
+     "text": [
+      2
+     ],
+     "balance": 5
+    },
+    "numbers": "en",
+    "unsure": [
+     "sign",
+     "text",
+     "counterparty",
+     "dateFormat"
+    ],
+    "missing": [],
+    "confidence": 0.26
+   },
+   "readings": [
+    "debitCredit {\"date\":1,\"text\":[2],\"balance\":5,\"debit\":3,\"credit\":4} en   -12.00,100.00,-3.50",
+    "debitCredit {\"date\":1,\"text\":[2],\"balance\":5,\"debit\":4,\"credit\":3} en   12.00,-100.00,3.50"
+   ],
+   "payments": [
+    "2026-02-03T00:00:00.000Z|-12.00|EUR|1088.00||FIKTIV MARKT 3|c6aca5e530489c81531cdbbc",
+    "2026-02-04T00:00:00.000Z|100.00|EUR|1188.00||FIKTIV MARKT 4|07c4e79f5917a2ac6dda42eb",
+    "2026-02-05T00:00:00.000Z|-3.50|EUR|1184.50||FIKTIV MARKT 5|87f793e12156f4e822c9917e"
+   ]
+  }
+ },
+ "account before the date, category and serial at the end, only money out": {
+  "withoutOptions": {
+   "asks": {
+    "columns": {
+     "date": 1,
+     "amount": 3,
+     "text": [
+      2
+     ],
+     "balance": 5
+    },
+    "numbers": "en",
+    "unsure": [
+     "sign",
+     "text",
+     "counterparty",
+     "dateFormat"
+    ],
+    "missing": [],
+    "confidence": 0.4
+   },
+   "readings": [
+    " {\"date\":1,\"amount\":3,\"text\":[2],\"balance\":5} en   12.00,7.00,3.50",
+    "dateFormat {\"date\":1,\"amount\":3,\"text\":[2],\"balance\":5} en   12.00,7.00,3.50",
+    "invertSign {\"date\":1,\"amount\":3,\"text\":[2],\"balance\":5} en  true -12.00,-7.00,-3.50",
+    "counterpartyText {\"date\":1,\"amount\":3,\"text\":[6],\"balance\":5,\"counterparty\":[2]} en   12.00,7.00,3.50"
+   ],
+   "payments": [
+    "2026-02-03T00:00:00.000Z|12.00|EUR|1088.00||FIKTIV MARKT 3|dfb7a93cf88fe3e7f6b89512",
+    "2026-02-04T00:00:00.000Z|7.00|EUR|1081.00||FIKTIV MARKT 4|75464f47c098768d1aa7a6d3",
+    "2026-02-05T00:00:00.000Z|3.50|EUR|1077.50||FIKTIV MARKT 5|a3b004651885239ed317385b"
+   ]
+  }
+ },
+ "account before the date, category and serial at the end, only money in": {
+  "withoutOptions": {
+   "asks": {
+    "columns": {
+     "date": 1,
+     "amount": 4,
+     "text": [
+      2
+     ],
+     "balance": 5
+    },
+    "numbers": "en",
+    "unsure": [
+     "sign",
+     "text",
+     "counterparty",
+     "dateFormat"
+    ],
+    "missing": [],
+    "confidence": 0.4
+   },
+   "readings": [
+    " {\"date\":1,\"amount\":4,\"text\":[2],\"balance\":5} en   12.00,7.00,3.50",
+    "dateFormat {\"date\":1,\"amount\":4,\"text\":[2],\"balance\":5} en   12.00,7.00,3.50",
+    "counterpartyText {\"date\":1,\"amount\":4,\"text\":[6],\"balance\":5,\"counterparty\":[2]} en   12.00,7.00,3.50",
+    "counterparty {\"date\":1,\"amount\":4,\"text\":[2],\"balance\":5,\"counterparty\":[6]} en   12.00,7.00,3.50"
+   ],
+   "payments": [
+    "2026-02-03T00:00:00.000Z|12.00|EUR|1112.00||FIKTIV MARKT 3|dfb7a93cf88fe3e7f6b89512",
+    "2026-02-04T00:00:00.000Z|7.00|EUR|1119.00||FIKTIV MARKT 4|75464f47c098768d1aa7a6d3",
+    "2026-02-05T00:00:00.000Z|3.50|EUR|1122.50||FIKTIV MARKT 5|a3b004651885239ed317385b"
+   ]
+  }
+ },
+ "a type of marks and a local amount in the same currency after the pair, money both ways": {
+  "withoutOptions": {
+   "asks": {
+    "columns": {
+     "date": 1,
+     "amount": 3,
+     "sign": 7,
+     "text": [
+      2
+     ],
+     "balance": 5,
+     "currency": 6
+    },
+    "numbers": "en",
+    "unsure": [
+     "date",
+     "counterparty",
+     "dateFormat"
+    ],
+    "missing": [],
+    "confidence": 0.36
+   },
+   "readings": [
+    " {\"date\":1,\"amount\":3,\"sign\":7,\"text\":[2],\"balance\":5,\"currency\":6} en   -12.00,-3.50",
+    "dateFormat {\"date\":1,\"amount\":3,\"sign\":7,\"text\":[2],\"balance\":5,\"currency\":6} en   -12.00,-3.50",
+    "counterpartyText {\"date\":1,\"amount\":3,\"sign\":7,\"balance\":5,\"currency\":6,\"counterparty\":[2]} en   -12.00,-3.50"
+   ],
+   "payments": [
+    "2026-02-03T00:00:00.000Z|-12.00|EUR|1088.00||FIKTIV MARKT 3|c6aca5e530489c81531cdbbc",
+    "2026-02-05T00:00:00.000Z|-3.50|EUR|1184.50||FIKTIV MARKT 5|87f793e12156f4e822c9917e"
+   ]
+  }
+ },
+ "a type of marks and a local amount in the same currency after the pair, only money out": {
+  "withoutOptions": {
+   "asks": {
+    "columns": {
+     "date": 1,
+     "amount": 3,
+     "sign": 7,
+     "text": [
+      2
+     ],
+     "balance": 5,
+     "currency": 6
+    },
+    "numbers": "en",
+    "unsure": [
+     "date",
+     "counterparty",
+     "dateFormat"
+    ],
+    "missing": [],
+    "confidence": 0.54
+   },
+   "readings": [
+    " {\"date\":1,\"amount\":3,\"sign\":7,\"text\":[2],\"balance\":5,\"currency\":6} en   -12.00,-7.00,-3.50",
+    "dateFormat {\"date\":1,\"amount\":3,\"sign\":7,\"text\":[2],\"balance\":5,\"currency\":6} en   -12.00,-7.00,-3.50",
+    "counterpartyText {\"date\":1,\"amount\":3,\"sign\":7,\"balance\":5,\"currency\":6,\"counterparty\":[2]} en   -12.00,-7.00,-3.50"
+   ],
+   "payments": [
+    "2026-02-03T00:00:00.000Z|-12.00|EUR|1088.00||FIKTIV MARKT 3|c6aca5e530489c81531cdbbc",
+    "2026-02-04T00:00:00.000Z|-7.00|EUR|1081.00||FIKTIV MARKT 4|2be592d7b974ae69de805580",
+    "2026-02-05T00:00:00.000Z|-3.50|EUR|1077.50||FIKTIV MARKT 5|87f793e12156f4e822c9917e"
+   ]
+  }
+ },
+ "a type of marks and a local amount in the same currency after the pair, only money in": {
+  "withoutOptions": {
+   "asks": {
+    "columns": {
+     "date": 1,
+     "amount": 4,
+     "sign": 7,
+     "text": [
+      2
+     ],
+     "balance": 5,
+     "currency": 6
+    },
+    "numbers": "en",
+    "unsure": [
+     "date",
+     "counterparty",
+     "dateFormat"
+    ],
+    "missing": [],
+    "confidence": 0.54
+   },
+   "readings": [
+    " {\"date\":1,\"amount\":4,\"sign\":7,\"text\":[2],\"balance\":5,\"currency\":6} en   12.00,7.00,3.50",
+    "dateFormat {\"date\":1,\"amount\":4,\"sign\":7,\"text\":[2],\"balance\":5,\"currency\":6} en   12.00,7.00,3.50",
+    "counterpartyText {\"date\":1,\"amount\":4,\"sign\":7,\"balance\":5,\"currency\":6,\"counterparty\":[2]} en   12.00,7.00,3.50"
+   ],
+   "payments": [
+    "2026-02-03T00:00:00.000Z|12.00|EUR|1112.00||FIKTIV MARKT 3|dfb7a93cf88fe3e7f6b89512",
+    "2026-02-04T00:00:00.000Z|7.00|EUR|1119.00||FIKTIV MARKT 4|75464f47c098768d1aa7a6d3",
+    "2026-02-05T00:00:00.000Z|3.50|EUR|1122.50||FIKTIV MARKT 5|a3b004651885239ed317385b"
+   ]
+  }
+ },
+ "value date, zero on the unused side, a long reference number and a closing balance, money both ways": {
+  "withoutOptions": {
+   "asks": {
+    "columns": {
+     "date": 0,
+     "valueDate": 2,
+     "amount": 3,
+     "text": [
+      1
+     ],
+     "balance": 6
+    },
+    "numbers": "en",
+    "unsure": [
+     "sign",
+     "text",
+     "counterparty",
+     "dateFormat"
+    ],
+    "missing": [],
+    "confidence": 0.26
+   },
+   "readings": [
+    "debitCredit {\"date\":0,\"valueDate\":2,\"text\":[1],\"balance\":6,\"debit\":3,\"credit\":4} en   -12.00,100.00,-3.50",
+    "debitCredit {\"date\":0,\"valueDate\":2,\"text\":[1],\"balance\":6,\"debit\":4,\"credit\":3} en   12.00,-100.00,3.50"
+   ],
+   "payments": [
+    "2026-02-03T00:00:00.000Z|-12.00|EUR|1088.00||FIKTIV MARKT 3|c6aca5e530489c81531cdbbc",
+    "2026-02-04T00:00:00.000Z|100.00|EUR|1188.00||FIKTIV MARKT 4|07c4e79f5917a2ac6dda42eb",
+    "2026-02-05T00:00:00.000Z|-3.50|EUR|1184.50||FIKTIV MARKT 5|87f793e12156f4e822c9917e"
+   ]
+  },
+  "withOptions": {
+   "asks": {
+    "columns": {
+     "date": 0,
+     "valueDate": 2,
+     "amount": 3,
+     "text": [
+      1
+     ],
+     "balance": 6
+    },
+    "numbers": "en",
+    "unsure": [
+     "sign",
+     "text",
+     "counterparty",
+     "dateFormat"
+    ],
+    "missing": [],
+    "confidence": 0.26
+   },
+   "readings": [
+    "debitCredit {\"date\":0,\"valueDate\":2,\"text\":[1],\"balance\":6,\"debit\":3,\"credit\":4} en   -12.00,100.00,-3.50",
+    "debitCredit {\"date\":0,\"valueDate\":2,\"text\":[1],\"balance\":6,\"debit\":4,\"credit\":3} en   12.00,-100.00,3.50"
+   ],
+   "payments": [
+    "2026-02-03T00:00:00.000Z|-12.00|EUR|1088.00||FIKTIV MARKT 3|c6aca5e530489c81531cdbbc",
+    "2026-02-04T00:00:00.000Z|100.00|EUR|1188.00||FIKTIV MARKT 4|07c4e79f5917a2ac6dda42eb",
+    "2026-02-05T00:00:00.000Z|-3.50|EUR|1184.50||FIKTIV MARKT 5|87f793e12156f4e822c9917e"
+   ]
+  }
+ },
+ "value date, zero on the unused side, a long reference number and a closing balance, only money out": {
+  "withoutOptions": {
+   "asks": {
+    "columns": {
+     "date": 0,
+     "valueDate": 2,
+     "amount": 3,
+     "text": [
+      1
+     ],
+     "balance": 6
+    },
+    "numbers": "en",
+    "unsure": [
+     "sign",
+     "text",
+     "counterparty",
+     "dateFormat"
+    ],
+    "missing": [],
+    "confidence": 0.4
+   },
+   "readings": [
+    " {\"date\":0,\"valueDate\":2,\"amount\":3,\"text\":[1],\"balance\":6} en   12.00,7.00,3.50",
+    "dateFormat {\"date\":0,\"valueDate\":2,\"amount\":3,\"text\":[1],\"balance\":6} en   12.00,7.00,3.50",
+    "invertSign {\"date\":0,\"valueDate\":2,\"amount\":3,\"text\":[1],\"balance\":6} en  true -12.00,-7.00,-3.50",
+    "counterpartyText {\"date\":0,\"valueDate\":2,\"amount\":3,\"balance\":6,\"counterparty\":[1]} en   12.00,7.00,3.50"
+   ],
+   "payments": [
+    "2026-02-03T00:00:00.000Z|12.00|EUR|1088.00||FIKTIV MARKT 3|dfb7a93cf88fe3e7f6b89512",
+    "2026-02-04T00:00:00.000Z|7.00|EUR|1081.00||FIKTIV MARKT 4|75464f47c098768d1aa7a6d3",
+    "2026-02-05T00:00:00.000Z|3.50|EUR|1077.50||FIKTIV MARKT 5|a3b004651885239ed317385b"
+   ]
+  }
+ },
+ "value date, zero on the unused side, a long reference number and a closing balance, only money in": {
+  "withoutOptions": {
+   "refused": "noTable"
+  }
+ },
+ "German, Umsatz Soll and Umsatz Haben, money both ways": {
+  "withoutOptions": {
+   "asks": {
+    "columns": {
+     "date": 0,
+     "amount": 2,
+     "text": [
+      1
+     ],
+     "balance": 4
+    },
+    "numbers": "de",
+    "unsure": [
+     "sign",
+     "counterparty"
+    ],
+    "missing": [],
+    "confidence": 0.42
+   },
+   "readings": [
+    "debitCredit {\"date\":0,\"text\":[1],\"balance\":4,\"debit\":2,\"credit\":3} de   -12.00,100.00,-3.50",
+    "debitCredit {\"date\":0,\"text\":[1],\"balance\":4,\"debit\":3,\"credit\":2} de   12.00,-100.00,3.50"
+   ],
+   "payments": [
+    "2026-02-03T00:00:00.000Z|-12.00|EUR|1088.00||Fiktiv Markt 3|caf1c2ca169b8f138745d49e",
+    "2026-02-04T00:00:00.000Z|100.00|EUR|1188.00||Fiktiv Markt 4|113aa543b9109af063df6284",
+    "2026-02-05T00:00:00.000Z|-3.50|EUR|1184.50||Fiktiv Markt 5|083487b2d49198ed8e9a4c84"
+   ]
+  },
+  "withOptions": {
+   "asks": {
+    "columns": {
+     "date": 0,
+     "amount": 2,
+     "text": [
+      1
+     ],
+     "balance": 4
+    },
+    "numbers": "de",
+    "unsure": [
+     "sign",
+     "counterparty"
+    ],
+    "missing": [],
+    "confidence": 0.42
+   },
+   "readings": [
+    "debitCredit {\"date\":0,\"text\":[1],\"balance\":4,\"debit\":2,\"credit\":3} de   -12.00,100.00,-3.50",
+    "debitCredit {\"date\":0,\"text\":[1],\"balance\":4,\"debit\":3,\"credit\":2} de   12.00,-100.00,3.50"
+   ],
+   "payments": [
+    "2026-02-03T00:00:00.000Z|-12.00|EUR|1088.00||Fiktiv Markt 3|caf1c2ca169b8f138745d49e",
+    "2026-02-04T00:00:00.000Z|100.00|EUR|1188.00||Fiktiv Markt 4|113aa543b9109af063df6284",
+    "2026-02-05T00:00:00.000Z|-3.50|EUR|1184.50||Fiktiv Markt 5|083487b2d49198ed8e9a4c84"
+   ]
+  }
+ },
+ "German, Umsatz Soll and Umsatz Haben, only money out": {
+  "withoutOptions": {
+   "asks": {
+    "columns": {
+     "date": 0,
+     "amount": 2,
+     "text": [
+      1
+     ],
+     "balance": 4
+    },
+    "numbers": "de",
+    "unsure": [
+     "sign",
+     "counterparty"
+    ],
+    "missing": [],
+    "confidence": 0.63
+   },
+   "readings": [
+    " {\"date\":0,\"amount\":2,\"text\":[1],\"balance\":4} de   12.00,7.00,3.50",
+    "invertSign {\"date\":0,\"amount\":2,\"text\":[1],\"balance\":4} de  true -12.00,-7.00,-3.50",
+    "counterpartyText {\"date\":0,\"amount\":2,\"balance\":4,\"counterparty\":[1]} de   12.00,7.00,3.50"
+   ],
+   "payments": [
+    "2026-02-03T00:00:00.000Z|12.00|EUR|1088.00||Fiktiv Markt 3|435ef50967cc703f787daaf9",
+    "2026-02-04T00:00:00.000Z|7.00|EUR|1081.00||Fiktiv Markt 4|43ed57e4dc03676c301e3043",
+    "2026-02-05T00:00:00.000Z|3.50|EUR|1077.50||Fiktiv Markt 5|c4b1222c9b840e597fca3f53"
+   ]
+  }
+ },
+ "German, Umsatz Soll and Umsatz Haben, only money in": {
+  "withoutOptions": {
+   "asks": {
+    "columns": {
+     "date": 0,
+     "amount": 3,
+     "text": [
+      1
+     ],
+     "balance": 4
+    },
+    "numbers": "de",
+    "unsure": [
+     "sign",
+     "counterparty"
+    ],
+    "missing": [],
+    "confidence": 0.63
+   },
+   "readings": [
+    " {\"date\":0,\"amount\":3,\"text\":[1],\"balance\":4} de   12.00,7.00,3.50",
+    "counterpartyText {\"date\":0,\"amount\":3,\"balance\":4,\"counterparty\":[1]} de   12.00,7.00,3.50"
+   ],
+   "payments": [
+    "2026-02-03T00:00:00.000Z|12.00|EUR|1112.00||Fiktiv Markt 3|435ef50967cc703f787daaf9",
+    "2026-02-04T00:00:00.000Z|7.00|EUR|1119.00||Fiktiv Markt 4|43ed57e4dc03676c301e3043",
+    "2026-02-05T00:00:00.000Z|3.50|EUR|1122.50||Fiktiv Markt 5|c4b1222c9b840e597fca3f53"
+   ]
+  }
+ },
+ "Amount Debit,Amount Credit": {
+  "withoutOptions": {
+   "asks": {
+    "columns": {
+     "date": 0,
+     "amount": 2,
+     "text": [
+      1
+     ]
+    },
+    "numbers": "en",
+    "unsure": [
+     "sign",
+     "counterparty"
+    ],
+    "missing": [],
+    "confidence": 0.42
+   },
+   "readings": [
+    "debitCredit {\"date\":0,\"text\":[1],\"debit\":2,\"credit\":3} en   -12.00,100.00,-3.50",
+    "debitCredit {\"date\":0,\"text\":[1],\"debit\":3,\"credit\":2} en   12.00,-100.00,3.50"
+   ],
+   "payments": [
+    "2026-02-03T00:00:00.000Z|-12.00|EUR|||Fiktiv Markt|ea6530eaa74641b85b544709",
+    "2026-02-04T00:00:00.000Z|100.00|EUR|||Fiktiv Werke|3b99b2737d742c0ccd84f282",
+    "2026-02-05T00:00:00.000Z|-3.50|EUR|||Fiktiv Cafe|6c7ed286cc9842db71835f7c"
+   ]
+  },
+  "withOptions": {
+   "asks": {
+    "columns": {
+     "date": 0,
+     "amount": 2,
+     "text": [
+      1
+     ]
+    },
+    "numbers": "en",
+    "unsure": [
+     "sign",
+     "counterparty"
+    ],
+    "missing": [],
+    "confidence": 0.42
+   },
+   "readings": [
+    "debitCredit {\"date\":0,\"text\":[1],\"debit\":2,\"credit\":3} en   -12.00,100.00,-3.50",
+    "debitCredit {\"date\":0,\"text\":[1],\"debit\":3,\"credit\":2} en   12.00,-100.00,3.50"
+   ],
+   "payments": [
+    "2026-02-03T00:00:00.000Z|-12.00|EUR|||Fiktiv Markt|ea6530eaa74641b85b544709",
+    "2026-02-04T00:00:00.000Z|100.00|EUR|||Fiktiv Werke|3b99b2737d742c0ccd84f282",
+    "2026-02-05T00:00:00.000Z|-3.50|EUR|||Fiktiv Cafe|6c7ed286cc9842db71835f7c"
+   ]
+  }
+ },
+ "Soll Betrag,Haben Betrag": {
+  "withoutOptions": {
+   "asks": {
+    "columns": {
+     "date": 0,
+     "amount": 2,
+     "text": [
+      1
+     ]
+    },
+    "numbers": "en",
+    "unsure": [
+     "sign",
+     "counterparty"
+    ],
+    "missing": [],
+    "confidence": 0.42
+   },
+   "readings": [
+    "debitCredit {\"date\":0,\"text\":[1],\"debit\":2,\"credit\":3} en   -12.00,100.00,-3.50",
+    "debitCredit {\"date\":0,\"text\":[1],\"debit\":3,\"credit\":2} en   12.00,-100.00,3.50"
+   ],
+   "payments": [
+    "2026-02-03T00:00:00.000Z|-12.00|EUR|||Fiktiv Markt|ea6530eaa74641b85b544709",
+    "2026-02-04T00:00:00.000Z|100.00|EUR|||Fiktiv Werke|3b99b2737d742c0ccd84f282",
+    "2026-02-05T00:00:00.000Z|-3.50|EUR|||Fiktiv Cafe|6c7ed286cc9842db71835f7c"
+   ]
+  },
+  "withOptions": {
+   "asks": {
+    "columns": {
+     "date": 0,
+     "amount": 2,
+     "text": [
+      1
+     ]
+    },
+    "numbers": "en",
+    "unsure": [
+     "sign",
+     "counterparty"
+    ],
+    "missing": [],
+    "confidence": 0.42
+   },
+   "readings": [
+    "debitCredit {\"date\":0,\"text\":[1],\"debit\":2,\"credit\":3} en   -12.00,100.00,-3.50",
+    "debitCredit {\"date\":0,\"text\":[1],\"debit\":3,\"credit\":2} en   12.00,-100.00,3.50"
+   ],
+   "payments": [
+    "2026-02-03T00:00:00.000Z|-12.00|EUR|||Fiktiv Markt|ea6530eaa74641b85b544709",
+    "2026-02-04T00:00:00.000Z|100.00|EUR|||Fiktiv Werke|3b99b2737d742c0ccd84f282",
+    "2026-02-05T00:00:00.000Z|-3.50|EUR|||Fiktiv Cafe|6c7ed286cc9842db71835f7c"
+   ]
+  }
+ },
+ "Betrag Soll,Betrag Haben": {
+  "withoutOptions": {
+   "asks": {
+    "columns": {
+     "date": 0,
+     "amount": 2,
+     "text": [
+      1
+     ]
+    },
+    "numbers": "en",
+    "unsure": [
+     "sign",
+     "counterparty"
+    ],
+    "missing": [],
+    "confidence": 0.42
+   },
+   "readings": [
+    "debitCredit {\"date\":0,\"text\":[1],\"debit\":2,\"credit\":3} en   -12.00,100.00,-3.50",
+    "debitCredit {\"date\":0,\"text\":[1],\"debit\":3,\"credit\":2} en   12.00,-100.00,3.50"
+   ],
+   "payments": [
+    "2026-02-03T00:00:00.000Z|-12.00|EUR|||Fiktiv Markt|ea6530eaa74641b85b544709",
+    "2026-02-04T00:00:00.000Z|100.00|EUR|||Fiktiv Werke|3b99b2737d742c0ccd84f282",
+    "2026-02-05T00:00:00.000Z|-3.50|EUR|||Fiktiv Cafe|6c7ed286cc9842db71835f7c"
+   ]
+  },
+  "withOptions": {
+   "asks": {
+    "columns": {
+     "date": 0,
+     "amount": 2,
+     "text": [
+      1
+     ]
+    },
+    "numbers": "en",
+    "unsure": [
+     "sign",
+     "counterparty"
+    ],
+    "missing": [],
+    "confidence": 0.42
+   },
+   "readings": [
+    "debitCredit {\"date\":0,\"text\":[1],\"debit\":2,\"credit\":3} en   -12.00,100.00,-3.50",
+    "debitCredit {\"date\":0,\"text\":[1],\"debit\":3,\"credit\":2} en   12.00,-100.00,3.50"
+   ],
+   "payments": [
+    "2026-02-03T00:00:00.000Z|-12.00|EUR|||Fiktiv Markt|ea6530eaa74641b85b544709",
+    "2026-02-04T00:00:00.000Z|100.00|EUR|||Fiktiv Werke|3b99b2737d742c0ccd84f282",
+    "2026-02-05T00:00:00.000Z|-3.50|EUR|||Fiktiv Cafe|6c7ed286cc9842db71835f7c"
+   ]
+  }
+ },
+ "Withdrawal Amount,Deposit Amount": {
+  "withoutOptions": {
+   "asks": {
+    "columns": {
+     "date": 0,
+     "amount": 2,
+     "text": [
+      1
+     ]
+    },
+    "numbers": "en",
+    "unsure": [
+     "sign",
+     "counterparty"
+    ],
+    "missing": [],
+    "confidence": 0.42
+   },
+   "readings": [
+    "debitCredit {\"date\":0,\"text\":[1],\"debit\":2,\"credit\":3} en   -12.00,100.00,-3.50",
+    "debitCredit {\"date\":0,\"text\":[1],\"debit\":3,\"credit\":2} en   12.00,-100.00,3.50"
+   ],
+   "payments": [
+    "2026-02-03T00:00:00.000Z|-12.00|EUR|||Fiktiv Markt|ea6530eaa74641b85b544709",
+    "2026-02-04T00:00:00.000Z|100.00|EUR|||Fiktiv Werke|3b99b2737d742c0ccd84f282",
+    "2026-02-05T00:00:00.000Z|-3.50|EUR|||Fiktiv Cafe|6c7ed286cc9842db71835f7c"
+   ]
+  },
+  "withOptions": {
+   "asks": {
+    "columns": {
+     "date": 0,
+     "amount": 2,
+     "text": [
+      1
+     ]
+    },
+    "numbers": "en",
+    "unsure": [
+     "sign",
+     "counterparty"
+    ],
+    "missing": [],
+    "confidence": 0.42
+   },
+   "readings": [
+    "debitCredit {\"date\":0,\"text\":[1],\"debit\":2,\"credit\":3} en   -12.00,100.00,-3.50",
+    "debitCredit {\"date\":0,\"text\":[1],\"debit\":3,\"credit\":2} en   12.00,-100.00,3.50"
+   ],
+   "payments": [
+    "2026-02-03T00:00:00.000Z|-12.00|EUR|||Fiktiv Markt|ea6530eaa74641b85b544709",
+    "2026-02-04T00:00:00.000Z|100.00|EUR|||Fiktiv Werke|3b99b2737d742c0ccd84f282",
+    "2026-02-05T00:00:00.000Z|-3.50|EUR|||Fiktiv Cafe|6c7ed286cc9842db71835f7c"
+   ]
+  }
+ },
+ "Debit Amount (EUR),Credit Amount (EUR)": {
+  "withoutOptions": {
+   "asks": {
+    "columns": {
+     "date": 0,
+     "amount": 2,
+     "text": [
+      1
+     ]
+    },
+    "numbers": "en",
+    "unsure": [
+     "sign",
+     "counterparty"
+    ],
+    "missing": [],
+    "confidence": 0.42
+   },
+   "readings": [
+    "debitCredit {\"date\":0,\"text\":[1],\"debit\":2,\"credit\":3} en   -12.00,100.00,-3.50",
+    "debitCredit {\"date\":0,\"text\":[1],\"debit\":3,\"credit\":2} en   12.00,-100.00,3.50"
+   ],
+   "payments": [
+    "2026-02-03T00:00:00.000Z|-12.00|EUR|||Fiktiv Markt|ea6530eaa74641b85b544709",
+    "2026-02-04T00:00:00.000Z|100.00|EUR|||Fiktiv Werke|3b99b2737d742c0ccd84f282",
+    "2026-02-05T00:00:00.000Z|-3.50|EUR|||Fiktiv Cafe|6c7ed286cc9842db71835f7c"
+   ]
+  },
+  "withOptions": {
+   "asks": {
+    "columns": {
+     "date": 0,
+     "amount": 2,
+     "text": [
+      1
+     ]
+    },
+    "numbers": "en",
+    "unsure": [
+     "sign",
+     "counterparty"
+    ],
+    "missing": [],
+    "confidence": 0.42
+   },
+   "readings": [
+    "debitCredit {\"date\":0,\"text\":[1],\"debit\":2,\"credit\":3} en   -12.00,100.00,-3.50",
+    "debitCredit {\"date\":0,\"text\":[1],\"debit\":3,\"credit\":2} en   12.00,-100.00,3.50"
+   ],
+   "payments": [
+    "2026-02-03T00:00:00.000Z|-12.00|EUR|||Fiktiv Markt|ea6530eaa74641b85b544709",
+    "2026-02-04T00:00:00.000Z|100.00|EUR|||Fiktiv Werke|3b99b2737d742c0ccd84f282",
+    "2026-02-05T00:00:00.000Z|-3.50|EUR|||Fiktiv Cafe|6c7ed286cc9842db71835f7c"
+   ]
+  }
+ },
+ "no balance": {
+  "withoutOptions": {
+   "asks": {
+    "columns": {
+     "date": 0,
+     "amount": 2,
+     "text": [
+      1
+     ]
+    },
+    "numbers": "en",
+    "unsure": [
+     "sign",
+     "counterparty"
+    ],
+    "missing": [],
+    "confidence": 0.42
+   },
+   "readings": [
+    "debitCredit {\"date\":0,\"text\":[1],\"debit\":2,\"credit\":3} en   -12.00,100.00,-3.50",
+    "debitCredit {\"date\":0,\"text\":[1],\"debit\":3,\"credit\":2} en   12.00,-100.00,3.50"
+   ],
+   "payments": [
+    "2026-02-03T00:00:00.000Z|-12.00|EUR|||Fiktiv Markt|ea6530eaa74641b85b544709",
+    "2026-02-04T00:00:00.000Z|100.00|EUR|||Fiktiv Werke|3b99b2737d742c0ccd84f282",
+    "2026-02-05T00:00:00.000Z|-3.50|EUR|||Fiktiv Cafe|6c7ed286cc9842db71835f7c"
+   ]
+  },
+  "withOptions": {
+   "asks": {
+    "columns": {
+     "date": 0,
+     "amount": 2,
+     "text": [
+      1
+     ]
+    },
+    "numbers": "en",
+    "unsure": [
+     "sign",
+     "counterparty"
+    ],
+    "missing": [],
+    "confidence": 0.42
+   },
+   "readings": [
+    "debitCredit {\"date\":0,\"text\":[1],\"debit\":2,\"credit\":3} en   -12.00,100.00,-3.50",
+    "debitCredit {\"date\":0,\"text\":[1],\"debit\":3,\"credit\":2} en   12.00,-100.00,3.50"
+   ],
+   "payments": [
+    "2026-02-03T00:00:00.000Z|-12.00|EUR|||Fiktiv Markt|ea6530eaa74641b85b544709",
+    "2026-02-04T00:00:00.000Z|100.00|EUR|||Fiktiv Werke|3b99b2737d742c0ccd84f282",
+    "2026-02-05T00:00:00.000Z|-3.50|EUR|||Fiktiv Cafe|6c7ed286cc9842db71835f7c"
+   ]
+  }
+ },
+ "credit on the left": {
+  "withoutOptions": {
+   "refused": "unknown"
+  }
+ },
+ "credit on the left, more money in than out": {
+  "withoutOptions": {
+   "asks": {
+    "columns": {
+     "date": 0,
+     "amount": 2,
+     "text": [
+      1
+     ]
+    },
+    "numbers": "en",
+    "unsure": [
+     "sign",
+     "counterparty"
+    ],
+    "missing": [],
+    "confidence": 0.42
+   },
+   "readings": [
+    "debitCredit {\"date\":0,\"text\":[1],\"debit\":2,\"credit\":3} en   -100.00,12.00,-3.50",
+    "debitCredit {\"date\":0,\"text\":[1],\"debit\":3,\"credit\":2} en   100.00,-12.00,3.50"
+   ],
+   "payments": [
+    "2026-02-03T00:00:00.000Z|-100.00|EUR|||Fiktiv Markt|abba41a39f468bda655fd81f",
+    "2026-02-04T00:00:00.000Z|12.00|EUR|||Fiktiv Werke|1c5428a1fba1df12a66445c8",
+    "2026-02-05T00:00:00.000Z|-3.50|EUR|||Fiktiv Cafe|6c7ed286cc9842db71835f7c"
+   ]
+  }
+ },
+ "zero on the unused side beside a long reference number": {
+  "withoutOptions": {
+   "asks": {
+    "columns": {
+     "date": 0,
+     "amount": 2,
+     "text": [
+      1
+     ]
+    },
+    "numbers": "en",
+    "unsure": [
+     "sign",
+     "counterparty"
+    ],
+    "missing": [],
+    "confidence": 0.42
+   },
+   "readings": [
+    "debitCredit {\"date\":0,\"text\":[1],\"debit\":2,\"credit\":3} en   -12.00,100.00,-3.50",
+    "debitCredit {\"date\":0,\"text\":[1],\"debit\":3,\"credit\":2} en   12.00,-100.00,3.50"
+   ],
+   "payments": [
+    "2026-02-03T00:00:00.000Z|-12.00|EUR|||Fiktiv Markt|ea6530eaa74641b85b544709",
+    "2026-02-04T00:00:00.000Z|100.00|EUR|||Fiktiv Werke|3b99b2737d742c0ccd84f282",
+    "2026-02-05T00:00:00.000Z|-3.50|EUR|||Fiktiv Cafe|6c7ed286cc9842db71835f7c"
+   ]
+  },
+  "withOptions": {
+   "asks": {
+    "columns": {
+     "date": 0,
+     "amount": 2,
+     "text": [
+      1
+     ]
+    },
+    "numbers": "en",
+    "unsure": [
+     "sign",
+     "counterparty"
+    ],
+    "missing": [],
+    "confidence": 0.42
+   },
+   "readings": [
+    "debitCredit {\"date\":0,\"text\":[1],\"debit\":2,\"credit\":3} en   -12.00,100.00,-3.50",
+    "debitCredit {\"date\":0,\"text\":[1],\"debit\":3,\"credit\":2} en   12.00,-100.00,3.50"
+   ],
+   "payments": [
+    "2026-02-03T00:00:00.000Z|-12.00|EUR|||Fiktiv Markt|ea6530eaa74641b85b544709",
+    "2026-02-04T00:00:00.000Z|100.00|EUR|||Fiktiv Werke|3b99b2737d742c0ccd84f282",
+    "2026-02-05T00:00:00.000Z|-3.50|EUR|||Fiktiv Cafe|6c7ed286cc9842db71835f7c"
+   ]
+  }
+ },
+ "a row with only zeros": {
+  "withoutOptions": {
+   "asks": {
+    "columns": {
+     "date": 0,
+     "amount": 2,
+     "text": [
+      1
+     ]
+    },
+    "numbers": "en",
+    "unsure": [
+     "sign",
+     "counterparty"
+    ],
+    "missing": [],
+    "confidence": 0.21
+   },
+   "readings": [
+    "debitCredit {\"date\":0,\"text\":[1],\"debit\":2,\"credit\":3} en   -12.00,100.00",
+    "debitCredit {\"date\":0,\"text\":[1],\"debit\":3,\"credit\":2} en   12.00,-100.00"
+   ],
+   "payments": [
+    "2026-02-03T00:00:00.000Z|-12.00|EUR|||Fiktiv Markt|ea6530eaa74641b85b544709",
+    "2026-02-05T00:00:00.000Z|100.00|EUR|||Fiktiv Cafe|620eb98da4b719450c3848d0"
+   ]
+  },
+  "withOptions": {
+   "asks": {
+    "columns": {
+     "date": 0,
+     "amount": 2,
+     "text": [
+      1
+     ]
+    },
+    "numbers": "en",
+    "unsure": [
+     "sign",
+     "counterparty"
+    ],
+    "missing": [],
+    "confidence": 0.21
+   },
+   "readings": [
+    "debitCredit {\"date\":0,\"text\":[1],\"debit\":2,\"credit\":3} en   -12.00,100.00",
+    "debitCredit {\"date\":0,\"text\":[1],\"debit\":3,\"credit\":2} en   12.00,-100.00"
+   ],
+   "payments": [
+    "2026-02-03T00:00:00.000Z|-12.00|EUR|||Fiktiv Markt|ea6530eaa74641b85b544709",
+    "2026-02-05T00:00:00.000Z|100.00|EUR|||Fiktiv Cafe|620eb98da4b719450c3848d0"
+   ]
+  }
+ },
+ "a bare 0 on the unused side": {
+  "withoutOptions": {
+   "asks": {
+    "columns": {
+     "date": 0,
+     "amount": 3,
+     "text": [
+      1
+     ]
+    },
+    "numbers": "en",
+    "unsure": [
+     "sign",
+     "counterparty"
+    ],
+    "missing": [],
+    "confidence": 0.47
+   },
+   "readings": [
+    " {\"date\":0,\"amount\":3,\"text\":[1]} en   100.00,20.50,30.00",
+    "invertSign {\"date\":0,\"amount\":3,\"text\":[1]} en  true -100.00,-20.50,-30.00",
+    "counterpartyText {\"date\":0,\"amount\":3,\"text\":[2],\"counterparty\":[1]} en   100.00,20.50,30.00",
+    "counterparty {\"date\":0,\"amount\":3,\"text\":[1],\"counterparty\":[2]} en   100.00,20.50,30.00"
+   ],
+   "payments": [
+    "2026-02-04T00:00:00.000Z|100.00|EUR|||Fiktiv Werke|3b99b2737d742c0ccd84f282",
+    "2026-02-05T00:00:00.000Z|20.50|EUR|||Fiktiv Cafe|1660655196b47572815b46ff",
+    "2026-02-06T00:00:00.000Z|30.00|EUR|||Fiktiv Laden|d1d53d1e4ce35e9ec786a8f1"
+   ]
+  }
+ },
+ "a bare 0 on the unused side, credit on the left, with a balance": {
+  "withoutOptions": {
+   "asks": {
+    "columns": {
+     "date": 0,
+     "amount": 2,
+     "text": [
+      1
+     ],
+     "balance": 4
+    },
+    "numbers": "en",
+    "unsure": [
+     "sign",
+     "counterparty"
+    ],
+    "missing": [],
+    "confidence": 0.47
+   },
+   "readings": [
+    " {\"date\":0,\"amount\":2,\"text\":[1],\"balance\":4} en   100.00,20.50,30.00",
+    "counterpartyText {\"date\":0,\"amount\":2,\"text\":[3],\"balance\":4,\"counterparty\":[1]} en   100.00,20.50,30.00",
+    "counterparty {\"date\":0,\"amount\":2,\"text\":[1],\"balance\":4,\"counterparty\":[3]} en   100.00,20.50,30.00"
+   ],
+   "payments": [
+    "2026-02-04T00:00:00.000Z|100.00|EUR|188.00||Fiktiv Werke|3b99b2737d742c0ccd84f282",
+    "2026-02-05T00:00:00.000Z|20.50|EUR|208.50||Fiktiv Cafe|1660655196b47572815b46ff",
+    "2026-02-06T00:00:00.000Z|30.00|EUR|238.50||Fiktiv Laden|d1d53d1e4ce35e9ec786a8f1"
+   ]
+  }
+ },
+ "only money out, a bare 0 as every credit": {
+  "withoutOptions": {
+   "asks": {
+    "columns": {
+     "date": 0,
+     "amount": 2,
+     "text": [
+      1
+     ]
+    },
+    "numbers": "en",
+    "unsure": [
+     "sign",
+     "counterparty"
+    ],
+    "missing": [],
+    "confidence": 0.63
+   },
+   "readings": [
+    " {\"date\":0,\"amount\":2,\"text\":[1]} en   12.00,7.00,3.50",
+    "invertSign {\"date\":0,\"amount\":2,\"text\":[1]} en  true -12.00,-7.00,-3.50",
+    "counterpartyText {\"date\":0,\"amount\":2,\"counterparty\":[1]} en   12.00,7.00,3.50"
+   ],
+   "payments": [
+    "2026-02-03T00:00:00.000Z|12.00|EUR|||Fiktiv Markt|5b2dec98b7eb503bbc9fc1c3",
+    "2026-02-04T00:00:00.000Z|7.00|EUR|||Fiktiv Werke|6634b5d3b60f6ac2a40f9684",
+    "2026-02-05T00:00:00.000Z|3.50|EUR|||Fiktiv Cafe|e4c7acecc9b2315e5812d610"
+   ]
+  }
+ },
+ "a currency column": {
+  "withoutOptions": {
+   "asks": {
+    "columns": {
+     "date": 0,
+     "amount": 2,
+     "text": [
+      1
+     ],
+     "currency": 4
+    },
+    "numbers": "en",
+    "unsure": [
+     "sign",
+     "counterparty"
+    ],
+    "missing": [],
+    "confidence": 0.42
+   },
+   "readings": [
+    "debitCredit {\"date\":0,\"text\":[1],\"currency\":4,\"debit\":2,\"credit\":3} en   -12.00,100.00,-3.50",
+    "debitCredit {\"date\":0,\"text\":[1],\"currency\":4,\"debit\":3,\"credit\":2} en   12.00,-100.00,3.50"
+   ],
+   "payments": [
+    "2026-02-03T00:00:00.000Z|-12.00|EUR|||Fiktiv Markt|ea6530eaa74641b85b544709",
+    "2026-02-04T00:00:00.000Z|100.00|EUR|||Fiktiv Werke|3b99b2737d742c0ccd84f282",
+    "2026-02-05T00:00:00.000Z|-3.50|EUR|||Fiktiv Cafe|6c7ed286cc9842db71835f7c"
+   ]
+  },
+  "withOptions": {
+   "asks": {
+    "columns": {
+     "date": 0,
+     "amount": 2,
+     "text": [
+      1
+     ],
+     "currency": 4
+    },
+    "numbers": "en",
+    "unsure": [
+     "sign",
+     "counterparty"
+    ],
+    "missing": [],
+    "confidence": 0.42
+   },
+   "readings": [
+    "debitCredit {\"date\":0,\"text\":[1],\"debit\":2,\"credit\":3,\"currency\":4} en   -12.00,100.00,-3.50",
+    "debitCredit {\"date\":0,\"text\":[1],\"debit\":3,\"credit\":2,\"currency\":4} en   12.00,-100.00,3.50"
+   ],
+   "payments": [
+    "2026-02-03T00:00:00.000Z|-12.00|EUR|||Fiktiv Markt|ea6530eaa74641b85b544709",
+    "2026-02-04T00:00:00.000Z|100.00|EUR|||Fiktiv Werke|3b99b2737d742c0ccd84f282",
+    "2026-02-05T00:00:00.000Z|-3.50|EUR|||Fiktiv Cafe|6c7ed286cc9842db71835f7c"
+   ]
+  }
+ },
+ "one currency column for each side": {
+  "withoutOptions": {
+   "asks": {
+    "columns": {
+     "date": 0,
+     "amount": 2,
+     "text": [
+      1
+     ],
+     "currency": 3
+    },
+    "numbers": "en",
+    "unsure": [
+     "sign",
+     "counterparty"
+    ],
+    "missing": [],
+    "confidence": 0.42
+   },
+   "readings": [
+    "debitCredit {\"date\":0,\"text\":[1],\"currency\":3,\"debit\":2,\"credit\":4} en   -12.00,100.00,-3.50",
+    "debitCredit {\"date\":0,\"text\":[1],\"currency\":3,\"debit\":4,\"credit\":2} en   12.00,-100.00,3.50"
+   ],
+   "payments": [
+    "2026-02-03T00:00:00.000Z|-12.00|EUR|||Fiktiv Markt|ea6530eaa74641b85b544709",
+    "2026-02-04T00:00:00.000Z|100.00|EUR|||Fiktiv Werke|3b99b2737d742c0ccd84f282",
+    "2026-02-05T00:00:00.000Z|-3.50|EUR|||Fiktiv Cafe|6c7ed286cc9842db71835f7c"
+   ]
+  },
+  "withOptions": {
+   "asks": {
+    "columns": {
+     "date": 0,
+     "amount": 2,
+     "text": [
+      1
+     ],
+     "currency": 3
+    },
+    "numbers": "en",
+    "unsure": [
+     "sign",
+     "counterparty"
+    ],
+    "missing": [],
+    "confidence": 0.42
+   },
+   "readings": [
+    "debitCredit {\"date\":0,\"text\":[1],\"debit\":2,\"credit\":4} en   -12.00,100.00,-3.50",
+    "debitCredit {\"date\":0,\"text\":[1],\"debit\":4,\"credit\":2} en   12.00,-100.00,3.50"
+   ],
+   "payments": [
+    "2026-02-03T00:00:00.000Z|-12.00|EUR|||Fiktiv Markt|ea6530eaa74641b85b544709",
+    "2026-02-04T00:00:00.000Z|100.00|EUR|||Fiktiv Werke|3b99b2737d742c0ccd84f282",
+    "2026-02-05T00:00:00.000Z|-3.50|EUR|||Fiktiv Cafe|6c7ed286cc9842db71835f7c"
+   ]
+  }
+ },
+ "an amount column that is always empty": {
+  "withoutOptions": {
+   "asks": {
+    "columns": {
+     "date": 0,
+     "amount": 3,
+     "text": [
+      1
+     ]
+    },
+    "numbers": "en",
+    "unsure": [
+     "sign",
+     "counterparty"
+    ],
+    "missing": [],
+    "confidence": 0.42
+   },
+   "readings": [
+    "debitCredit {\"date\":0,\"text\":[1],\"debit\":3,\"credit\":4} en   -12.00,100.00,-3.50",
+    "debitCredit {\"date\":0,\"text\":[1],\"debit\":4,\"credit\":3} en   12.00,-100.00,3.50"
+   ],
+   "payments": [
+    "2026-02-03T00:00:00.000Z|-12.00|EUR|||Fiktiv Markt|ea6530eaa74641b85b544709",
+    "2026-02-04T00:00:00.000Z|100.00|EUR|||Fiktiv Werke|3b99b2737d742c0ccd84f282",
+    "2026-02-05T00:00:00.000Z|-3.50|EUR|||Fiktiv Cafe|6c7ed286cc9842db71835f7c"
+   ]
+  },
+  "withOptions": {
+   "asks": {
+    "columns": {
+     "date": 0,
+     "amount": 3,
+     "text": [
+      1
+     ]
+    },
+    "numbers": "en",
+    "unsure": [
+     "sign",
+     "counterparty"
+    ],
+    "missing": [],
+    "confidence": 0.42
+   },
+   "readings": [
+    "debitCredit {\"date\":0,\"text\":[1],\"debit\":3,\"credit\":4} en   -12.00,100.00,-3.50",
+    "debitCredit {\"date\":0,\"text\":[1],\"debit\":4,\"credit\":3} en   12.00,-100.00,3.50"
+   ],
+   "payments": [
+    "2026-02-03T00:00:00.000Z|-12.00|EUR|||Fiktiv Markt|ea6530eaa74641b85b544709",
+    "2026-02-04T00:00:00.000Z|100.00|EUR|||Fiktiv Werke|3b99b2737d742c0ccd84f282",
+    "2026-02-05T00:00:00.000Z|-3.50|EUR|||Fiktiv Cafe|6c7ed286cc9842db71835f7c"
+   ]
+  }
+ },
+ "a creditor id and a card number": {
+  "withoutOptions": {
+   "asks": {
+    "columns": {
+     "date": 0,
+     "amount": 2,
+     "text": [
+      1
+     ]
+    },
+    "numbers": "en",
+    "unsure": [
+     "sign",
+     "counterparty"
+    ],
+    "missing": [],
+    "confidence": 0.42
+   },
+   "readings": [
+    "debitCredit {\"date\":0,\"text\":[1],\"debit\":2,\"credit\":3} en   -12.00,100.00,-3.50",
+    "debitCredit {\"date\":0,\"text\":[1],\"debit\":3,\"credit\":2} en   12.00,-100.00,3.50"
+   ],
+   "payments": [
+    "2026-02-03T00:00:00.000Z|-12.00|EUR|||Fiktiv Markt|ea6530eaa74641b85b544709",
+    "2026-02-04T00:00:00.000Z|100.00|EUR|||Fiktiv Werke|3b99b2737d742c0ccd84f282",
+    "2026-02-05T00:00:00.000Z|-3.50|EUR|||Fiktiv Cafe|6c7ed286cc9842db71835f7c"
+   ]
+  },
+  "withOptions": {
+   "asks": {
+    "columns": {
+     "date": 0,
+     "amount": 2,
+     "text": [
+      1
+     ]
+    },
+    "numbers": "en",
+    "unsure": [
+     "sign",
+     "counterparty"
+    ],
+    "missing": [],
+    "confidence": 0.42
+   },
+   "readings": [
+    "debitCredit {\"date\":0,\"text\":[1],\"debit\":2,\"credit\":3} en   -12.00,100.00,-3.50",
+    "debitCredit {\"date\":0,\"text\":[1],\"debit\":3,\"credit\":2} en   12.00,-100.00,3.50"
+   ],
+   "payments": [
+    "2026-02-03T00:00:00.000Z|-12.00|EUR|||Fiktiv Markt|ea6530eaa74641b85b544709",
+    "2026-02-04T00:00:00.000Z|100.00|EUR|||Fiktiv Werke|3b99b2737d742c0ccd84f282",
+    "2026-02-05T00:00:00.000Z|-3.50|EUR|||Fiktiv Cafe|6c7ed286cc9842db71835f7c"
+   ]
+  }
+ },
+ "a pending row with both sides filled": {
+  "withoutOptions": {
+   "asks": {
+    "columns": {
+     "date": 0,
+     "amount": 2,
+     "text": [
+      1
+     ],
+     "status": 4
+    },
+    "numbers": "en",
+    "unsure": [
+     "sign",
+     "counterparty"
+    ],
+    "missing": [],
+    "confidence": 0.21
+   },
+   "readings": [
+    " {\"date\":0,\"amount\":2,\"text\":[1],\"status\":4} en   12.00",
+    "invertSign {\"date\":0,\"amount\":2,\"text\":[1],\"status\":4} en  true -12.00",
+    "counterpartyText {\"date\":0,\"amount\":2,\"status\":4,\"counterparty\":[1]} en   12.00"
+   ],
+   "payments": [
+    "2026-02-03T00:00:00.000Z|12.00|EUR|||Fiktiv Markt|5b2dec98b7eb503bbc9fc1c3"
+   ]
+  }
+ },
+ "a pending row with a third decimal": {
+  "withoutOptions": {
+   "asks": {
+    "columns": {
+     "date": 0,
+     "amount": 2,
+     "text": [
+      1
+     ],
+     "status": 4
+    },
+    "numbers": "en",
+    "unsure": [
+     "sign",
+     "counterparty"
+    ],
+    "missing": [],
+    "confidence": 0.21
+   },
+   "readings": [
+    "debitCredit {\"date\":0,\"text\":[1],\"status\":4,\"debit\":2,\"credit\":3} en   -12.00,350.00",
+    "debitCredit {\"date\":0,\"text\":[1],\"status\":4,\"debit\":3,\"credit\":2} en   12.00,-350.00"
+   ],
+   "payments": [
+    "2026-02-03T00:00:00.000Z|-12.00|EUR|||Fiktiv Markt|ea6530eaa74641b85b544709",
+    "2026-02-04T00:00:00.000Z|350.00|EUR|||Fiktiv Werke|81a02176eb52f37268a4353e"
+   ]
+  },
+  "withOptions": {
+   "asks": {
+    "columns": {
+     "date": 0,
+     "amount": 2,
+     "text": [
+      1
+     ],
+     "status": 4
+    },
+    "numbers": "en",
+    "unsure": [
+     "sign",
+     "counterparty"
+    ],
+    "missing": [],
+    "confidence": 0.21
+   },
+   "readings": [
+    "debitCredit {\"date\":0,\"text\":[1],\"status\":4,\"debit\":2,\"credit\":3} en   -12.00,350.00",
+    "debitCredit {\"date\":0,\"text\":[1],\"status\":4,\"debit\":3,\"credit\":2} en   12.00,-350.00"
+   ],
+   "payments": [
+    "2026-02-03T00:00:00.000Z|-12.00|EUR|||Fiktiv Markt|ea6530eaa74641b85b544709",
+    "2026-02-04T00:00:00.000Z|350.00|EUR|||Fiktiv Werke|81a02176eb52f37268a4353e"
+   ]
+  }
+ },
+ "a filtered list whose balance fits neither way": {
+  "withoutOptions": {
+   "asks": {
+    "columns": {
+     "date": 0,
+     "amount": 2,
+     "text": [
+      1
+     ],
+     "balance": 4
+    },
+    "numbers": "en",
+    "unsure": [
+     "sign",
+     "counterparty"
+    ],
+    "missing": [],
+    "confidence": 0.42
+   },
+   "readings": [
+    "debitCredit {\"date\":0,\"text\":[1],\"balance\":4,\"debit\":2,\"credit\":3} en   -12.00,100.00,-3.50",
+    "debitCredit {\"date\":0,\"text\":[1],\"balance\":4,\"debit\":3,\"credit\":2} en   12.00,-100.00,3.50"
+   ],
+   "payments": [
+    "2026-02-03T00:00:00.000Z|-12.00|EUR|500.00||Fiktiv Markt|ea6530eaa74641b85b544709",
+    "2026-02-04T00:00:00.000Z|100.00|EUR|900.00||Fiktiv Werke|3b99b2737d742c0ccd84f282",
+    "2026-02-05T00:00:00.000Z|-3.50|EUR|120.00||Fiktiv Cafe|6c7ed286cc9842db71835f7c"
+   ]
+  },
+  "withOptions": {
+   "asks": {
+    "columns": {
+     "date": 0,
+     "amount": 2,
+     "text": [
+      1
+     ],
+     "balance": 4
+    },
+    "numbers": "en",
+    "unsure": [
+     "sign",
+     "counterparty"
+    ],
+    "missing": [],
+    "confidence": 0.42
+   },
+   "readings": [
+    "debitCredit {\"date\":0,\"text\":[1],\"balance\":4,\"debit\":2,\"credit\":3} en   -12.00,100.00,-3.50",
+    "debitCredit {\"date\":0,\"text\":[1],\"balance\":4,\"debit\":3,\"credit\":2} en   12.00,-100.00,3.50"
+   ],
+   "payments": [
+    "2026-02-03T00:00:00.000Z|-12.00|EUR|500.00||Fiktiv Markt|ea6530eaa74641b85b544709",
+    "2026-02-04T00:00:00.000Z|100.00|EUR|900.00||Fiktiv Werke|3b99b2737d742c0ccd84f282",
+    "2026-02-05T00:00:00.000Z|-3.50|EUR|120.00||Fiktiv Cafe|6c7ed286cc9842db71835f7c"
+   ]
+  }
+ },
+ "whole balances that move with amounts in cents": {
+  "withoutOptions": {
+   "asks": {
+    "columns": {
+     "date": 0,
+     "amount": 2,
+     "text": [
+      1
+     ]
+    },
+    "numbers": "en",
+    "unsure": [
+     "sign",
+     "counterparty"
+    ],
+    "missing": [],
+    "confidence": 0.42
+   },
+   "readings": [
+    "debitCredit {\"date\":0,\"text\":[1],\"debit\":2,\"credit\":3} en   -12.00,100.00,-3.00",
+    "debitCredit {\"date\":0,\"text\":[1],\"debit\":3,\"credit\":2} en   12.00,-100.00,3.00"
+   ],
+   "payments": [
+    "2026-02-03T00:00:00.000Z|-12.00|EUR|||Fiktiv Markt|ea6530eaa74641b85b544709",
+    "2026-02-04T00:00:00.000Z|100.00|EUR|||Fiktiv Werke|3b99b2737d742c0ccd84f282",
+    "2026-02-05T00:00:00.000Z|-3.00|EUR|||Fiktiv Cafe|bda9fa2073ed8289d7d026bc"
+   ]
+  },
+  "withOptions": {
+   "asks": {
+    "columns": {
+     "date": 0,
+     "amount": 2,
+     "text": [
+      1
+     ]
+    },
+    "numbers": "en",
+    "unsure": [
+     "sign",
+     "counterparty"
+    ],
+    "missing": [],
+    "confidence": 0.42
+   },
+   "readings": [
+    "debitCredit {\"date\":0,\"text\":[1],\"debit\":2,\"credit\":3} en   -12.00,100.00,-3.00",
+    "debitCredit {\"date\":0,\"text\":[1],\"debit\":3,\"credit\":2} en   12.00,-100.00,3.00"
+   ],
+   "payments": [
+    "2026-02-03T00:00:00.000Z|-12.00|EUR|||Fiktiv Markt|ea6530eaa74641b85b544709",
+    "2026-02-04T00:00:00.000Z|100.00|EUR|||Fiktiv Werke|3b99b2737d742c0ccd84f282",
+    "2026-02-05T00:00:00.000Z|-3.00|EUR|||Fiktiv Cafe|bda9fa2073ed8289d7d026bc"
+   ]
+  }
+ },
+ "equal amounts whose balance fits both ways": {
+  "withoutOptions": {
+   "asks": {
+    "columns": {
+     "date": 0,
+     "amount": 2,
+     "text": [
+      1
+     ]
+    },
+    "numbers": "en",
+    "unsure": [
+     "sign",
+     "counterparty"
+    ],
+    "missing": [],
+    "confidence": 0.63
+   },
+   "readings": [
+    " {\"date\":0,\"amount\":2,\"text\":[1]} en   12.00,12.00,12.00",
+    "invertSign {\"date\":0,\"amount\":2,\"text\":[1]} en  true -12.00,-12.00,-12.00",
+    "counterpartyText {\"date\":0,\"amount\":2,\"counterparty\":[1]} en   12.00,12.00,12.00"
+   ],
+   "payments": [
+    "2026-02-03T00:00:00.000Z|12.00|EUR|||Fiktiv Markt|5b2dec98b7eb503bbc9fc1c3",
+    "2026-02-04T00:00:00.000Z|12.00|EUR|||Fiktiv Werke|1c5428a1fba1df12a66445c8",
+    "2026-02-05T00:00:00.000Z|12.00|EUR|||Fiktiv Cafe|63461b91e24becf59f2875de"
+   ]
+  }
+ },
+ "one balance column beside payments in two currencies": {
+  "withoutOptions": {
+   "asks": {
+    "columns": {
+     "date": 0,
+     "amount": 2,
+     "text": [
+      1
+     ],
+     "currency": 4
+    },
+    "numbers": "en",
+    "unsure": [
+     "sign",
+     "counterparty"
+    ],
+    "missing": [],
+    "confidence": 0.42
+   },
+   "readings": [
+    "debitCredit {\"date\":0,\"text\":[1],\"currency\":4,\"debit\":2,\"credit\":3} en   -20.00,5.00,-10.00",
+    "debitCredit {\"date\":0,\"text\":[1],\"currency\":4,\"debit\":3,\"credit\":2} en   20.00,-5.00,10.00"
+   ],
+   "payments": [
+    "2026-02-03T00:00:00.000Z|-20.00|JPY|||Fiktiv Markt|21f919231d921178bf99a75e",
+    "2026-02-04T00:00:00.000Z|5.00|USD|||Fiktiv Werke|17c1d633340e0a4957f25b24",
+    "2026-02-05T00:00:00.000Z|-10.00|JPY|||Fiktiv Cafe|e5f9b9589d44a11f381a9a4d"
+   ]
+  },
+  "withOptions": {
+   "asks": {
+    "columns": {
+     "date": 0,
+     "amount": 2,
+     "text": [
+      1
+     ],
+     "currency": 4
+    },
+    "numbers": "en",
+    "unsure": [
+     "sign",
+     "counterparty"
+    ],
+    "missing": [],
+    "confidence": 0.42
+   },
+   "readings": [
+    "debitCredit {\"date\":0,\"text\":[1],\"debit\":2,\"credit\":3,\"currency\":4} en   -20.00,5.00,-10.00",
+    "debitCredit {\"date\":0,\"text\":[1],\"debit\":3,\"credit\":2,\"currency\":4} en   20.00,-5.00,10.00"
+   ],
+   "payments": [
+    "2026-02-03T00:00:00.000Z|-20.00|JPY|||Fiktiv Markt|21f919231d921178bf99a75e",
+    "2026-02-04T00:00:00.000Z|5.00|USD|||Fiktiv Werke|17c1d633340e0a4957f25b24",
+    "2026-02-05T00:00:00.000Z|-10.00|JPY|||Fiktiv Cafe|e5f9b9589d44a11f381a9a4d"
+   ]
+  }
+ },
+ "a closing balance on the last row only beside sequential numbers": {
+  "withoutOptions": {
+   "asks": {
+    "columns": {
+     "date": 0,
+     "amount": 2,
+     "text": [
+      1
+     ],
+     "balance": 4,
+     "reference": 5
+    },
+    "numbers": "en",
+    "unsure": [
+     "sign",
+     "counterparty"
+    ],
+    "missing": [],
+    "confidence": 0.63
+   },
+   "readings": [
+    " {\"date\":0,\"amount\":2,\"text\":[1],\"balance\":4,\"reference\":5} en   12.00,1.00",
+    "invertSign {\"date\":0,\"amount\":2,\"text\":[1],\"balance\":4,\"reference\":5} en  true -12.00,-1.00",
+    "counterpartyText {\"date\":0,\"amount\":2,\"balance\":4,\"reference\":5,\"counterparty\":[1]} en   12.00,1.00"
+   ],
+   "payments": [
+    "2026-02-03T00:00:00.000Z|12.00|EUR|||Fiktiv Markt|1000",
+    "2026-02-04T00:00:00.000Z|1.00|EUR|87.00||Fiktiv Werke|1001"
+   ]
+  }
+ },
+ "transaction ids that rise by the amounts": {
+  "withoutOptions": {
+   "asks": {
+    "columns": {
+     "date": 0,
+     "amount": 2,
+     "text": [
+      1
+     ],
+     "reference": 4
+    },
+    "numbers": "en",
+    "unsure": [
+     "sign",
+     "counterparty"
+    ],
+    "missing": [],
+    "confidence": 0.63
+   },
+   "readings": [
+    " {\"date\":0,\"amount\":2,\"text\":[1],\"reference\":4} en   1.00,1.00",
+    "invertSign {\"date\":0,\"amount\":2,\"text\":[1],\"reference\":4} en  true -1.00,-1.00",
+    "counterpartyText {\"date\":0,\"amount\":2,\"reference\":4,\"counterparty\":[1]} en   1.00,1.00"
+   ],
+   "payments": [
+    "2026-02-03T00:00:00.000Z|1.00|EUR|||Fiktiv Markt|1000",
+    "2026-02-04T00:00:00.000Z|1.00|EUR|||Fiktiv Werke|1001"
+   ]
+  }
+ },
+ "a limit that rises by the amounts": {
+  "withoutOptions": {
+   "asks": {
+    "columns": {
+     "date": 0,
+     "amount": 2,
+     "text": [
+      1
+     ]
+    },
+    "numbers": "en",
+    "unsure": [
+     "sign",
+     "counterparty"
+    ],
+    "missing": [],
+    "confidence": 0.63
+   },
+   "readings": [
+    " {\"date\":0,\"amount\":2,\"text\":[1]} en   12.00,20.00",
+    "invertSign {\"date\":0,\"amount\":2,\"text\":[1]} en  true -12.00,-20.00",
+    "counterpartyText {\"date\":0,\"amount\":2,\"counterparty\":[1]} en   12.00,20.00"
+   ],
+   "payments": [
+    "2026-02-03T00:00:00.000Z|12.00|EUR|||Fiktiv Markt|5b2dec98b7eb503bbc9fc1c3",
+    "2026-02-04T00:00:00.000Z|20.00|EUR|||Fiktiv Werke|b6012b512d6809cdb3edf2e0"
+   ]
+  }
+ },
+ "an exchange rate that falls by an amount": {
+  "withoutOptions": {
+   "asks": {
+    "columns": {
+     "date": 0,
+     "amount": 2,
+     "text": [
+      1
+     ]
+    },
+    "numbers": "en",
+    "unsure": [
+     "sign",
+     "counterparty"
+    ],
+    "missing": [],
+    "confidence": 0.63
+   },
+   "readings": [
+    " {\"date\":0,\"amount\":2,\"text\":[1]} en   12.00,0.10",
+    "invertSign {\"date\":0,\"amount\":2,\"text\":[1]} en  true -12.00,-0.10",
+    "counterpartyText {\"date\":0,\"amount\":2,\"text\":[4],\"counterparty\":[1]} en   12.00,0.10",
+    "counterparty {\"date\":0,\"amount\":2,\"text\":[1],\"counterparty\":[4]} en   12.00,0.10"
+   ],
+   "payments": [
+    "2026-02-03T00:00:00.000Z|12.00|EUR|||Fiktiv Markt|5b2dec98b7eb503bbc9fc1c3",
+    "2026-02-04T00:00:00.000Z|0.10|EUR|||Fiktiv Werke|1d22b8f8099351e6e0452aac"
+   ]
+  }
+ },
+ "a category that looks like a mark": {
+  "withoutOptions": {
+   "asks": {
+    "columns": {
+     "date": 0,
+     "amount": 2,
+     "text": [
+      1
+     ]
+    },
+    "numbers": "en",
+    "unsure": [
+     "sign",
+     "counterparty"
+    ],
+    "missing": [],
+    "confidence": 0.63
+   },
+   "readings": [
+    " {\"date\":0,\"amount\":2,\"text\":[1]} en   12.00,3.50,20.00",
+    "invertSign {\"date\":0,\"amount\":2,\"text\":[1]} en  true -12.00,-3.50,-20.00",
+    "counterpartyText {\"date\":0,\"amount\":2,\"text\":[4],\"counterparty\":[1]} en   12.00,3.50,20.00",
+    "counterparty {\"date\":0,\"amount\":2,\"text\":[1],\"counterparty\":[4]} en   12.00,3.50,20.00"
+   ],
+   "payments": [
+    "2026-02-03T00:00:00.000Z|12.00|EUR|||Fiktiv Markt|5b2dec98b7eb503bbc9fc1c3",
+    "2026-02-04T00:00:00.000Z|3.50|EUR|||Fiktiv Werke|4735d5952ec4704c06b3aea6",
+    "2026-02-05T00:00:00.000Z|20.00|EUR|||Fiktiv Cafe|52418d3672e0f750e78688ff"
+   ]
+  }
+ },
+ "marks that agree": {
+  "withoutOptions": {
+   "asks": {
+    "columns": {
+     "date": 0,
+     "amount": 2,
+     "sign": 4,
+     "text": [
+      1
+     ]
+    },
+    "numbers": "en",
+    "unsure": [
+     "counterparty"
+    ],
+    "missing": [],
+    "confidence": 0.6
+   },
+   "readings": [
+    " {\"date\":0,\"amount\":2,\"sign\":4,\"text\":[1]} en   -12.00,-3.50",
+    "counterpartyText {\"date\":0,\"amount\":2,\"sign\":4,\"counterparty\":[1]} en   -12.00,-3.50"
+   ],
+   "payments": [
+    "2026-02-03T00:00:00.000Z|-12.00|EUR|||Fiktiv Markt|ea6530eaa74641b85b544709",
+    "2026-02-05T00:00:00.000Z|-3.50|EUR|||Fiktiv Cafe|6c7ed286cc9842db71835f7c"
+   ]
+  }
+ },
+ "a minus on every debit": {
+  "withoutOptions": {
+   "asks": {
+    "columns": {
+     "date": 0,
+     "amount": 2,
+     "text": [
+      1
+     ]
+    },
+    "numbers": "en",
+    "unsure": [
+     "counterparty"
+    ],
+    "missing": [],
+    "confidence": 0.6
+   },
+   "readings": [
+    "debitCredit {\"date\":0,\"text\":[1],\"debit\":2,\"credit\":3} en   -12.00,100.00,-3.50",
+    "debitCredit {\"date\":0,\"text\":[1],\"debit\":3,\"credit\":2} en   12.00,-100.00,3.50"
+   ],
+   "payments": [
+    "2026-02-03T00:00:00.000Z|-12.00|EUR|||Fiktiv Markt|ea6530eaa74641b85b544709",
+    "2026-02-04T00:00:00.000Z|100.00|EUR|||Fiktiv Werke|3b99b2737d742c0ccd84f282",
+    "2026-02-05T00:00:00.000Z|-3.50|EUR|||Fiktiv Cafe|6c7ed286cc9842db71835f7c"
+   ]
+  },
+  "withOptions": {
+   "asks": {
+    "columns": {
+     "date": 0,
+     "amount": 2,
+     "text": [
+      1
+     ]
+    },
+    "numbers": "en",
+    "unsure": [
+     "counterparty"
+    ],
+    "missing": [],
+    "confidence": 0.6
+   },
+   "readings": [
+    "debitCredit {\"date\":0,\"text\":[1],\"debit\":2,\"credit\":3} en   -12.00,100.00,-3.50",
+    "debitCredit {\"date\":0,\"text\":[1],\"debit\":3,\"credit\":2} en   12.00,-100.00,3.50"
+   ],
+   "payments": [
+    "2026-02-03T00:00:00.000Z|-12.00|EUR|||Fiktiv Markt|ea6530eaa74641b85b544709",
+    "2026-02-04T00:00:00.000Z|100.00|EUR|||Fiktiv Werke|3b99b2737d742c0ccd84f282",
+    "2026-02-05T00:00:00.000Z|-3.50|EUR|||Fiktiv Cafe|6c7ed286cc9842db71835f7c"
+   ]
+  }
+ },
+ "a currency in the credit label only": {
+  "withoutOptions": {
+   "asks": {
+    "columns": {
+     "date": 0,
+     "amount": 3,
+     "text": [
+      1
+     ]
+    },
+    "numbers": "en",
+    "unsure": [
+     "sign",
+     "counterparty"
+    ],
+    "missing": [],
+    "confidence": 0.63
+   },
+   "readings": [
+    " {\"date\":0,\"amount\":3,\"text\":[1]} en   150.00,20.50",
+    "invertSign {\"date\":0,\"amount\":3,\"text\":[1]} en  true -150.00,-20.50",
+    "counterpartyText {\"date\":0,\"amount\":3,\"counterparty\":[1]} en   150.00,20.50"
+   ],
+   "payments": [
+    "2026-02-03T00:00:00.000Z|150.00|USD|||Fiktiv Markt|272180640f1f6d1cab3a8294",
+    "2026-02-04T00:00:00.000Z|20.50|USD|||Fiktiv Werke|dd7ec221f20e29882d8b4749"
+   ]
+  }
+ },
+ "whole balances that rise with each debit under an unknown label": {
+  "withoutOptions": {
+   "asks": {
+    "columns": {
+     "date": 0,
+     "amount": 2,
+     "text": [
+      1
+     ],
+     "balance": 4
+    },
+    "numbers": "en",
+    "unsure": [
+     "sign",
+     "counterparty"
+    ],
+    "missing": [],
+    "confidence": 0.63
+   },
+   "readings": [
+    " {\"date\":0,\"amount\":2,\"text\":[1],\"balance\":4} en   12.00,3.50,20.00",
+    "counterpartyText {\"date\":0,\"amount\":2,\"balance\":4,\"counterparty\":[1]} en   12.00,3.50,20.00"
+   ],
+   "payments": [
+    "2026-02-03T00:00:00.000Z|12.00|EUR|112.00||Fiktiv Markt|5b2dec98b7eb503bbc9fc1c3",
+    "2026-02-04T00:00:00.000Z|3.50|EUR|115.50||Fiktiv Werke|4735d5952ec4704c06b3aea6",
+    "2026-02-05T00:00:00.000Z|20.00|EUR|135.50||Fiktiv Cafe|52418d3672e0f750e78688ff"
+   ]
+  }
+ },
+ "a balance under an unknown label": {
+  "withoutOptions": {
+   "asks": {
+    "columns": {
+     "date": 0,
+     "amount": 2,
+     "text": [
+      1
+     ],
+     "balance": 4
+    },
+    "numbers": "en",
+    "unsure": [
+     "counterparty"
+    ],
+    "missing": [],
+    "confidence": 0.68
+   },
+   "readings": [
+    "debitCredit {\"date\":0,\"text\":[1],\"balance\":4,\"debit\":2,\"credit\":3} en   -12.00,-20.00,-5.50,100.00",
+    "debitCredit {\"date\":0,\"text\":[1],\"balance\":4,\"debit\":3,\"credit\":2} en   12.00,20.00,5.50,-100.00"
+   ],
+   "payments": [
+    "2026-02-03T00:00:00.000Z|-12.00|EUR|988.00||Fiktiv Markt|ea6530eaa74641b85b544709",
+    "2026-02-04T00:00:00.000Z|-20.00|EUR|968.00||Fiktiv Werke|0ffbc3ad0e58ea3a71ae10c2",
+    "2026-02-05T00:00:00.000Z|-5.50|EUR|962.50||Fiktiv Cafe|e07f16f110b3f58397d05f7a",
+    "2026-02-06T00:00:00.000Z|100.00|EUR|1062.50||Fiktiv Laden|6860378389107e3cb867b7e9"
+   ]
+  },
+  "withOptions": {
+   "asks": {
+    "columns": {
+     "date": 0,
+     "amount": 2,
+     "text": [
+      1
+     ],
+     "balance": 4
+    },
+    "numbers": "en",
+    "unsure": [
+     "counterparty"
+    ],
+    "missing": [],
+    "confidence": 0.68
+   },
+   "readings": [
+    "debitCredit {\"date\":0,\"text\":[1],\"balance\":4,\"debit\":2,\"credit\":3} en   -12.00,-20.00,-5.50,100.00",
+    "debitCredit {\"date\":0,\"text\":[1],\"balance\":4,\"debit\":3,\"credit\":2} en   12.00,20.00,5.50,-100.00"
+   ],
+   "payments": [
+    "2026-02-03T00:00:00.000Z|-12.00|EUR|988.00||Fiktiv Markt|ea6530eaa74641b85b544709",
+    "2026-02-04T00:00:00.000Z|-20.00|EUR|968.00||Fiktiv Werke|0ffbc3ad0e58ea3a71ae10c2",
+    "2026-02-05T00:00:00.000Z|-5.50|EUR|962.50||Fiktiv Cafe|e07f16f110b3f58397d05f7a",
+    "2026-02-06T00:00:00.000Z|100.00|EUR|1062.50||Fiktiv Laden|6860378389107e3cb867b7e9"
+   ]
+  }
+ },
+ "marks among other words that say the opposite": {
+  "withoutOptions": {
+   "asks": {
+    "columns": {
+     "date": 0,
+     "amount": 2,
+     "text": [
+      1
+     ]
+    },
+    "numbers": "en",
+    "unsure": [
+     "sign",
+     "counterparty"
+    ],
+    "missing": [],
+    "confidence": 0.63
+   },
+   "readings": [
+    " {\"date\":0,\"amount\":2,\"text\":[1]} en   12.00,100.00,3.50",
+    "invertSign {\"date\":0,\"amount\":2,\"text\":[1]} en  true -12.00,-100.00,-3.50",
+    "counterpartyText {\"date\":0,\"amount\":2,\"text\":[4],\"counterparty\":[1]} en   12.00,100.00,3.50",
+    "counterparty {\"date\":0,\"amount\":2,\"text\":[1],\"counterparty\":[4]} en   12.00,100.00,3.50"
+   ],
+   "payments": [
+    "2026-02-03T00:00:00.000Z|12.00|EUR|||Fiktiv Markt|5b2dec98b7eb503bbc9fc1c3",
+    "2026-02-04T00:00:00.000Z|100.00|EUR|||Fiktiv Werke|3b99b2737d742c0ccd84f282",
+    "2026-02-05T00:00:00.000Z|3.50|EUR|||Fiktiv Cafe|e4c7acecc9b2315e5812d610"
+   ]
+  }
+ },
+ "a balance that moves by a local amount": {
+  "withoutOptions": {
+   "asks": {
+    "columns": {
+     "date": 0,
+     "amount": 2,
+     "text": [
+      1
+     ],
+     "balance": 7,
+     "currency": 4
+    },
+    "numbers": "en",
+    "unsure": [
+     "sign",
+     "counterparty"
+    ],
+    "missing": [],
+    "confidence": 0.42
+   },
+   "readings": [
+    "debitCredit {\"date\":0,\"text\":[1],\"balance\":7,\"currency\":4,\"debit\":2,\"credit\":3} en   -12.00,100.00,-3.50",
+    "debitCredit {\"date\":0,\"text\":[1],\"balance\":7,\"currency\":4,\"debit\":3,\"credit\":2} en   12.00,-100.00,3.50"
+   ],
+   "payments": [
+    "2026-02-03T00:00:00.000Z|-12.00|USD|989.00||Fiktiv Markt|ea6530eaa74641b85b544709",
+    "2026-02-04T00:00:00.000Z|100.00|USD|1081.00||Fiktiv Werke|3b99b2737d742c0ccd84f282",
+    "2026-02-05T00:00:00.000Z|-3.50|USD|1077.80||Fiktiv Cafe|6c7ed286cc9842db71835f7c"
+   ]
+  }
+ },
+ "whole yen": {
+  "withoutOptions": {
+   "asks": {
+    "columns": null,
+    "unsure": [
+     "counterparty"
+    ],
+    "missing": [
+     "amount"
+    ],
+    "confidence": 0
+   },
+   "readings": [],
+   "payments": []
+  }
+ },
+ "whole yen with commas": {
+  "withoutOptions": {
+   "asks": {
+    "columns": null,
+    "unsure": [
+     "counterparty"
+    ],
+    "missing": [
+     "amount"
+    ],
+    "confidence": 0
+   },
+   "readings": [],
+   "payments": []
+  },
+  "withOptions": {
+   "asks": {
+    "columns": {
+     "date": 0,
+     "amount": 2,
+     "text": [
+      1
+     ]
+    },
+    "numbers": "de",
+    "unsure": [
+     "sign",
+     "counterparty"
+    ],
+    "missing": [],
+    "confidence": 0.42
+   },
+   "readings": [
+    "debitCredit {\"date\":0,\"text\":[1],\"debit\":2,\"credit\":3} de   -1200.00,15000.00,-350.00",
+    "debitCredit {\"date\":0,\"text\":[1],\"debit\":3,\"credit\":2} de   1200.00,-15000.00,350.00"
+   ],
+   "payments": [
+    "2026-02-03T00:00:00.000Z|-1200.00|JPY|||Fiktiv Markt|0aeb2c5d6b5806b964b6f3f2",
+    "2026-02-04T00:00:00.000Z|15000.00|JPY|||Fiktiv Werke|2c65b32b8dd3354ffe6531a5",
+    "2026-02-05T00:00:00.000Z|-350.00|JPY|||Fiktiv Cafe|03092a2bca7a9be69353c8b3"
+   ]
+  }
+ },
+ "whole yen, only money out, with a balance": {
+  "withoutOptions": {
+   "asks": {
+    "columns": null,
+    "unsure": [
+     "counterparty"
+    ],
+    "missing": [
+     "amount"
+    ],
+    "confidence": 0
+   },
+   "readings": [],
+   "payments": []
+  }
+ },
+ "whole yen with commas in the balance": {
+  "withoutOptions": {
+   "asks": {
+    "columns": null,
+    "unsure": [
+     "counterparty"
+    ],
+    "missing": [
+     "amount"
+    ],
+    "confidence": 0
+   },
+   "readings": [],
+   "payments": []
+  }
+ },
+ "Debit,Credit": {
+  "withoutOptions": {
+   "asks": {
+    "columns": {
+     "date": 0,
+     "debit": 2,
+     "credit": 3,
+     "text": [
+      1
+     ]
+    },
+    "numbers": "en",
+    "unsure": [
+     "counterparty"
+    ],
+    "missing": [],
+    "confidence": 0.9
+   },
+   "readings": [
+    " {\"date\":0,\"debit\":2,\"credit\":3,\"text\":[1]} en   -12.00,100.00,-3.50",
+    "counterpartyText {\"date\":0,\"debit\":2,\"credit\":3,\"counterparty\":[1]} en   -12.00,100.00,-3.50"
+   ],
+   "payments": [
+    "2026-02-03T00:00:00.000Z|-12.00|EUR|||Fiktiv Markt|ea6530eaa74641b85b544709",
+    "2026-02-04T00:00:00.000Z|100.00|EUR|||Fiktiv Werke|3b99b2737d742c0ccd84f282",
+    "2026-02-05T00:00:00.000Z|-3.50|EUR|||Fiktiv Cafe|6c7ed286cc9842db71835f7c"
+   ]
+  },
+  "withOptions": {
+   "asks": {
+    "columns": {
+     "date": 0,
+     "debit": 2,
+     "credit": 3,
+     "text": [
+      1
+     ]
+    },
+    "numbers": "en",
+    "unsure": [
+     "counterparty"
+    ],
+    "missing": [],
+    "confidence": 0.9
+   },
+   "readings": [
+    " {\"date\":0,\"debit\":2,\"credit\":3,\"text\":[1]} en   -12.00,100.00,-3.50",
+    "counterpartyText {\"date\":0,\"debit\":2,\"credit\":3,\"counterparty\":[1]} en   -12.00,100.00,-3.50"
+   ],
+   "payments": [
+    "2026-02-03T00:00:00.000Z|-12.00|EUR|||Fiktiv Markt|ea6530eaa74641b85b544709",
+    "2026-02-04T00:00:00.000Z|100.00|EUR|||Fiktiv Werke|3b99b2737d742c0ccd84f282",
+    "2026-02-05T00:00:00.000Z|-3.50|EUR|||Fiktiv Cafe|6c7ed286cc9842db71835f7c"
+   ]
+  }
+ },
+ "Debit,Credit with a balance the other way round": {
+  "withoutOptions": {
+   "asks": {
+    "columns": {
+     "date": 0,
+     "debit": 2,
+     "credit": 3,
+     "text": [
+      1
+     ],
+     "balance": 4
+    },
+    "numbers": "en",
+    "unsure": [
+     "counterparty"
+    ],
+    "missing": [],
+    "confidence": 0.9
+   },
+   "readings": [
+    " {\"date\":0,\"debit\":2,\"credit\":3,\"text\":[1],\"balance\":4} en   -12.00,100.00,-3.50",
+    "counterpartyText {\"date\":0,\"debit\":2,\"credit\":3,\"balance\":4,\"counterparty\":[1]} en   -12.00,100.00,-3.50"
+   ],
+   "payments": [
+    "2026-02-03T00:00:00.000Z|-12.00|EUR|112.00||Fiktiv Markt|ea6530eaa74641b85b544709",
+    "2026-02-04T00:00:00.000Z|100.00|EUR|12.00||Fiktiv Werke|3b99b2737d742c0ccd84f282",
+    "2026-02-05T00:00:00.000Z|-3.50|EUR|15.50||Fiktiv Cafe|6c7ed286cc9842db71835f7c"
+   ]
+  },
+  "withOptions": {
+   "asks": {
+    "columns": {
+     "date": 0,
+     "debit": 2,
+     "credit": 3,
+     "text": [
+      1
+     ],
+     "balance": 4
+    },
+    "numbers": "en",
+    "unsure": [
+     "counterparty"
+    ],
+    "missing": [],
+    "confidence": 0.9
+   },
+   "readings": [
+    " {\"date\":0,\"debit\":2,\"credit\":3,\"text\":[1],\"balance\":4} en   -12.00,100.00,-3.50",
+    "counterpartyText {\"date\":0,\"debit\":2,\"credit\":3,\"balance\":4,\"counterparty\":[1]} en   -12.00,100.00,-3.50"
+   ],
+   "payments": [
+    "2026-02-03T00:00:00.000Z|-12.00|EUR|112.00||Fiktiv Markt|ea6530eaa74641b85b544709",
+    "2026-02-04T00:00:00.000Z|100.00|EUR|12.00||Fiktiv Werke|3b99b2737d742c0ccd84f282",
+    "2026-02-05T00:00:00.000Z|-3.50|EUR|15.50||Fiktiv Cafe|6c7ed286cc9842db71835f7c"
+   ]
+  }
+ },
+ "an amount word on one side only": {
+  "withoutOptions": {
+   "refused": "unknown"
+  },
+  "withOptions": {
+   "refused": "unknown"
+  }
+ },
+ "Debit Amount alone": {
+  "withoutOptions": {
+   "asks": {
+    "columns": {
+     "date": 0,
+     "amount": 2,
+     "text": [
+      1
+     ]
+    },
+    "numbers": "en",
+    "unsure": [
+     "sign",
+     "counterparty"
+    ],
+    "missing": [],
+    "confidence": 0.63
+   },
+   "readings": [
+    " {\"date\":0,\"amount\":2,\"text\":[1]} en   12.00,100.00,3.50",
+    "invertSign {\"date\":0,\"amount\":2,\"text\":[1]} en  true -12.00,-100.00,-3.50",
+    "counterpartyText {\"date\":0,\"amount\":2,\"counterparty\":[1]} en   12.00,100.00,3.50"
+   ],
+   "payments": [
+    "2026-02-03T00:00:00.000Z|12.00|EUR|||Fiktiv Markt|5b2dec98b7eb503bbc9fc1c3",
+    "2026-02-04T00:00:00.000Z|100.00|EUR|||Fiktiv Werke|3b99b2737d742c0ccd84f282",
+    "2026-02-05T00:00:00.000Z|3.50|EUR|||Fiktiv Cafe|e4c7acecc9b2315e5812d610"
+   ]
+  },
+  "withOptions": {
+   "asks": {
+    "columns": {
+     "date": 0,
+     "amount": 2,
+     "text": [
+      1
+     ]
+    },
+    "numbers": "en",
+    "unsure": [
+     "sign",
+     "counterparty"
+    ],
+    "missing": [],
+    "confidence": 0.63
+   },
+   "readings": [
+    " {\"date\":0,\"amount\":2,\"text\":[1]} en   12.00,100.00,3.50",
+    "invertSign {\"date\":0,\"amount\":2,\"text\":[1]} en  true -12.00,-100.00,-3.50",
+    "counterpartyText {\"date\":0,\"amount\":2,\"counterparty\":[1]} en   12.00,100.00,3.50"
+   ],
+   "payments": [
+    "2026-02-03T00:00:00.000Z|12.00|EUR|||Fiktiv Markt|5b2dec98b7eb503bbc9fc1c3",
+    "2026-02-04T00:00:00.000Z|100.00|EUR|||Fiktiv Werke|3b99b2737d742c0ccd84f282",
+    "2026-02-05T00:00:00.000Z|3.50|EUR|||Fiktiv Cafe|e4c7acecc9b2315e5812d610"
+   ]
+  }
+ },
+ "Debit/Credit beside Credit Amount": {
+  "withoutOptions": {
+   "asks": {
+    "columns": {
+     "date": 0,
+     "amount": 3,
+     "text": [
+      1
+     ]
+    },
+    "numbers": "en",
+    "unsure": [
+     "sign",
+     "counterparty"
+    ],
+    "missing": [],
+    "confidence": 0.42
+   },
+   "readings": [
+    "debitCredit {\"date\":0,\"text\":[1],\"debit\":2,\"credit\":3} en   -12.00,100.00,3.50",
+    "debitCredit {\"date\":0,\"text\":[1],\"debit\":3,\"credit\":2} en   12.00,-100.00,-3.50"
+   ],
+   "payments": [
+    "2026-02-03T00:00:00.000Z|-12.00|EUR|||Fiktiv Markt|ea6530eaa74641b85b544709",
+    "2026-02-04T00:00:00.000Z|100.00|EUR|||Fiktiv Werke|3b99b2737d742c0ccd84f282",
+    "2026-02-05T00:00:00.000Z|3.50|EUR|||Fiktiv Cafe|e4c7acecc9b2315e5812d610"
+   ]
+  },
+  "withOptions": {
+   "asks": {
+    "columns": {
+     "date": 0,
+     "amount": 3,
+     "text": [
+      1
+     ]
+    },
+    "numbers": "en",
+    "unsure": [
+     "sign",
+     "counterparty"
+    ],
+    "missing": [],
+    "confidence": 0.42
+   },
+   "readings": [
+    "debitCredit {\"date\":0,\"text\":[1],\"debit\":2,\"credit\":3} en   -12.00,100.00,3.50",
+    "debitCredit {\"date\":0,\"text\":[1],\"debit\":3,\"credit\":2} en   12.00,-100.00,-3.50"
+   ],
+   "payments": [
+    "2026-02-03T00:00:00.000Z|-12.00|EUR|||Fiktiv Markt|ea6530eaa74641b85b544709",
+    "2026-02-04T00:00:00.000Z|100.00|EUR|||Fiktiv Werke|3b99b2737d742c0ccd84f282",
+    "2026-02-05T00:00:00.000Z|3.50|EUR|||Fiktiv Cafe|e4c7acecc9b2315e5812d610"
+   ]
+  }
+ },
+ "Amount before the pair": {
+  "withoutOptions": {
+   "asks": {
+    "columns": {
+     "date": 0,
+     "amount": 2,
+     "text": [
+      1
+     ]
+    },
+    "numbers": "en",
+    "unsure": [
+     "counterparty"
+    ],
+    "missing": [],
+    "confidence": 0.9
+   },
+   "readings": [
+    " {\"date\":0,\"amount\":2,\"text\":[1]} en   -12.00,100.00,-3.50",
+    "counterpartyText {\"date\":0,\"amount\":2,\"counterparty\":[1]} en   -12.00,100.00,-3.50",
+    "invertSign {\"date\":0,\"amount\":2,\"text\":[1]} en  true 12.00,-100.00,3.50"
+   ],
+   "payments": [
+    "2026-02-03T00:00:00.000Z|-12.00|EUR|||Fiktiv Markt|ea6530eaa74641b85b544709",
+    "2026-02-04T00:00:00.000Z|100.00|EUR|||Fiktiv Werke|3b99b2737d742c0ccd84f282",
+    "2026-02-05T00:00:00.000Z|-3.50|EUR|||Fiktiv Cafe|6c7ed286cc9842db71835f7c"
+   ]
+  },
+  "withOptions": {
+   "asks": {
+    "columns": {
+     "date": 0,
+     "amount": 2,
+     "text": [
+      1
+     ]
+    },
+    "numbers": "en",
+    "unsure": [
+     "counterparty"
+    ],
+    "missing": [],
+    "confidence": 0.9
+   },
+   "readings": [
+    " {\"date\":0,\"amount\":2,\"text\":[1]} en   -12.00,100.00,-3.50",
+    "counterpartyText {\"date\":0,\"amount\":2,\"counterparty\":[1]} en   -12.00,100.00,-3.50",
+    "invertSign {\"date\":0,\"amount\":2,\"text\":[1]} en  true 12.00,-100.00,3.50"
+   ],
+   "payments": [
+    "2026-02-03T00:00:00.000Z|-12.00|EUR|||Fiktiv Markt|ea6530eaa74641b85b544709",
+    "2026-02-04T00:00:00.000Z|100.00|EUR|||Fiktiv Werke|3b99b2737d742c0ccd84f282",
+    "2026-02-05T00:00:00.000Z|-3.50|EUR|||Fiktiv Cafe|6c7ed286cc9842db71835f7c"
+   ]
+  }
+ },
+ "Amount after the pair": {
+  "withoutOptions": {
+   "asks": {
+    "columns": {
+     "date": 0,
+     "amount": 2,
+     "text": [
+      1
+     ]
+    },
+    "numbers": "en",
+    "unsure": [
+     "sign",
+     "counterparty"
+    ],
+    "missing": [],
+    "confidence": 0.42
+   },
+   "readings": [
+    "debitCredit {\"date\":0,\"text\":[1],\"debit\":2,\"credit\":3} en   -12.00,100.00,-3.50",
+    "debitCredit {\"date\":0,\"text\":[1],\"debit\":3,\"credit\":2} en   12.00,-100.00,3.50"
+   ],
+   "payments": [
+    "2026-02-03T00:00:00.000Z|-12.00|EUR|||Fiktiv Markt|ea6530eaa74641b85b544709",
+    "2026-02-04T00:00:00.000Z|100.00|EUR|||Fiktiv Werke|3b99b2737d742c0ccd84f282",
+    "2026-02-05T00:00:00.000Z|-3.50|EUR|||Fiktiv Cafe|6c7ed286cc9842db71835f7c"
+   ]
+  },
+  "withOptions": {
+   "asks": {
+    "columns": {
+     "date": 0,
+     "amount": 2,
+     "text": [
+      1
+     ]
+    },
+    "numbers": "en",
+    "unsure": [
+     "sign",
+     "counterparty"
+    ],
+    "missing": [],
+    "confidence": 0.42
+   },
+   "readings": [
+    "debitCredit {\"date\":0,\"text\":[1],\"debit\":2,\"credit\":3} en   -12.00,100.00,-3.50",
+    "debitCredit {\"date\":0,\"text\":[1],\"debit\":3,\"credit\":2} en   12.00,-100.00,3.50"
+   ],
+   "payments": [
+    "2026-02-03T00:00:00.000Z|-12.00|EUR|||Fiktiv Markt|ea6530eaa74641b85b544709",
+    "2026-02-04T00:00:00.000Z|100.00|EUR|||Fiktiv Werke|3b99b2737d742c0ccd84f282",
+    "2026-02-05T00:00:00.000Z|-3.50|EUR|||Fiktiv Cafe|6c7ed286cc9842db71835f7c"
+   ]
+  }
+ },
+ "Net Amount before the pair": {
+  "withoutOptions": {
+   "asks": {
+    "columns": {
+     "date": 0,
+     "amount": 2,
+     "text": [
+      1
+     ]
+    },
+    "numbers": "en",
+    "unsure": [
+     "counterparty"
+    ],
+    "missing": [],
+    "confidence": 0.9
+   },
+   "readings": [
+    " {\"date\":0,\"amount\":2,\"text\":[1]} en   -12.10,99.00,-3.60",
+    "counterpartyText {\"date\":0,\"amount\":2,\"counterparty\":[1]} en   -12.10,99.00,-3.60",
+    "invertSign {\"date\":0,\"amount\":2,\"text\":[1]} en  true 12.10,-99.00,3.60"
+   ],
+   "payments": [
+    "2026-02-03T00:00:00.000Z|-12.10|EUR|||Fiktiv Markt|b546801b1a03fbf597b9dd01",
+    "2026-02-04T00:00:00.000Z|99.00|EUR|||Fiktiv Werke|82305643ad906b6ebf5089dc",
+    "2026-02-05T00:00:00.000Z|-3.60|EUR|||Fiktiv Cafe|b2997f6da540cc875346d683"
+   ]
+  },
+  "withOptions": {
+   "asks": {
+    "columns": {
+     "date": 0,
+     "amount": 2,
+     "text": [
+      1
+     ]
+    },
+    "numbers": "en",
+    "unsure": [
+     "counterparty"
+    ],
+    "missing": [],
+    "confidence": 0.9
+   },
+   "readings": [
+    " {\"date\":0,\"amount\":2,\"text\":[1]} en   -12.10,99.00,-3.60",
+    "counterpartyText {\"date\":0,\"amount\":2,\"counterparty\":[1]} en   -12.10,99.00,-3.60",
+    "invertSign {\"date\":0,\"amount\":2,\"text\":[1]} en  true 12.10,-99.00,3.60"
+   ],
+   "payments": [
+    "2026-02-03T00:00:00.000Z|-12.10|EUR|||Fiktiv Markt|b546801b1a03fbf597b9dd01",
+    "2026-02-04T00:00:00.000Z|99.00|EUR|||Fiktiv Werke|82305643ad906b6ebf5089dc",
+    "2026-02-05T00:00:00.000Z|-3.60|EUR|||Fiktiv Cafe|b2997f6da540cc875346d683"
+   ]
+  }
+ },
+ "Original Amount before the pair": {
+  "withoutOptions": {
+   "asks": {
+    "columns": {
+     "date": 0,
+     "amount": 2,
+     "text": [
+      1
+     ]
+    },
+    "numbers": "en",
+    "unsure": [
+     "counterparty"
+    ],
+    "missing": [],
+    "confidence": 0.9
+   },
+   "readings": [
+    " {\"date\":0,\"amount\":2,\"text\":[1]} en   -13.10,110.00,-3.80",
+    "counterpartyText {\"date\":0,\"amount\":2,\"counterparty\":[1]} en   -13.10,110.00,-3.80",
+    "invertSign {\"date\":0,\"amount\":2,\"text\":[1]} en  true 13.10,-110.00,3.80"
+   ],
+   "payments": [
+    "2026-02-03T00:00:00.000Z|-13.10|EUR|||Fiktiv Markt|0b840577716419b5255e7257",
+    "2026-02-04T00:00:00.000Z|110.00|EUR|||Fiktiv Werke|20cead74b0e755723ed66216",
+    "2026-02-05T00:00:00.000Z|-3.80|EUR|||Fiktiv Cafe|4ebc25a3c86b4eb04ae21e17"
+   ]
+  },
+  "withOptions": {
+   "asks": {
+    "columns": {
+     "date": 0,
+     "amount": 2,
+     "text": [
+      1
+     ]
+    },
+    "numbers": "en",
+    "unsure": [
+     "counterparty"
+    ],
+    "missing": [],
+    "confidence": 0.9
+   },
+   "readings": [
+    " {\"date\":0,\"amount\":2,\"text\":[1]} en   -13.10,110.00,-3.80",
+    "counterpartyText {\"date\":0,\"amount\":2,\"counterparty\":[1]} en   -13.10,110.00,-3.80",
+    "invertSign {\"date\":0,\"amount\":2,\"text\":[1]} en  true 13.10,-110.00,3.80"
+   ],
+   "payments": [
+    "2026-02-03T00:00:00.000Z|-13.10|EUR|||Fiktiv Markt|0b840577716419b5255e7257",
+    "2026-02-04T00:00:00.000Z|110.00|EUR|||Fiktiv Werke|20cead74b0e755723ed66216",
+    "2026-02-05T00:00:00.000Z|-3.80|EUR|||Fiktiv Cafe|4ebc25a3c86b4eb04ae21e17"
+   ]
+  }
+ },
+ "whole numbers beside a fee in cents": {
+  "withoutOptions": {
+   "asks": {
+    "columns": {
+     "date": 0,
+     "amount": 4,
+     "text": [
+      1
+     ]
+    },
+    "numbers": "en",
+    "unsure": [
+     "amount",
+     "sign",
+     "counterparty"
+    ],
+    "missing": [],
+    "confidence": 0.47
+   },
+   "readings": [
+    " {\"date\":0,\"amount\":4,\"text\":[1]} en   0.40,0.10,0.20",
+    "invertSign {\"date\":0,\"amount\":4,\"text\":[1]} en  true -0.40,-0.10,-0.20",
+    "counterpartyText {\"date\":0,\"amount\":4,\"counterparty\":[1]} en   0.40,0.10,0.20"
+   ],
+   "payments": [
+    "2026-02-03T00:00:00.000Z|0.40|EUR|||Fiktiv Markt|5f513cbb54b32c4a6d101061",
+    "2026-02-04T00:00:00.000Z|0.10|EUR|||Fiktiv Werke|1d22b8f8099351e6e0452aac",
+    "2026-02-05T00:00:00.000Z|0.20|EUR|||Fiktiv Cafe|333d6d1333328c504682d6db"
+   ]
+  },
+  "withOptions": {
+   "asks": {
+    "columns": {
+     "date": 0,
+     "amount": 4,
+     "text": [
+      1
+     ]
+    },
+    "numbers": "en",
+    "unsure": [
+     "amount",
+     "sign",
+     "counterparty"
+    ],
+    "missing": [],
+    "confidence": 0.47
+   },
+   "readings": [
+    " {\"date\":0,\"amount\":4,\"text\":[1]} en   0.40,0.10,0.20",
+    "invertSign {\"date\":0,\"amount\":4,\"text\":[1]} en  true -0.40,-0.10,-0.20",
+    "counterpartyText {\"date\":0,\"amount\":4,\"counterparty\":[1]} en   0.40,0.10,0.20"
+   ],
+   "payments": [
+    "2026-02-03T00:00:00.000Z|0.40|EUR|||Fiktiv Markt|5f513cbb54b32c4a6d101061",
+    "2026-02-04T00:00:00.000Z|0.10|EUR|||Fiktiv Werke|1d22b8f8099351e6e0452aac",
+    "2026-02-05T00:00:00.000Z|0.20|EUR|||Fiktiv Cafe|333d6d1333328c504682d6db"
+   ]
+  }
+ },
+ "booked and original currency": {
+  "withoutOptions": {
+   "asks": {
+    "columns": {
+     "date": 0,
+     "amount": 2,
+     "text": [
+      1
+     ]
+    },
+    "numbers": "en",
+    "unsure": [
+     "sign",
+     "counterparty"
+    ],
+    "missing": [],
+    "confidence": 0.42
+   },
+   "readings": [
+    "debitCredit {\"date\":0,\"text\":[1],\"debit\":2,\"credit\":3} en   -12.00,100.00,-3.50",
+    "debitCredit {\"date\":0,\"text\":[1],\"debit\":3,\"credit\":2} en   12.00,-100.00,3.50",
+    "debitCredit {\"date\":0,\"text\":[1],\"debit\":2,\"credit\":5} en   -12.00,110.00,-3.50",
+    "debitCredit {\"date\":0,\"text\":[1],\"debit\":5,\"credit\":2} en   12.00,-110.00,3.50"
+   ],
+   "payments": [
+    "2026-02-03T00:00:00.000Z|-12.00|EUR|||Fiktiv Markt|ea6530eaa74641b85b544709",
+    "2026-02-04T00:00:00.000Z|100.00|EUR|||Fiktiv Werke|3b99b2737d742c0ccd84f282",
+    "2026-02-05T00:00:00.000Z|-3.50|EUR|||Fiktiv Cafe|6c7ed286cc9842db71835f7c"
+   ]
+  },
+  "withOptions": {
+   "asks": {
+    "columns": {
+     "date": 0,
+     "amount": 2,
+     "text": [
+      1
+     ]
+    },
+    "numbers": "en",
+    "unsure": [
+     "sign",
+     "counterparty"
+    ],
+    "missing": [],
+    "confidence": 0.42
+   },
+   "readings": [
+    "debitCredit {\"date\":0,\"text\":[1],\"debit\":2,\"credit\":3} en   -12.00,100.00,-3.50",
+    "debitCredit {\"date\":0,\"text\":[1],\"debit\":3,\"credit\":2} en   12.00,-100.00,3.50",
+    "debitCredit {\"date\":0,\"text\":[1],\"debit\":2,\"credit\":5} en   -12.00,110.00,-3.50",
+    "debitCredit {\"date\":0,\"text\":[1],\"debit\":5,\"credit\":2} en   12.00,-110.00,3.50"
+   ],
+   "payments": [
+    "2026-02-03T00:00:00.000Z|-12.00|EUR|||Fiktiv Markt|ea6530eaa74641b85b544709",
+    "2026-02-04T00:00:00.000Z|100.00|EUR|||Fiktiv Werke|3b99b2737d742c0ccd84f282",
+    "2026-02-05T00:00:00.000Z|-3.50|EUR|||Fiktiv Cafe|6c7ed286cc9842db71835f7c"
+   ]
+  }
+ },
+ "two pairs with the same labels in two currencies": {
+  "withoutOptions": {
+   "asks": {
+    "columns": {
+     "date": 0,
+     "amount": 2,
+     "text": [
+      1
+     ]
+    },
+    "numbers": "en",
+    "unsure": [
+     "sign",
+     "counterparty"
+    ],
+    "missing": [],
+    "confidence": 0.42
+   },
+   "readings": [
+    "debitCredit {\"date\":0,\"text\":[1],\"debit\":2,\"credit\":3} en   -12.00,100.00,-3.50",
+    "debitCredit {\"date\":0,\"text\":[1],\"debit\":3,\"credit\":2} en   12.00,-100.00,3.50",
+    "debitCredit {\"date\":0,\"text\":[1],\"debit\":2,\"credit\":5} en   -12.00,110.00,-3.50",
+    "debitCredit {\"date\":0,\"text\":[1],\"debit\":5,\"credit\":2} en   12.00,-110.00,3.50"
+   ],
+   "payments": [
+    "2026-02-03T00:00:00.000Z|-12.00|EUR|||Fiktiv Markt|ea6530eaa74641b85b544709",
+    "2026-02-04T00:00:00.000Z|100.00|EUR|||Fiktiv Werke|3b99b2737d742c0ccd84f282",
+    "2026-02-05T00:00:00.000Z|-3.50|EUR|||Fiktiv Cafe|6c7ed286cc9842db71835f7c"
+   ]
+  },
+  "withOptions": {
+   "asks": {
+    "columns": {
+     "date": 0,
+     "amount": 2,
+     "text": [
+      1
+     ]
+    },
+    "numbers": "en",
+    "unsure": [
+     "sign",
+     "counterparty"
+    ],
+    "missing": [],
+    "confidence": 0.42
+   },
+   "readings": [
+    "debitCredit {\"date\":0,\"text\":[1],\"debit\":2,\"credit\":3} en   -12.00,100.00,-3.50",
+    "debitCredit {\"date\":0,\"text\":[1],\"debit\":3,\"credit\":2} en   12.00,-100.00,3.50",
+    "debitCredit {\"date\":0,\"text\":[1],\"debit\":2,\"credit\":5} en   -12.00,110.00,-3.50",
+    "debitCredit {\"date\":0,\"text\":[1],\"debit\":5,\"credit\":2} en   12.00,-110.00,3.50"
+   ],
+   "payments": [
+    "2026-02-03T00:00:00.000Z|-12.00|EUR|||Fiktiv Markt|ea6530eaa74641b85b544709",
+    "2026-02-04T00:00:00.000Z|100.00|EUR|||Fiktiv Werke|3b99b2737d742c0ccd84f282",
+    "2026-02-05T00:00:00.000Z|-3.50|EUR|||Fiktiv Cafe|6c7ed286cc9842db71835f7c"
+   ]
+  }
+ },
+ "before and after tax": {
+  "withoutOptions": {
+   "asks": {
+    "columns": {
+     "date": 0,
+     "amount": 2,
+     "text": [
+      1
+     ]
+    },
+    "numbers": "en",
+    "unsure": [
+     "sign",
+     "counterparty"
+    ],
+    "missing": [],
+    "confidence": 0.42
+   },
+   "readings": [
+    "debitCredit {\"date\":0,\"text\":[1],\"debit\":2,\"credit\":3} en   -11.90,119.00,-3.57",
+    "debitCredit {\"date\":0,\"text\":[1],\"debit\":3,\"credit\":2} en   11.90,-119.00,3.57",
+    "debitCredit {\"date\":0,\"text\":[1],\"debit\":2,\"credit\":5} en   -11.90,100.00,-3.57",
+    "debitCredit {\"date\":0,\"text\":[1],\"debit\":5,\"credit\":2} en   11.90,-100.00,3.57"
+   ],
+   "payments": [
+    "2026-02-03T00:00:00.000Z|-11.90|EUR|||Fiktiv Markt|cbab8f799f59ac05e519416e",
+    "2026-02-04T00:00:00.000Z|119.00|EUR|||Fiktiv Werke|70522156a2b02dd69608349e",
+    "2026-02-05T00:00:00.000Z|-3.57|EUR|||Fiktiv Cafe|a15611042b452c9020294dcb"
+   ]
+  },
+  "withOptions": {
+   "asks": {
+    "columns": {
+     "date": 0,
+     "amount": 2,
+     "text": [
+      1
+     ]
+    },
+    "numbers": "en",
+    "unsure": [
+     "sign",
+     "counterparty"
+    ],
+    "missing": [],
+    "confidence": 0.42
+   },
+   "readings": [
+    "debitCredit {\"date\":0,\"text\":[1],\"debit\":2,\"credit\":3} en   -11.90,119.00,-3.57",
+    "debitCredit {\"date\":0,\"text\":[1],\"debit\":3,\"credit\":2} en   11.90,-119.00,3.57",
+    "debitCredit {\"date\":0,\"text\":[1],\"debit\":2,\"credit\":5} en   -11.90,100.00,-3.57",
+    "debitCredit {\"date\":0,\"text\":[1],\"debit\":5,\"credit\":2} en   11.90,-100.00,3.57"
+   ],
+   "payments": [
+    "2026-02-03T00:00:00.000Z|-11.90|EUR|||Fiktiv Markt|cbab8f799f59ac05e519416e",
+    "2026-02-04T00:00:00.000Z|119.00|EUR|||Fiktiv Werke|70522156a2b02dd69608349e",
+    "2026-02-05T00:00:00.000Z|-3.57|EUR|||Fiktiv Cafe|a15611042b452c9020294dcb"
+   ]
+  }
+ },
+ "both sides filled in every row": {
+  "withoutOptions": {
+   "asks": {
+    "columns": {
+     "date": 0,
+     "amount": 2,
+     "text": [
+      1
+     ]
+    },
+    "numbers": "en",
+    "unsure": [
+     "sign",
+     "counterparty"
+    ],
+    "missing": [],
+    "confidence": 0.63
+   },
+   "readings": [
+    " {\"date\":0,\"amount\":2,\"text\":[1]} en   100.00,50.00",
+    "invertSign {\"date\":0,\"amount\":2,\"text\":[1]} en  true -100.00,-50.00",
+    "counterpartyText {\"date\":0,\"amount\":2,\"counterparty\":[1]} en   100.00,50.00"
+   ],
+   "payments": [
+    "2026-02-03T00:00:00.000Z|100.00|EUR|||Fiktiv Markt|2b74c84bec496f2c2abc1f5f",
+    "2026-02-04T00:00:00.000Z|50.00|EUR|||Fiktiv Werke|5f41c31b28ea88a070c28cea"
+   ]
+  },
+  "withOptions": {
+   "asks": {
+    "columns": {
+     "date": 0,
+     "amount": 2,
+     "text": [
+      1
+     ]
+    },
+    "numbers": "en",
+    "unsure": [
+     "sign",
+     "counterparty"
+    ],
+    "missing": [],
+    "confidence": 0.63
+   },
+   "readings": [
+    " {\"date\":0,\"amount\":2,\"text\":[1]} en   100.00,50.00",
+    "amount {\"date\":0,\"amount\":3,\"text\":[1]} en   90.00,45.00",
+    "invertSign {\"date\":0,\"amount\":2,\"text\":[1]} en  true -100.00,-50.00",
+    "counterpartyText {\"date\":0,\"amount\":2,\"counterparty\":[1]} en   100.00,50.00"
+   ],
+   "payments": [
+    "2026-02-03T00:00:00.000Z|100.00|EUR|||Fiktiv Markt|2b74c84bec496f2c2abc1f5f",
+    "2026-02-04T00:00:00.000Z|50.00|EUR|||Fiktiv Werke|5f41c31b28ea88a070c28cea"
+   ]
+  }
+ },
+ "both sides filled in one row": {
+  "withoutOptions": {
+   "asks": {
+    "columns": {
+     "date": 0,
+     "amount": 2,
+     "text": [
+      1
+     ]
+    },
+    "numbers": "en",
+    "unsure": [
+     "sign",
+     "counterparty"
+    ],
+    "missing": [],
+    "confidence": 0.42
+   },
+   "readings": [
+    " {\"date\":0,\"amount\":2,\"text\":[1]} en   12.00,3.50",
+    "invertSign {\"date\":0,\"amount\":2,\"text\":[1]} en  true -12.00,-3.50",
+    "counterpartyText {\"date\":0,\"amount\":2,\"counterparty\":[1]} en   12.00,3.50"
+   ],
+   "payments": [
+    "2026-02-03T00:00:00.000Z|12.00|EUR|||Fiktiv Markt|5b2dec98b7eb503bbc9fc1c3",
+    "2026-02-05T00:00:00.000Z|3.50|EUR|||Fiktiv Cafe|e4c7acecc9b2315e5812d610"
+   ]
+  },
+  "withOptions": {
+   "asks": {
+    "columns": {
+     "date": 0,
+     "amount": 2,
+     "text": [
+      1
+     ]
+    },
+    "numbers": "en",
+    "unsure": [
+     "sign",
+     "counterparty"
+    ],
+    "missing": [],
+    "confidence": 0.42
+   },
+   "readings": [
+    " {\"date\":0,\"amount\":2,\"text\":[1]} en   12.00,3.50",
+    "amount {\"date\":0,\"amount\":3,\"text\":[1]} en   100.00,1.00",
+    "invertSign {\"date\":0,\"amount\":2,\"text\":[1]} en  true -12.00,-3.50",
+    "counterpartyText {\"date\":0,\"amount\":2,\"counterparty\":[1]} en   12.00,3.50"
+   ],
+   "payments": [
+    "2026-02-03T00:00:00.000Z|12.00|EUR|||Fiktiv Markt|5b2dec98b7eb503bbc9fc1c3",
+    "2026-02-05T00:00:00.000Z|3.50|EUR|||Fiktiv Cafe|e4c7acecc9b2315e5812d610"
+   ]
+  }
+ },
+ "nothing but zeros": {
+  "withoutOptions": {
+   "refused": "noTable"
+  },
+  "withOptions": {
+   "refused": "noTable"
+  }
+ },
+ "a cell that is no amount": {
+  "withoutOptions": {
+   "asks": {
+    "columns": {
+     "date": 0,
+     "amount": 2,
+     "text": [
+      1
+     ]
+    },
+    "numbers": "en",
+    "unsure": [
+     "sign",
+     "counterparty"
+    ],
+    "missing": [],
+    "confidence": 0.42
+   },
+   "readings": [
+    " {\"date\":0,\"amount\":2,\"text\":[1]} en   12.00,3.50",
+    "invertSign {\"date\":0,\"amount\":2,\"text\":[1]} en  true -12.00,-3.50",
+    "counterpartyText {\"date\":0,\"amount\":2,\"text\":[3],\"counterparty\":[1]} en   12.00,3.50",
+    "counterparty {\"date\":0,\"amount\":2,\"text\":[1],\"counterparty\":[3]} en   12.00,3.50"
+   ],
+   "payments": [
+    "2026-02-03T00:00:00.000Z|12.00|EUR|||Fiktiv Markt|5b2dec98b7eb503bbc9fc1c3",
+    "2026-02-05T00:00:00.000Z|3.50|EUR|||Fiktiv Cafe|e4c7acecc9b2315e5812d610"
+   ]
+  },
+  "withOptions": {
+   "asks": {
+    "columns": {
+     "date": 0,
+     "amount": 2,
+     "text": [
+      1
+     ]
+    },
+    "numbers": "en",
+    "unsure": [
+     "sign",
+     "counterparty"
+    ],
+    "missing": [],
+    "confidence": 0.42
+   },
+   "readings": [
+    " {\"date\":0,\"amount\":2,\"text\":[1]} en   12.00,3.50",
+    "invertSign {\"date\":0,\"amount\":2,\"text\":[1]} en  true -12.00,-3.50",
+    "counterpartyText {\"date\":0,\"amount\":2,\"text\":[3],\"counterparty\":[1]} en   12.00,3.50",
+    "counterparty {\"date\":0,\"amount\":2,\"text\":[1],\"counterparty\":[3]} en   12.00,3.50"
+   ],
+   "payments": [
+    "2026-02-03T00:00:00.000Z|12.00|EUR|||Fiktiv Markt|5b2dec98b7eb503bbc9fc1c3",
+    "2026-02-05T00:00:00.000Z|3.50|EUR|||Fiktiv Cafe|e4c7acecc9b2315e5812d610"
+   ]
+  }
+ },
+ "money in with a minus": {
+  "withoutOptions": {
+   "asks": {
+    "columns": {
+     "date": 0,
+     "amount": 2,
+     "text": [
+      1
+     ]
+    },
+    "numbers": "en",
+    "unsure": [
+     "sign",
+     "counterparty"
+    ],
+    "missing": [],
+    "confidence": 0.42
+   },
+   "readings": [
+    "debitCredit {\"date\":0,\"text\":[1],\"debit\":3,\"credit\":2} en   12.00,-100.00,3.50",
+    "debitCredit {\"date\":0,\"text\":[1],\"debit\":2,\"credit\":3} en   -12.00,100.00,-3.50"
+   ],
+   "payments": [
+    "2026-02-03T00:00:00.000Z|12.00|EUR|||Fiktiv Markt|5b2dec98b7eb503bbc9fc1c3",
+    "2026-02-04T00:00:00.000Z|-100.00|EUR|||Fiktiv Werke|7eb7a3c800aa18eddc1e0242",
+    "2026-02-05T00:00:00.000Z|3.50|EUR|||Fiktiv Cafe|e4c7acecc9b2315e5812d610"
+   ]
+  },
+  "withOptions": {
+   "asks": {
+    "columns": {
+     "date": 0,
+     "amount": 2,
+     "text": [
+      1
+     ]
+    },
+    "numbers": "en",
+    "unsure": [
+     "sign",
+     "counterparty"
+    ],
+    "missing": [],
+    "confidence": 0.42
+   },
+   "readings": [
+    "debitCredit {\"date\":0,\"text\":[1],\"debit\":3,\"credit\":2} en   12.00,-100.00,3.50",
+    "debitCredit {\"date\":0,\"text\":[1],\"debit\":2,\"credit\":3} en   -12.00,100.00,-3.50"
+   ],
+   "payments": [
+    "2026-02-03T00:00:00.000Z|12.00|EUR|||Fiktiv Markt|5b2dec98b7eb503bbc9fc1c3",
+    "2026-02-04T00:00:00.000Z|-100.00|EUR|||Fiktiv Werke|7eb7a3c800aa18eddc1e0242",
+    "2026-02-05T00:00:00.000Z|3.50|EUR|||Fiktiv Cafe|e4c7acecc9b2315e5812d610"
+   ]
+  }
+ },
+ "money out with and without a minus": {
+  "withoutOptions": {
+   "asks": {
+    "columns": {
+     "date": 0,
+     "amount": 2,
+     "text": [
+      1
+     ]
+    },
+    "numbers": "en",
+    "unsure": [
+     "counterparty"
+    ],
+    "missing": [],
+    "confidence": 0.6
+   },
+   "readings": [
+    "debitCredit {\"date\":0,\"text\":[1],\"debit\":2,\"credit\":3} en   -12.00,100.00,-3.50",
+    "debitCredit {\"date\":0,\"text\":[1],\"debit\":3,\"credit\":2} en   12.00,-100.00,3.50"
+   ],
+   "payments": [
+    "2026-02-03T00:00:00.000Z|-12.00|EUR|||Fiktiv Markt|ea6530eaa74641b85b544709",
+    "2026-02-04T00:00:00.000Z|100.00|EUR|||Fiktiv Werke|3b99b2737d742c0ccd84f282",
+    "2026-02-05T00:00:00.000Z|-3.50|EUR|||Fiktiv Cafe|6c7ed286cc9842db71835f7c"
+   ]
+  },
+  "withOptions": {
+   "asks": {
+    "columns": {
+     "date": 0,
+     "amount": 2,
+     "text": [
+      1
+     ]
+    },
+    "numbers": "en",
+    "unsure": [
+     "counterparty"
+    ],
+    "missing": [],
+    "confidence": 0.6
+   },
+   "readings": [
+    "debitCredit {\"date\":0,\"text\":[1],\"debit\":2,\"credit\":3} en   -12.00,100.00,-3.50",
+    "debitCredit {\"date\":0,\"text\":[1],\"debit\":3,\"credit\":2} en   12.00,-100.00,3.50"
+   ],
+   "payments": [
+    "2026-02-03T00:00:00.000Z|-12.00|EUR|||Fiktiv Markt|ea6530eaa74641b85b544709",
+    "2026-02-04T00:00:00.000Z|100.00|EUR|||Fiktiv Werke|3b99b2737d742c0ccd84f282",
+    "2026-02-05T00:00:00.000Z|-3.50|EUR|||Fiktiv Cafe|6c7ed286cc9842db71835f7c"
+   ]
+  }
+ },
+ "only money out, all with a minus": {
+  "withoutOptions": {
+   "asks": {
+    "columns": {
+     "date": 0,
+     "amount": 2,
+     "text": [
+      1
+     ]
+    },
+    "numbers": "en",
+    "unsure": [
+     "counterparty"
+    ],
+    "missing": [],
+    "confidence": 0.9
+   },
+   "readings": [
+    " {\"date\":0,\"amount\":2,\"text\":[1]} en   -12.00,-3.50",
+    "counterpartyText {\"date\":0,\"amount\":2,\"counterparty\":[1]} en   -12.00,-3.50",
+    "invertSign {\"date\":0,\"amount\":2,\"text\":[1]} en  true 12.00,3.50"
+   ],
+   "payments": [
+    "2026-02-03T00:00:00.000Z|-12.00|EUR|||Fiktiv Markt|ea6530eaa74641b85b544709",
+    "2026-02-04T00:00:00.000Z|-3.50|EUR|||Fiktiv Werke|ae7d444644ce20408435349e"
+   ]
+  },
+  "withOptions": {
+   "asks": {
+    "columns": {
+     "date": 0,
+     "amount": 2,
+     "text": [
+      1
+     ]
+    },
+    "numbers": "en",
+    "unsure": [
+     "counterparty"
+    ],
+    "missing": [],
+    "confidence": 0.9
+   },
+   "readings": [
+    " {\"date\":0,\"amount\":2,\"text\":[1]} en   -12.00,-3.50",
+    "counterpartyText {\"date\":0,\"amount\":2,\"counterparty\":[1]} en   -12.00,-3.50",
+    "invertSign {\"date\":0,\"amount\":2,\"text\":[1]} en  true 12.00,3.50"
+   ],
+   "payments": [
+    "2026-02-03T00:00:00.000Z|-12.00|EUR|||Fiktiv Markt|ea6530eaa74641b85b544709",
+    "2026-02-04T00:00:00.000Z|-3.50|EUR|||Fiktiv Werke|ae7d444644ce20408435349e"
+   ]
+  }
+ },
+ "only money out, all with a minus, a bare 0 as every credit": {
+  "withoutOptions": {
+   "asks": {
+    "columns": {
+     "date": 0,
+     "amount": 2,
+     "text": [
+      1
+     ]
+    },
+    "numbers": "en",
+    "unsure": [
+     "counterparty"
+    ],
+    "missing": [],
+    "confidence": 0.9
+   },
+   "readings": [
+    " {\"date\":0,\"amount\":2,\"text\":[1]} en   -12.00,-3.50",
+    "counterpartyText {\"date\":0,\"amount\":2,\"counterparty\":[1]} en   -12.00,-3.50",
+    "invertSign {\"date\":0,\"amount\":2,\"text\":[1]} en  true 12.00,3.50"
+   ],
+   "payments": [
+    "2026-02-03T00:00:00.000Z|-12.00|EUR|||Fiktiv Markt|ea6530eaa74641b85b544709",
+    "2026-02-04T00:00:00.000Z|-3.50|EUR|||Fiktiv Werke|ae7d444644ce20408435349e"
+   ]
+  },
+  "withOptions": {
+   "asks": {
+    "columns": {
+     "date": 0,
+     "amount": 2,
+     "text": [
+      1
+     ]
+    },
+    "numbers": "en",
+    "unsure": [
+     "counterparty"
+    ],
+    "missing": [],
+    "confidence": 0.9
+   },
+   "readings": [
+    " {\"date\":0,\"amount\":2,\"text\":[1]} en   -12.00,-3.50",
+    "counterpartyText {\"date\":0,\"amount\":2,\"counterparty\":[1]} en   -12.00,-3.50",
+    "invertSign {\"date\":0,\"amount\":2,\"text\":[1]} en  true 12.00,3.50"
+   ],
+   "payments": [
+    "2026-02-03T00:00:00.000Z|-12.00|EUR|||Fiktiv Markt|ea6530eaa74641b85b544709",
+    "2026-02-04T00:00:00.000Z|-3.50|EUR|||Fiktiv Werke|ae7d444644ce20408435349e"
+   ]
+  }
+ },
+ "only money out, all with a minus, with a balance": {
+  "withoutOptions": {
+   "asks": {
+    "columns": {
+     "date": 0,
+     "amount": 2,
+     "text": [
+      1
+     ],
+     "balance": 4
+    },
+    "numbers": "en",
+    "unsure": [
+     "counterparty"
+    ],
+    "missing": [],
+    "confidence": 0.9
+   },
+   "readings": [
+    " {\"date\":0,\"amount\":2,\"text\":[1],\"balance\":4} en   -12.00,-3.50",
+    "counterpartyText {\"date\":0,\"amount\":2,\"balance\":4,\"counterparty\":[1]} en   -12.00,-3.50"
+   ],
+   "payments": [
+    "2026-02-03T00:00:00.000Z|-12.00|EUR|988.00||Fiktiv Markt|ea6530eaa74641b85b544709",
+    "2026-02-04T00:00:00.000Z|-3.50|EUR|984.50||Fiktiv Werke|ae7d444644ce20408435349e"
+   ]
+  },
+  "withOptions": {
+   "asks": {
+    "columns": {
+     "date": 0,
+     "amount": 2,
+     "text": [
+      1
+     ],
+     "balance": 4
+    },
+    "numbers": "en",
+    "unsure": [
+     "counterparty"
+    ],
+    "missing": [],
+    "confidence": 0.9
+   },
+   "readings": [
+    " {\"date\":0,\"amount\":2,\"text\":[1],\"balance\":4} en   -12.00,-3.50",
+    "counterpartyText {\"date\":0,\"amount\":2,\"balance\":4,\"counterparty\":[1]} en   -12.00,-3.50"
+   ],
+   "payments": [
+    "2026-02-03T00:00:00.000Z|-12.00|EUR|988.00||Fiktiv Markt|ea6530eaa74641b85b544709",
+    "2026-02-04T00:00:00.000Z|-3.50|EUR|984.50||Fiktiv Werke|ae7d444644ce20408435349e"
+   ]
+  }
+ },
+ "only money out, all with a minus, a balance under an unknown label": {
+  "withoutOptions": {
+   "asks": {
+    "columns": {
+     "date": 0,
+     "amount": 2,
+     "text": [
+      1
+     ],
+     "balance": 4
+    },
+    "numbers": "en",
+    "unsure": [
+     "counterparty"
+    ],
+    "missing": [],
+    "confidence": 0.9
+   },
+   "readings": [
+    " {\"date\":0,\"amount\":2,\"text\":[1],\"balance\":4} en   -12.00,-20.00,-5.50,-30.00",
+    "counterpartyText {\"date\":0,\"amount\":2,\"balance\":4,\"counterparty\":[1]} en   -12.00,-20.00,-5.50,-30.00"
+   ],
+   "payments": [
+    "2026-02-03T00:00:00.000Z|-12.00|EUR|988.00||Fiktiv Markt|ea6530eaa74641b85b544709",
+    "2026-02-04T00:00:00.000Z|-20.00|EUR|968.00||Fiktiv Werke|0ffbc3ad0e58ea3a71ae10c2",
+    "2026-02-05T00:00:00.000Z|-5.50|EUR|962.50||Fiktiv Cafe|e07f16f110b3f58397d05f7a",
+    "2026-02-06T00:00:00.000Z|-30.00|EUR|932.50||Fiktiv Laden|e1a3c2ab88f8731eca116765"
+   ]
+  },
+  "withOptions": {
+   "asks": {
+    "columns": {
+     "date": 0,
+     "amount": 2,
+     "text": [
+      1
+     ],
+     "balance": 4
+    },
+    "numbers": "en",
+    "unsure": [
+     "counterparty"
+    ],
+    "missing": [],
+    "confidence": 0.9
+   },
+   "readings": [
+    " {\"date\":0,\"amount\":2,\"text\":[1],\"balance\":4} en   -12.00,-20.00,-5.50,-30.00",
+    "counterpartyText {\"date\":0,\"amount\":2,\"balance\":4,\"counterparty\":[1]} en   -12.00,-20.00,-5.50,-30.00"
+   ],
+   "payments": [
+    "2026-02-03T00:00:00.000Z|-12.00|EUR|988.00||Fiktiv Markt|ea6530eaa74641b85b544709",
+    "2026-02-04T00:00:00.000Z|-20.00|EUR|968.00||Fiktiv Werke|0ffbc3ad0e58ea3a71ae10c2",
+    "2026-02-05T00:00:00.000Z|-5.50|EUR|962.50||Fiktiv Cafe|e07f16f110b3f58397d05f7a",
+    "2026-02-06T00:00:00.000Z|-30.00|EUR|932.50||Fiktiv Laden|e1a3c2ab88f8731eca116765"
+   ]
+  }
+ },
+ "money out with a plus": {
+  "withoutOptions": {
+   "asks": {
+    "columns": {
+     "date": 0,
+     "amount": 2,
+     "text": [
+      1
+     ]
+    },
+    "numbers": "en",
+    "unsure": [
+     "sign",
+     "counterparty"
+    ],
+    "missing": [],
+    "confidence": 0.42
+   },
+   "readings": [
+    "debitCredit {\"date\":0,\"text\":[1],\"debit\":2,\"credit\":3} en   -12.00,100.00,-3.50",
+    "debitCredit {\"date\":0,\"text\":[1],\"debit\":3,\"credit\":2} en   12.00,-100.00,3.50"
+   ],
+   "payments": [
+    "2026-02-03T00:00:00.000Z|-12.00|EUR|||Fiktiv Markt|ea6530eaa74641b85b544709",
+    "2026-02-04T00:00:00.000Z|100.00|EUR|||Fiktiv Werke|3b99b2737d742c0ccd84f282",
+    "2026-02-05T00:00:00.000Z|-3.50|EUR|||Fiktiv Cafe|6c7ed286cc9842db71835f7c"
+   ]
+  },
+  "withOptions": {
+   "asks": {
+    "columns": {
+     "date": 0,
+     "amount": 2,
+     "text": [
+      1
+     ]
+    },
+    "numbers": "en",
+    "unsure": [
+     "sign",
+     "counterparty"
+    ],
+    "missing": [],
+    "confidence": 0.42
+   },
+   "readings": [
+    "debitCredit {\"date\":0,\"text\":[1],\"debit\":2,\"credit\":3} en   -12.00,100.00,-3.50",
+    "debitCredit {\"date\":0,\"text\":[1],\"debit\":3,\"credit\":2} en   12.00,-100.00,3.50"
+   ],
+   "payments": [
+    "2026-02-03T00:00:00.000Z|-12.00|EUR|||Fiktiv Markt|ea6530eaa74641b85b544709",
+    "2026-02-04T00:00:00.000Z|100.00|EUR|||Fiktiv Werke|3b99b2737d742c0ccd84f282",
+    "2026-02-05T00:00:00.000Z|-3.50|EUR|||Fiktiv Cafe|6c7ed286cc9842db71835f7c"
+   ]
+  }
+ },
+ "marks that say the opposite": {
+  "withoutOptions": {
+   "asks": {
+    "columns": {
+     "date": 0,
+     "amount": 2,
+     "sign": 4,
+     "text": [
+      1
+     ]
+    },
+    "numbers": "en",
+    "unsure": [
+     "counterparty"
+    ],
+    "missing": [],
+    "confidence": 0.6
+   },
+   "readings": [
+    " {\"date\":0,\"amount\":2,\"sign\":4,\"text\":[1]} en   12.00,3.50",
+    "counterpartyText {\"date\":0,\"amount\":2,\"sign\":4,\"counterparty\":[1]} en   12.00,3.50"
+   ],
+   "payments": [
+    "2026-02-03T00:00:00.000Z|12.00|EUR|||Fiktiv Markt|5b2dec98b7eb503bbc9fc1c3",
+    "2026-02-05T00:00:00.000Z|3.50|EUR|||Fiktiv Cafe|e4c7acecc9b2315e5812d610"
+   ]
+  },
+  "withOptions": {
+   "asks": {
+    "columns": {
+     "date": 0,
+     "amount": 2,
+     "sign": 4,
+     "text": [
+      1
+     ]
+    },
+    "numbers": "en",
+    "unsure": [
+     "counterparty"
+    ],
+    "missing": [],
+    "confidence": 0.6
+   },
+   "readings": [
+    " {\"date\":0,\"amount\":2,\"sign\":4,\"text\":[1]} en   12.00,3.50",
+    "counterpartyText {\"date\":0,\"amount\":2,\"sign\":4,\"counterparty\":[1]} en   12.00,3.50"
+   ],
+   "payments": [
+    "2026-02-03T00:00:00.000Z|12.00|EUR|||Fiktiv Markt|5b2dec98b7eb503bbc9fc1c3",
+    "2026-02-05T00:00:00.000Z|3.50|EUR|||Fiktiv Cafe|e4c7acecc9b2315e5812d610"
+   ]
+  }
+ },
+ "marks that say the opposite and another word in a pending row": {
+  "withoutOptions": {
+   "asks": {
+    "columns": {
+     "date": 0,
+     "amount": 2,
+     "text": [
+      1
+     ],
+     "status": 5
+    },
+    "numbers": "en",
+    "unsure": [
+     "sign",
+     "counterparty"
+    ],
+    "missing": [],
+    "confidence": 0.21
+   },
+   "readings": [
+    "debitCredit {\"date\":0,\"text\":[1],\"status\":5,\"debit\":2,\"credit\":3} en   -12.00,100.00",
+    "debitCredit {\"date\":0,\"text\":[1],\"status\":5,\"debit\":3,\"credit\":2} en   12.00,-100.00"
+   ],
+   "payments": [
+    "2026-02-03T00:00:00.000Z|-12.00|EUR|||Fiktiv Markt|ea6530eaa74641b85b544709",
+    "2026-02-04T00:00:00.000Z|100.00|EUR|||Fiktiv Werke|3b99b2737d742c0ccd84f282"
+   ]
+  },
+  "withOptions": {
+   "asks": {
+    "columns": {
+     "date": 0,
+     "amount": 2,
+     "text": [
+      1
+     ],
+     "status": 5
+    },
+    "numbers": "en",
+    "unsure": [
+     "sign",
+     "counterparty"
+    ],
+    "missing": [],
+    "confidence": 0.21
+   },
+   "readings": [
+    "debitCredit {\"date\":0,\"text\":[1],\"status\":5,\"debit\":2,\"credit\":3} en   -12.00,100.00",
+    "debitCredit {\"date\":0,\"text\":[1],\"status\":5,\"debit\":3,\"credit\":2} en   12.00,-100.00"
+   ],
+   "payments": [
+    "2026-02-03T00:00:00.000Z|-12.00|EUR|||Fiktiv Markt|ea6530eaa74641b85b544709",
+    "2026-02-04T00:00:00.000Z|100.00|EUR|||Fiktiv Werke|3b99b2737d742c0ccd84f282"
+   ]
+  }
+ },
+ "a balance the other way round": {
+  "withoutOptions": {
+   "asks": {
+    "columns": {
+     "date": 0,
+     "amount": 2,
+     "text": [
+      1
+     ],
+     "balance": 4
+    },
+    "numbers": "en",
+    "unsure": [
+     "sign",
+     "counterparty"
+    ],
+    "missing": [],
+    "confidence": 0.42
+   },
+   "readings": [
+    "debitCredit {\"date\":0,\"text\":[1],\"balance\":4,\"debit\":2,\"credit\":3} en   -12.00,100.00,-3.50",
+    "debitCredit {\"date\":0,\"text\":[1],\"balance\":4,\"debit\":3,\"credit\":2} en   12.00,-100.00,3.50"
+   ],
+   "payments": [
+    "2026-02-03T00:00:00.000Z|-12.00|EUR|112.00||Fiktiv Markt|ea6530eaa74641b85b544709",
+    "2026-02-04T00:00:00.000Z|100.00|EUR|12.00||Fiktiv Werke|3b99b2737d742c0ccd84f282",
+    "2026-02-05T00:00:00.000Z|-3.50|EUR|15.50||Fiktiv Cafe|6c7ed286cc9842db71835f7c"
+   ]
+  },
+  "withOptions": {
+   "asks": {
+    "columns": {
+     "date": 0,
+     "amount": 2,
+     "text": [
+      1
+     ],
+     "balance": 4
+    },
+    "numbers": "en",
+    "unsure": [
+     "sign",
+     "counterparty"
+    ],
+    "missing": [],
+    "confidence": 0.42
+   },
+   "readings": [
+    "debitCredit {\"date\":0,\"text\":[1],\"balance\":4,\"debit\":2,\"credit\":3} en   -12.00,100.00,-3.50",
+    "debitCredit {\"date\":0,\"text\":[1],\"balance\":4,\"debit\":3,\"credit\":2} en   12.00,-100.00,3.50"
+   ],
+   "payments": [
+    "2026-02-03T00:00:00.000Z|-12.00|EUR|112.00||Fiktiv Markt|ea6530eaa74641b85b544709",
+    "2026-02-04T00:00:00.000Z|100.00|EUR|12.00||Fiktiv Werke|3b99b2737d742c0ccd84f282",
+    "2026-02-05T00:00:00.000Z|-3.50|EUR|15.50||Fiktiv Cafe|6c7ed286cc9842db71835f7c"
+   ]
+  }
+ },
+ "a balance the other way round, only money out": {
+  "withoutOptions": {
+   "asks": {
+    "columns": {
+     "date": 0,
+     "amount": 2,
+     "text": [
+      1
+     ],
+     "balance": 4
+    },
+    "numbers": "en",
+    "unsure": [
+     "sign",
+     "counterparty"
+    ],
+    "missing": [],
+    "confidence": 0.63
+   },
+   "readings": [
+    " {\"date\":0,\"amount\":2,\"text\":[1],\"balance\":4} en   12.00,3.50",
+    "counterpartyText {\"date\":0,\"amount\":2,\"balance\":4,\"counterparty\":[1]} en   12.00,3.50"
+   ],
+   "payments": [
+    "2026-02-03T00:00:00.000Z|12.00|EUR|112.00||Fiktiv Markt|5b2dec98b7eb503bbc9fc1c3",
+    "2026-02-04T00:00:00.000Z|3.50|EUR|115.50||Fiktiv Werke|4735d5952ec4704c06b3aea6"
+   ]
+  },
+  "withOptions": {
+   "asks": {
+    "columns": {
+     "date": 0,
+     "amount": 2,
+     "text": [
+      1
+     ],
+     "balance": 4
+    },
+    "numbers": "en",
+    "unsure": [
+     "sign",
+     "counterparty"
+    ],
+    "missing": [],
+    "confidence": 0.63
+   },
+   "readings": [
+    " {\"date\":0,\"amount\":2,\"text\":[1],\"balance\":4} en   12.00,3.50",
+    "counterpartyText {\"date\":0,\"amount\":2,\"balance\":4,\"counterparty\":[1]} en   12.00,3.50"
+   ],
+   "payments": [
+    "2026-02-03T00:00:00.000Z|12.00|EUR|112.00||Fiktiv Markt|5b2dec98b7eb503bbc9fc1c3",
+    "2026-02-04T00:00:00.000Z|3.50|EUR|115.50||Fiktiv Werke|4735d5952ec4704c06b3aea6"
+   ]
+  }
+ },
+ "whole balances the other way round beside amounts in cents": {
+  "withoutOptions": {
+   "asks": {
+    "columns": {
+     "date": 0,
+     "amount": 2,
+     "text": [
+      1
+     ]
+    },
+    "numbers": "en",
+    "unsure": [
+     "sign",
+     "counterparty"
+    ],
+    "missing": [],
+    "confidence": 0.42
+   },
+   "readings": [
+    "debitCredit {\"date\":0,\"text\":[1],\"debit\":2,\"credit\":3} en   -100.00,20.00,-150.00",
+    "debitCredit {\"date\":0,\"text\":[1],\"debit\":3,\"credit\":2} en   100.00,-20.00,150.00"
+   ],
+   "payments": [
+    "2026-02-03T00:00:00.000Z|-100.00|EUR|||Fiktiv Markt|abba41a39f468bda655fd81f",
+    "2026-02-04T00:00:00.000Z|20.00|EUR|||Fiktiv Werke|b6012b512d6809cdb3edf2e0",
+    "2026-02-05T00:00:00.000Z|-150.00|EUR|||Fiktiv Cafe|e243750b4a440a05519f1d86"
+   ]
+  },
+  "withOptions": {
+   "asks": {
+    "columns": {
+     "date": 0,
+     "amount": 2,
+     "text": [
+      1
+     ]
+    },
+    "numbers": "en",
+    "unsure": [
+     "sign",
+     "counterparty"
+    ],
+    "missing": [],
+    "confidence": 0.42
+   },
+   "readings": [
+    "debitCredit {\"date\":0,\"text\":[1],\"debit\":2,\"credit\":3} en   -100.00,20.00,-150.00",
+    "debitCredit {\"date\":0,\"text\":[1],\"debit\":3,\"credit\":2} en   100.00,-20.00,150.00"
+   ],
+   "payments": [
+    "2026-02-03T00:00:00.000Z|-100.00|EUR|||Fiktiv Markt|abba41a39f468bda655fd81f",
+    "2026-02-04T00:00:00.000Z|20.00|EUR|||Fiktiv Werke|b6012b512d6809cdb3edf2e0",
+    "2026-02-05T00:00:00.000Z|-150.00|EUR|||Fiktiv Cafe|e243750b4a440a05519f1d86"
+   ]
+  }
+ },
+ "whole balances with commas the other way round": {
+  "withoutOptions": {
+   "asks": {
+    "columns": {
+     "date": 0,
+     "amount": 2,
+     "text": [
+      1
+     ]
+    },
+    "numbers": "en",
+    "unsure": [
+     "sign",
+     "counterparty"
+    ],
+    "missing": [],
+    "confidence": 0.42
+   },
+   "readings": [
+    "debitCredit {\"date\":0,\"text\":[1],\"debit\":2,\"credit\":3} en   -12.00,100.00,-3.00",
+    "debitCredit {\"date\":0,\"text\":[1],\"debit\":3,\"credit\":2} en   12.00,-100.00,3.00"
+   ],
+   "payments": [
+    "2026-02-03T00:00:00.000Z|-12.00|EUR|||Fiktiv Markt|ea6530eaa74641b85b544709",
+    "2026-02-04T00:00:00.000Z|100.00|EUR|||Fiktiv Werke|3b99b2737d742c0ccd84f282",
+    "2026-02-05T00:00:00.000Z|-3.00|EUR|||Fiktiv Cafe|bda9fa2073ed8289d7d026bc"
+   ]
+  },
+  "withOptions": {
+   "asks": {
+    "columns": {
+     "date": 0,
+     "amount": 2,
+     "text": [
+      1
+     ]
+    },
+    "numbers": "en",
+    "unsure": [
+     "sign",
+     "counterparty"
+    ],
+    "missing": [],
+    "confidence": 0.42
+   },
+   "readings": [
+    "debitCredit {\"date\":0,\"text\":[1],\"debit\":2,\"credit\":3} en   -12.00,100.00,-3.00",
+    "debitCredit {\"date\":0,\"text\":[1],\"debit\":3,\"credit\":2} en   12.00,-100.00,3.00"
+   ],
+   "payments": [
+    "2026-02-03T00:00:00.000Z|-12.00|EUR|||Fiktiv Markt|ea6530eaa74641b85b544709",
+    "2026-02-04T00:00:00.000Z|100.00|EUR|||Fiktiv Werke|3b99b2737d742c0ccd84f282",
+    "2026-02-05T00:00:00.000Z|-3.00|EUR|||Fiktiv Cafe|bda9fa2073ed8289d7d026bc"
+   ]
+  }
+ },
+ "whole yen, a balance with commas the other way round": {
+  "withoutOptions": {
+   "asks": {
+    "columns": null,
+    "unsure": [
+     "counterparty"
+    ],
+    "missing": [
+     "amount"
+    ],
+    "confidence": 0
+   },
+   "readings": [],
+   "payments": []
+  },
+  "withOptions": {
+   "asks": {
+    "columns": null,
+    "unsure": [
+     "counterparty"
+    ],
+    "missing": [
+     "amount"
+    ],
+    "confidence": 0
+   },
+   "readings": [],
+   "payments": []
+  }
+ },
+ "a currency in each label": {
+  "withoutOptions": {
+   "asks": {
+    "columns": {
+     "date": 0,
+     "amount": 2,
+     "text": [
+      1
+     ]
+    },
+    "numbers": "en",
+    "unsure": [
+     "sign",
+     "counterparty"
+    ],
+    "missing": [],
+    "confidence": 0.42
+   },
+   "readings": [
+    "debitCredit {\"date\":0,\"text\":[1],\"debit\":2,\"credit\":3} en   -12.00,100.00,-3.50",
+    "debitCredit {\"date\":0,\"text\":[1],\"debit\":3,\"credit\":2} en   12.00,-100.00,3.50"
+   ],
+   "payments": [
+    "2026-02-03T00:00:00.000Z|-12.00|EUR|||Fiktiv Markt|ea6530eaa74641b85b544709",
+    "2026-02-04T00:00:00.000Z|100.00|EUR|||Fiktiv Werke|3b99b2737d742c0ccd84f282",
+    "2026-02-05T00:00:00.000Z|-3.50|EUR|||Fiktiv Cafe|6c7ed286cc9842db71835f7c"
+   ]
+  },
+  "withOptions": {
+   "asks": {
+    "columns": {
+     "date": 0,
+     "amount": 2,
+     "text": [
+      1
+     ]
+    },
+    "numbers": "en",
+    "unsure": [
+     "sign",
+     "counterparty"
+    ],
+    "missing": [],
+    "confidence": 0.42
+   },
+   "readings": [
+    "debitCredit {\"date\":0,\"text\":[1],\"debit\":2,\"credit\":3} en   -12.00,100.00,-3.50",
+    "debitCredit {\"date\":0,\"text\":[1],\"debit\":3,\"credit\":2} en   12.00,-100.00,3.50"
+   ],
+   "payments": [
+    "2026-02-03T00:00:00.000Z|-12.00|EUR|||Fiktiv Markt|ea6530eaa74641b85b544709",
+    "2026-02-04T00:00:00.000Z|100.00|USD|||Fiktiv Werke|3b99b2737d742c0ccd84f282",
+    "2026-02-05T00:00:00.000Z|-3.50|EUR|||Fiktiv Cafe|6c7ed286cc9842db71835f7c"
+   ]
+  }
+ },
+ "a currency in each cell": {
+  "withoutOptions": {
+   "asks": {
+    "columns": {
+     "date": 0,
+     "amount": 2,
+     "text": [
+      1
+     ]
+    },
+    "numbers": "en",
+    "unsure": [
+     "sign",
+     "counterparty"
+    ],
+    "missing": [],
+    "confidence": 0.42
+   },
+   "readings": [
+    "debitCredit {\"date\":0,\"text\":[1],\"debit\":2,\"credit\":3} en   -12.00,100.00,-3.50",
+    "debitCredit {\"date\":0,\"text\":[1],\"debit\":3,\"credit\":2} en   12.00,-100.00,3.50"
+   ],
+   "payments": [
+    "2026-02-03T00:00:00.000Z|-12.00|EUR|||Fiktiv Markt|ea6530eaa74641b85b544709",
+    "2026-02-04T00:00:00.000Z|100.00|EUR|||Fiktiv Werke|3b99b2737d742c0ccd84f282",
+    "2026-02-05T00:00:00.000Z|-3.50|EUR|||Fiktiv Cafe|6c7ed286cc9842db71835f7c"
+   ]
+  },
+  "withOptions": {
+   "asks": {
+    "columns": {
+     "date": 0,
+     "amount": 2,
+     "text": [
+      1
+     ]
+    },
+    "numbers": "en",
+    "unsure": [
+     "sign",
+     "counterparty"
+    ],
+    "missing": [],
+    "confidence": 0.42
+   },
+   "readings": [
+    "debitCredit {\"date\":0,\"text\":[1],\"debit\":2,\"credit\":3} en   -12.00,100.00,-3.50",
+    "debitCredit {\"date\":0,\"text\":[1],\"debit\":3,\"credit\":2} en   12.00,-100.00,3.50"
+   ],
+   "payments": [
+    "2026-02-03T00:00:00.000Z|-12.00|EUR|||Fiktiv Markt|ea6530eaa74641b85b544709",
+    "2026-02-04T00:00:00.000Z|100.00|USD|||Fiktiv Werke|3b99b2737d742c0ccd84f282",
+    "2026-02-05T00:00:00.000Z|-3.50|EUR|||Fiktiv Cafe|6c7ed286cc9842db71835f7c"
+   ]
+  }
+ },
+ "a currency column for each side that differ": {
+  "withoutOptions": {
+   "asks": {
+    "columns": {
+     "date": 0,
+     "amount": 2,
+     "text": [
+      1
+     ],
+     "currency": 3
+    },
+    "numbers": "en",
+    "unsure": [
+     "sign",
+     "counterparty"
+    ],
+    "missing": [],
+    "confidence": 0.42
+   },
+   "readings": [
+    "debitCredit {\"date\":0,\"text\":[1],\"currency\":3,\"debit\":2,\"credit\":4} en   -12.00,100.00,-3.50",
+    "debitCredit {\"date\":0,\"text\":[1],\"currency\":3,\"debit\":4,\"credit\":2} en   12.00,-100.00,3.50"
+   ],
+   "payments": [
+    "2026-02-03T00:00:00.000Z|-12.00|EUR|||Fiktiv Markt|ea6530eaa74641b85b544709",
+    "2026-02-04T00:00:00.000Z|100.00|EUR|||Fiktiv Werke|3b99b2737d742c0ccd84f282",
+    "2026-02-05T00:00:00.000Z|-3.50|EUR|||Fiktiv Cafe|6c7ed286cc9842db71835f7c"
+   ]
+  },
+  "withOptions": {
+   "asks": {
+    "columns": {
+     "date": 0,
+     "amount": 2,
+     "text": [
+      1
+     ],
+     "currency": 3
+    },
+    "numbers": "en",
+    "unsure": [
+     "sign",
+     "counterparty"
+    ],
+    "missing": [],
+    "confidence": 0.42
+   },
+   "readings": [
+    "debitCredit {\"date\":0,\"text\":[1],\"debit\":2,\"credit\":4} en   -12.00,100.00,-3.50",
+    "debitCredit {\"date\":0,\"text\":[1],\"debit\":4,\"credit\":2} en   12.00,-100.00,3.50"
+   ],
+   "payments": [
+    "2026-02-03T00:00:00.000Z|-12.00|EUR|||Fiktiv Markt|ea6530eaa74641b85b544709",
+    "2026-02-04T00:00:00.000Z|100.00|USD|||Fiktiv Werke|3b99b2737d742c0ccd84f282",
+    "2026-02-05T00:00:00.000Z|-3.50|EUR|||Fiktiv Cafe|6c7ed286cc9842db71835f7c"
+   ]
+  }
+ },
+ "whole euros": {
+  "withoutOptions": {
+   "asks": {
+    "columns": null,
+    "unsure": [
+     "counterparty"
+    ],
+    "missing": [
+     "amount"
+    ],
+    "confidence": 0
+   },
+   "readings": [],
+   "payments": []
+  },
+  "withOptions": {
+   "asks": {
+    "columns": null,
+    "unsure": [
+     "counterparty"
+    ],
+    "missing": [
+     "amount"
+    ],
+    "confidence": 0
+   },
+   "readings": [],
+   "payments": []
+  }
+ },
+ "whole euros, only money out": {
+  "withoutOptions": {
+   "asks": {
+    "columns": null,
+    "unsure": [
+     "counterparty"
+    ],
+    "missing": [
+     "amount"
+    ],
+    "confidence": 0
+   },
+   "readings": [],
+   "payments": []
+  },
+  "withOptions": {
+   "asks": {
+    "columns": null,
+    "unsure": [
+     "counterparty"
+    ],
+    "missing": [
+     "amount"
+    ],
+    "confidence": 0
+   },
+   "readings": [],
+   "payments": []
+  }
+ },
+ "whole euros with a bare 0 on the unused side": {
+  "withoutOptions": {
+   "asks": {
+    "columns": null,
+    "unsure": [
+     "counterparty"
+    ],
+    "missing": [
+     "amount"
+    ],
+    "confidence": 0
+   },
+   "readings": [],
+   "payments": []
+  },
+  "withOptions": {
+   "asks": {
+    "columns": null,
+    "unsure": [
+     "counterparty"
+    ],
+    "missing": [
+     "amount"
+    ],
+    "confidence": 0
+   },
+   "readings": [],
+   "payments": []
+  }
+ },
+ "whole euros with a dot and a bare 0 on the unused side": {
+  "withoutOptions": {
+   "asks": {
+    "columns": {
+     "date": 0,
+     "amount": 2,
+     "text": [
+      1
+     ]
+    },
+    "numbers": "de",
+    "unsure": [
+     "counterparty"
+    ],
+    "missing": [],
+    "confidence": 0.6
+   },
+   "readings": [
+    " {\"date\":0,\"amount\":2,\"text\":[1]} de   -12.50,-3.50",
+    "counterpartyText {\"date\":0,\"amount\":2,\"text\":[3],\"counterparty\":[1]} de   -12.50,-3.50",
+    "counterparty {\"date\":0,\"amount\":2,\"text\":[1],\"counterparty\":[3]} de   -12.50,-3.50",
+    "invertSign {\"date\":0,\"amount\":2,\"text\":[1]} de  true 12.50,3.50"
+   ],
+   "payments": [
+    "2026-01-03T00:00:00.000Z|-12.50|EUR|||Fiktiv Markt|7f659c407bd55c2b4d55f72a",
+    "2026-01-05T00:00:00.000Z|-3.50|EUR|||Fiktiv Cafe|131e926cf80916ab74834331"
+   ]
+  },
+  "withOptions": {
+   "asks": {
+    "columns": {
+     "date": 0,
+     "amount": 2,
+     "text": [
+      1
+     ]
+    },
+    "numbers": "de",
+    "unsure": [
+     "counterparty"
+    ],
+    "missing": [],
+    "confidence": 0.6
+   },
+   "readings": [
+    " {\"date\":0,\"amount\":2,\"text\":[1]} de   -12.50,-3.50",
+    "counterpartyText {\"date\":0,\"amount\":2,\"text\":[3],\"counterparty\":[1]} de   -12.50,-3.50",
+    "counterparty {\"date\":0,\"amount\":2,\"text\":[1],\"counterparty\":[3]} de   -12.50,-3.50",
+    "invertSign {\"date\":0,\"amount\":2,\"text\":[1]} de  true 12.50,3.50"
+   ],
+   "payments": [
+    "2026-01-03T00:00:00.000Z|-12.50|EUR|||Fiktiv Markt|7f659c407bd55c2b4d55f72a",
+    "2026-01-05T00:00:00.000Z|-3.50|EUR|||Fiktiv Cafe|131e926cf80916ab74834331"
+   ]
+  }
+ },
+ "whole euros with a comma": {
+  "withoutOptions": {
+   "asks": {
+    "columns": null,
+    "unsure": [
+     "counterparty"
+    ],
+    "missing": [
+     "amount"
+    ],
+    "confidence": 0
+   },
+   "readings": [],
+   "payments": []
+  },
+  "withOptions": {
+   "asks": {
+    "columns": null,
+    "unsure": [
+     "counterparty"
+    ],
+    "missing": [
+     "amount"
+    ],
+    "confidence": 0
+   },
+   "readings": [],
+   "payments": []
+  }
+ },
+ "whole euros with a dot beside a date in the text": {
+  "withoutOptions": {
+   "asks": {
+    "columns": null,
+    "unsure": [
+     "counterparty"
+    ],
+    "missing": [
+     "amount"
+    ],
+    "confidence": 0
+   },
+   "readings": [],
+   "payments": []
+  },
+  "withOptions": {
+   "asks": {
+    "columns": null,
+    "unsure": [
+     "counterparty"
+    ],
+    "missing": [
+     "amount"
+    ],
+    "confidence": 0
+   },
+   "readings": [],
+   "payments": []
+  }
+ },
+ "whole euros with a dot in a pending row": {
+  "withoutOptions": {
+   "asks": {
+    "columns": null,
+    "unsure": [
+     "counterparty"
+    ],
+    "missing": [
+     "amount"
+    ],
+    "confidence": 0
+   },
+   "readings": [],
+   "payments": []
+  },
+  "withOptions": {
+   "asks": {
+    "columns": null,
+    "unsure": [
+     "counterparty"
+    ],
+    "missing": [
+     "amount"
+    ],
+    "confidence": 0
+   },
+   "readings": [],
+   "payments": []
+  }
+ },
+ "whole euros with whole balances": {
+  "withoutOptions": {
+   "asks": {
+    "columns": null,
+    "unsure": [
+     "counterparty"
+    ],
+    "missing": [
+     "amount"
+    ],
+    "confidence": 0
+   },
+   "readings": [],
+   "payments": []
+  },
+  "withOptions": {
+   "asks": {
+    "columns": null,
+    "unsure": [
+     "counterparty"
+    ],
+    "missing": [
+     "amount"
+    ],
+    "confidence": 0
+   },
+   "readings": [],
+   "payments": []
+  }
+ },
+ "a whole credit with a dot beside debits in cents": {
+  "withoutOptions": {
+   "asks": {
+    "columns": {
+     "date": 0,
+     "amount": 2,
+     "text": [
+      1
+     ]
+    },
+    "numbers": "de",
+    "unsure": [
+     "counterparty"
+    ],
+    "missing": [],
+    "confidence": 0.6
+   },
+   "readings": [
+    " {\"date\":0,\"amount\":2,\"text\":[1]} de   -12.50,-3.50",
+    "counterpartyText {\"date\":0,\"amount\":2,\"text\":[3],\"counterparty\":[1]} de   -12.50,-3.50",
+    "invertSign {\"date\":0,\"amount\":2,\"text\":[1]} de  true 12.50,3.50"
+   ],
+   "payments": [
+    "2026-01-03T00:00:00.000Z|-12.50|EUR|||Fiktiv Markt|7f659c407bd55c2b4d55f72a",
+    "2026-01-05T00:00:00.000Z|-3.50|EUR|||Fiktiv Cafe|131e926cf80916ab74834331"
+   ]
+  },
+  "withOptions": {
+   "asks": {
+    "columns": {
+     "date": 0,
+     "amount": 2,
+     "text": [
+      1
+     ]
+    },
+    "numbers": "de",
+    "unsure": [
+     "counterparty"
+    ],
+    "missing": [],
+    "confidence": 0.6
+   },
+   "readings": [
+    " {\"date\":0,\"amount\":2,\"text\":[1]} de   -12.50,-3.50",
+    "counterpartyText {\"date\":0,\"amount\":2,\"text\":[3],\"counterparty\":[1]} de   -12.50,-3.50",
+    "invertSign {\"date\":0,\"amount\":2,\"text\":[1]} de  true 12.50,3.50"
+   ],
+   "payments": [
+    "2026-01-03T00:00:00.000Z|-12.50|EUR|||Fiktiv Markt|7f659c407bd55c2b4d55f72a",
+    "2026-01-05T00:00:00.000Z|-3.50|EUR|||Fiktiv Cafe|131e926cf80916ab74834331"
+   ]
+  }
+ },
+ "a whole credit with a dot and no text column": {
+  "withoutOptions": {
+   "asks": {
+    "columns": {
+     "date": 0,
+     "amount": 2,
+     "counterparty": [
+      1
+     ],
+     "text": [
+      3
+     ]
+    },
+    "numbers": "de",
+    "unsure": [
+     "text"
+    ],
+    "missing": [],
+    "confidence": 0.6
+   },
+   "readings": [
+    " {\"date\":0,\"amount\":2,\"counterparty\":[1],\"text\":[3]} de   -12.50,-3.50",
+    "counterpartyText {\"date\":0,\"amount\":2,\"counterparty\":[3],\"text\":[1]} de   -12.50,-3.50",
+    "invertSign {\"date\":0,\"amount\":2,\"counterparty\":[1],\"text\":[3]} de  true 12.50,3.50"
+   ],
+   "payments": [
+    "2026-01-03T00:00:00.000Z|-12.50|EUR||Fiktiv Markt|Fiktiv Markt|058882530c670dea4d53ff46",
+    "2026-01-05T00:00:00.000Z|-3.50|EUR||Fiktiv Cafe|Fiktiv Cafe|189b5975bc807f0bad3b0bd0"
+   ]
+  },
+  "withOptions": {
+   "asks": {
+    "columns": {
+     "date": 0,
+     "amount": 2,
+     "counterparty": [
+      1
+     ],
+     "text": [
+      3
+     ]
+    },
+    "numbers": "de",
+    "unsure": [
+     "text"
+    ],
+    "missing": [],
+    "confidence": 0.6
+   },
+   "readings": [
+    " {\"date\":0,\"amount\":2,\"counterparty\":[1],\"text\":[3]} de   -12.50,-3.50",
+    "counterpartyText {\"date\":0,\"amount\":2,\"counterparty\":[3],\"text\":[1]} de   -12.50,-3.50",
+    "invertSign {\"date\":0,\"amount\":2,\"counterparty\":[1],\"text\":[3]} de  true 12.50,3.50"
+   ],
+   "payments": [
+    "2026-01-03T00:00:00.000Z|-12.50|EUR||Fiktiv Markt|Fiktiv Markt|058882530c670dea4d53ff46",
+    "2026-01-05T00:00:00.000Z|-3.50|EUR||Fiktiv Cafe|Fiktiv Cafe|189b5975bc807f0bad3b0bd0"
+   ]
+  }
+ },
+ "a whole credit with a dot under a label with a currency": {
+  "withoutOptions": {
+   "asks": {
+    "columns": {
+     "date": 0,
+     "amount": 2,
+     "text": [
+      1
+     ]
+    },
+    "numbers": "de",
+    "unsure": [
+     "counterparty"
+    ],
+    "missing": [],
+    "confidence": 0.6
+   },
+   "readings": [
+    " {\"date\":0,\"amount\":2,\"text\":[1]} de   -12.50,-3.50",
+    "counterpartyText {\"date\":0,\"amount\":2,\"text\":[3],\"counterparty\":[1]} de   -12.50,-3.50",
+    "invertSign {\"date\":0,\"amount\":2,\"text\":[1]} de  true 12.50,3.50"
+   ],
+   "payments": [
+    "2026-01-03T00:00:00.000Z|-12.50|EUR|||Fiktiv Markt|7f659c407bd55c2b4d55f72a",
+    "2026-01-05T00:00:00.000Z|-3.50|EUR|||Fiktiv Cafe|131e926cf80916ab74834331"
+   ]
+  },
+  "withOptions": {
+   "asks": {
+    "columns": {
+     "date": 0,
+     "amount": 2,
+     "text": [
+      1
+     ]
+    },
+    "numbers": "de",
+    "unsure": [
+     "counterparty"
+    ],
+    "missing": [],
+    "confidence": 0.6
+   },
+   "readings": [
+    "debitCredit {\"date\":0,\"text\":[1],\"debit\":2,\"credit\":3} de   -12.50,1500.00,-3.50",
+    "debitCredit {\"date\":0,\"text\":[1],\"debit\":3,\"credit\":2} de   12.50,-1500.00,3.50"
+   ],
+   "payments": [
+    "2026-01-03T00:00:00.000Z|-12.50|EUR|||Fiktiv Markt|7f659c407bd55c2b4d55f72a",
+    "2026-01-04T00:00:00.000Z|1500.00|EUR|||Fiktiv Werke|4146e07c2ea77400d4e55462",
+    "2026-01-05T00:00:00.000Z|-3.50|EUR|||Fiktiv Cafe|131e926cf80916ab74834331"
+   ]
+  }
+ },
+ "a note in a pending row and no text column": {
+  "withoutOptions": {
+   "asks": {
+    "columns": {
+     "date": 0,
+     "amount": 2,
+     "counterparty": [
+      1
+     ],
+     "text": [
+      3
+     ],
+     "status": 4
+    },
+    "numbers": "de",
+    "unsure": [
+     "text"
+    ],
+    "missing": [],
+    "confidence": 0.6
+   },
+   "readings": [
+    " {\"date\":0,\"amount\":2,\"counterparty\":[1],\"text\":[3],\"status\":4} de   -12.50,-3.50",
+    "counterpartyText {\"date\":0,\"amount\":2,\"counterparty\":[3],\"text\":[1],\"status\":4} de   -12.50,-3.50",
+    "invertSign {\"date\":0,\"amount\":2,\"counterparty\":[1],\"text\":[3],\"status\":4} de  true 12.50,3.50"
+   ],
+   "payments": [
+    "2026-02-03T00:00:00.000Z|-12.50|EUR||Fiktiv Markt|Fiktiv Markt|db67d37f2c8ab06c7d5b894d",
+    "2026-02-05T00:00:00.000Z|-3.50|EUR||Fiktiv Cafe|Fiktiv Cafe|f873fc779ab5e4c1b3650c93"
+   ]
+  },
+  "withOptions": {
+   "asks": {
+    "columns": {
+     "date": 0,
+     "amount": 2,
+     "counterparty": [
+      1
+     ],
+     "text": [
+      3
+     ],
+     "status": 4
+    },
+    "numbers": "de",
+    "unsure": [
+     "text"
+    ],
+    "missing": [],
+    "confidence": 0.6
+   },
+   "readings": [
+    " {\"date\":0,\"amount\":2,\"counterparty\":[1],\"text\":[3],\"status\":4} de   -12.50,-3.50",
+    "counterpartyText {\"date\":0,\"amount\":2,\"counterparty\":[3],\"text\":[1],\"status\":4} de   -12.50,-3.50",
+    "invertSign {\"date\":0,\"amount\":2,\"counterparty\":[1],\"text\":[3],\"status\":4} de  true 12.50,3.50"
+   ],
+   "payments": [
+    "2026-02-03T00:00:00.000Z|-12.50|EUR||Fiktiv Markt|Fiktiv Markt|db67d37f2c8ab06c7d5b894d",
+    "2026-02-05T00:00:00.000Z|-3.50|EUR||Fiktiv Cafe|Fiktiv Cafe|f873fc779ab5e4c1b3650c93"
+   ]
+  }
+ },
+ "yen in a currency column, the reader options in euros": {
+  "withoutOptions": {
+   "asks": {
+    "columns": null,
+    "unsure": [
+     "counterparty"
+    ],
+    "missing": [
+     "amount"
+    ],
+    "confidence": 0
+   },
+   "readings": [],
+   "payments": []
+  },
+  "withOptions": {
+   "asks": {
+    "columns": {
+     "date": 0,
+     "amount": 2,
+     "text": [
+      1
+     ],
+     "currency": 4
+    },
+    "numbers": "de",
+    "unsure": [
+     "sign",
+     "counterparty"
+    ],
+    "missing": [],
+    "confidence": 0.42
+   },
+   "readings": [
+    "debitCredit {\"date\":0,\"text\":[1],\"debit\":2,\"credit\":3,\"currency\":4} de   -1200.00,15000.00,-350.00",
+    "debitCredit {\"date\":0,\"text\":[1],\"debit\":3,\"credit\":2,\"currency\":4} de   1200.00,-15000.00,350.00"
+   ],
+   "payments": [
+    "2026-02-03T00:00:00.000Z|-1200.00|JPY|||Fiktiv Markt|0aeb2c5d6b5806b964b6f3f2",
+    "2026-02-04T00:00:00.000Z|15000.00|JPY|||Fiktiv Werke|2c65b32b8dd3354ffe6531a5",
+    "2026-02-05T00:00:00.000Z|-350.00|JPY|||Fiktiv Cafe|03092a2bca7a9be69353c8b3"
+   ]
+  }
+ },
+ "a saved layout with one amount column": {
+  "withoutOptions": {
+   "asks": null,
+   "readings": [],
+   "payments": [
+    "2026-02-03T00:00:00.000Z|12.00|EUR|||Fiktiv Markt|5b2dec98b7eb503bbc9fc1c3",
+    "2026-02-05T00:00:00.000Z|3.50|EUR|||Fiktiv Cafe|e4c7acecc9b2315e5812d610"
+   ]
+  },
+  "withOptions": {
+   "asks": null,
+   "readings": [],
+   "payments": [
+    "2026-02-03T00:00:00.000Z|12.00|EUR|||Fiktiv Markt|5b2dec98b7eb503bbc9fc1c3",
+    "2026-02-05T00:00:00.000Z|3.50|EUR|||Fiktiv Cafe|e4c7acecc9b2315e5812d610"
+   ]
+  }
+ },
+ "a saved layout corrected to money out": {
+  "withoutOptions": {
+   "asks": null,
+   "readings": [],
+   "payments": [
+    "2026-02-03T00:00:00.000Z|-12.00|EUR|||Fiktiv Markt|ea6530eaa74641b85b544709",
+    "2026-02-05T00:00:00.000Z|-3.50|EUR|||Fiktiv Cafe|6c7ed286cc9842db71835f7c"
+   ]
+  },
+  "withOptions": {
+   "asks": null,
+   "readings": [],
+   "payments": [
+    "2026-02-03T00:00:00.000Z|-12.00|EUR|||Fiktiv Markt|ea6530eaa74641b85b544709",
+    "2026-02-05T00:00:00.000Z|-3.50|EUR|||Fiktiv Cafe|6c7ed286cc9842db71835f7c"
+   ]
+  }
+ },
+ "a saved pair with its sides swapped": {
+  "withoutOptions": {
+   "asks": null,
+   "readings": [],
+   "payments": [
+    "2026-02-03T00:00:00.000Z|12.00|EUR|||Fiktiv Markt|5b2dec98b7eb503bbc9fc1c3",
+    "2026-02-04T00:00:00.000Z|-100.00|EUR|||Fiktiv Werke|7eb7a3c800aa18eddc1e0242",
+    "2026-02-05T00:00:00.000Z|3.50|EUR|||Fiktiv Cafe|e4c7acecc9b2315e5812d610"
+   ]
+  },
+  "withOptions": {
+   "asks": null,
+   "readings": [],
+   "payments": [
+    "2026-02-03T00:00:00.000Z|12.00|EUR|||Fiktiv Markt|5b2dec98b7eb503bbc9fc1c3",
+    "2026-02-04T00:00:00.000Z|-100.00|EUR|||Fiktiv Werke|7eb7a3c800aa18eddc1e0242",
+    "2026-02-05T00:00:00.000Z|3.50|EUR|||Fiktiv Cafe|e4c7acecc9b2315e5812d610"
+   ]
+  }
+ },
+ "a known bank with currencies in its Debit and Credit labels": {
+  "withoutOptions": {
+   "asks": {
+    "columns": {
+     "date": 0,
+     "valueDate": 1,
+     "debit": 6,
+     "credit": 7,
+     "text": [
+      4
+     ],
+     "kind": 2
+    },
+    "numbers": "en",
+    "unsure": [
+     "counterparty"
+    ],
+    "missing": [],
+    "confidence": 0.9
+   },
+   "readings": [
+    " {\"date\":0,\"valueDate\":1,\"debit\":6,\"credit\":7,\"text\":[4],\"kind\":2} en   -54.00,1800.00",
+    "counterpartyText {\"date\":0,\"valueDate\":1,\"debit\":6,\"credit\":7,\"text\":[3],\"kind\":2,\"counterparty\":[4]} en   -54.00,1800.00",
+    "counterparty {\"date\":0,\"valueDate\":1,\"debit\":6,\"credit\":7,\"text\":[4],\"kind\":2,\"counterparty\":[3]} en   -54.00,1800.00"
+   ],
+   "payments": [
+    "2024-01-30T00:00:00.000Z|-54.00|USD|||Abschlag|f60832b1b0f5aa176378863c",
+    "2024-01-26T00:00:00.000Z|1800.00|USD|||Gehalt|cd339f7d19ae8273da06a0dd"
+   ]
+  },
+  "withOptions": {
+   "asks": null,
+   "readings": [],
+   "payments": [
+    "2024-01-30T00:00:00.000Z|-54.00|USD||Fiktiv Strom|Abschlag|f60832b1b0f5aa176378863c",
+    "2024-01-26T00:00:00.000Z|1800.00|USD||Fiktiv Werke|Gehalt|cd339f7d19ae8273da06a0dd"
+   ]
+  }
+ },
+ "a shared layout with one signed amount": {
+  "withoutOptions": {
+   "asks": null,
+   "readings": [],
+   "payments": [
+    "2026-02-03T00:00:00.000Z|-8.60|EUR|||Fiktiv Markt|dfa5af325ddffb46bf2e19d4",
+    "2026-02-04T00:00:00.000Z|120.50|EUR|||Fiktiv Werke|779ad2816cf081b64489a926"
+   ]
+  },
+  "withOptions": {
+   "asks": null,
+   "readings": [],
+   "payments": [
+    "2026-02-03T00:00:00.000Z|-8.60|EUR|||Fiktiv Markt|dfa5af325ddffb46bf2e19d4",
+    "2026-02-04T00:00:00.000Z|120.50|EUR|||Fiktiv Werke|779ad2816cf081b64489a926"
+   ]
+  }
+ }
+}

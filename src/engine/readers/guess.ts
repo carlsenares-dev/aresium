@@ -18,6 +18,7 @@ import {
   type DateFormat, type NumberFormat,
 } from "./values.js";
 import { wordScore, type Role } from "./header-words.cjs";
+import { balanceDirection, clearMoneyPair } from "./money-pair.js";
 import type { BankTxn, ColumnInfo, ColumnKind, CsvLayout, LayoutGuess } from "./types.js";
 
 const hasLetter = (v: string) => /\p{L}/u.test(v);
@@ -122,7 +123,8 @@ export type AnalysedColumn = ColumnInfo & { values: string[]; ambiguous?: boolea
 
 // What the guesser worked out: its guess, the columns it was made from, the file's rows and every payment the guessed
 // layout reads (empty without a layout). The other readings of an unknown file (readings.ts) start from these.
-export type CsvAnalysis = { guess: LayoutGuess; columns: AnalysedColumn[]; rows: string[][]; payments: BankTxn[]; reading?: CompletedReading; bindings?: CurrencyMap; unbound?: CsvLayout };
+// `labelsOnly`: money out and money in come from a labelled pair (./money-pair.ts), and no balance proves which is which.
+export type CsvAnalysis = { guess: LayoutGuess; columns: AnalysedColumn[]; rows: string[][]; payments: BankTxn[]; reading?: CompletedReading; bindings?: CurrencyMap; unbound?: CsvLayout; labelsOnly?: boolean };
 
 // Guesses the layout of a CSV export from its values and header words; see LayoutGuess.
 export function guessCsvLayout(text: string, options?: ReaderOptions): LayoutGuess {
@@ -136,8 +138,12 @@ export function analyseCsv(text: string, options?: ReaderOptions): CsvAnalysis {
   return analyseCsvTable({ separator, rows: checkedCsvRows(text, separator) });
 }
 
-export function analyseCsvTable({ separator, rows }: CheckedTable, options?: ReaderOptions, inBookingOrder = false): CsvAnalysis {
+// `labelledPair` false: without the rule for a labelled pair of amount columns, for a file that speaks against it once read.
+export function analyseCsvTable(
+  { separator, rows }: CheckedTable, options?: ReaderOptions, inBookingOrder = false, labelledPair = true,
+): CsvAnalysis {
   const withCurrencies = options !== undefined;
+  const wholeUnits = hasWholeCurrencyUnits(options?.assumedCurrency ?? options?.defaultCurrency);
   const table = findTableStart(rows, options);
   if (!table) throw new BankFileError("noTable", "No table with a header row and dates was found in this file.");
   const { headerRow, width } = table;
@@ -250,7 +256,7 @@ export function analyseCsvTable({ separator, rows }: CheckedTable, options?: Rea
       const owner = ownerMap?.owners.get(j);
       const labelledMoney = owner?.qualifier.length || owner?.column !== undefined ||
         ownerMap?.mappings.some(({ currency }) => currency !== undefined) ||
-        (amountLabel && hasWholeCurrencyUnits(options?.assumedCurrency ?? options?.defaultCurrency) &&
+        (amountLabel && wholeUnits &&
           values.some((value) => readMonetaryCell(value, "de").commaGrouped));
 
       const money = values.filter((v) => decimalMark.test(v) ||
@@ -297,14 +303,15 @@ export function analyseCsvTable({ separator, rows }: CheckedTable, options?: Rea
   const parsed = (j: number) => columns[j].values.map((v) => parse(v));
   const balanceStatus = options ? byWord("status", ["text"]) : undefined;
   const hasBalanceStatus = balanceStatus && new Set(balanceStatus.values).size <= 6;
+  const isPending = (row: string[]) => hasBalanceStatus
+    && SKIP_STATUS.some((word) => row[balanceStatus.index]?.toLowerCase().includes(word));
   const fittingBalances = (balance: number, amount?: number, debit?: number, credit?: number): InferenceBalance[] => {
     const date = roles.date;
     if (!options || date === undefined) return parsed(balance).map((amount) => ({ amount }));
     const columns = { date, amount, debit, credit, balance };
     const resolvers = resolversFor(columns).filter((candidate) => candidate.columns.amount === amount);
     return data.map((row, i) => {
-      if (parseDate(row[date] ?? "", booking!.dateFormat!) === null
-        || (hasBalanceStatus && SKIP_STATUS.some((word) => row[balanceStatus.index]?.toLowerCase().includes(word)))) return { amount: null };
+      if (parseDate(row[date] ?? "", booking!.dateFormat!) === null || isPending(row)) return { amount: null };
       const money = readRowMoney(row, columns, numberFormat);
       if (!filledAmount(money.payment.amount)) return { amount: null };
       const balances = resolvers.map(({ resolve }) => readInferenceBalance(money, resolve(row, i, money, false)));
@@ -316,7 +323,23 @@ export function analyseCsvTable({ separator, rows }: CheckedTable, options?: Rea
   const splitKinds: ColumnKind[] = options ? ["amount", "empty"] : ["amount"];
   const debitWord = byWord("debit", splitKinds), creditWord = byWord("credit", splitKinds);
   const amountWord = byWord("amount", ["amount"]);
-  if (amountWord) take("amount", amountWord.index);
+  // "Debit Amount" and "Credit Amount": with reader options, one clear pair is money out and money in.
+  const labelled = options && labelledPair && booking ? clearMoneyPair({
+    columns, read: parse, hasDecimals: (cell) => decimalMark.test(cell), wholeUnits,
+    booked: data.filter((row) => parseDate(row[booking.index] ?? "", booking.dateFormat!) !== null && !isPending(row)),
+    ordinary: (amountWord ?? amountCols.find((col) => !taken.has(col.index)))?.index,
+  }) : null;
+  // A balance of whole numbers, which the ordinary guess leaves out, shows the direction of the pair in any currency. It
+  // joins the layout only in a currency without decimals.
+  const numbers = labelled && !balanceWord ? byWord("balance", ["number", "text"]) : undefined;
+  const wholeBalance = numbers?.values.every((v) => v === "" || parse(v) !== null) ? numbers.index : undefined;
+  if (labelled) {
+    take("debit", labelled.debit); take("credit", labelled.credit);
+    if (wholeUnits) {
+      if (wholeBalance !== undefined) take("balance", wholeBalance);
+      for (const j of [labelled.debit, labelled.credit, wholeBalance]) if (j !== undefined && columns[j].kind !== "empty") columns[j].kind = "amount";
+    }
+  } else if (amountWord) take("amount", amountWord.index);
   else if (debitWord && creditWord && (debitWord.kind === "amount" || creditWord.kind === "amount")) {
     take("debit", debitWord.index); take("credit", creditWord.index);
   }
@@ -459,11 +482,24 @@ export function analyseCsvTable({ separator, rows }: CheckedTable, options?: Rea
 
   const unbound = layout;
   const bindings = options ? bind(layout.columns) : undefined;
-  let reading: CompletedReading | undefined;
+  let reading: CompletedReading | undefined, labelsOnly = false;
   if (options && bindings) {
     if (bindings.unsure) unsure.add("currency");
-    ({ layout, reading } = firstReadableBinding(currencyCandidates(layout, bindings),
-      (candidate) => readCandidate(() => readTableEvidence(rows, headerRow, candidate.layout, options, candidate.map), options)));
+    const readColumns = (columns: CsvLayout["columns"]) => firstReadableBinding(currencyCandidates({ ...unbound, columns }, bind(columns)),
+      (candidate) => readCandidate(() => readTableEvidence(rows, headerRow, candidate.layout, options, candidate.map), options));
+    try {
+      ({ layout, reading } = readColumns(unbound.columns));
+      if (labelled) {
+        const withBalance = wholeBalance === undefined || wholeUnits ? reading : readColumns({ ...unbound.columns, balance: wholeBalance }).reading;
+        const direction = balanceDirection(withBalance.file.transactions);
+        if (direction === "reversed") return analyseCsvTable({ separator, rows }, options, inBookingOrder, false);
+        labelsOnly = direction === null;
+      }
+    } catch (error) {
+      // The column the ordinary guess leaves out can hold what the reader refuses.
+      if (!labelled || !(error instanceof BankFileError)) throw error;
+      return analyseCsvTable({ separator, rows }, options, inBookingOrder, false);
+    }
     if (reading.numberAmbiguous) {
       unsure.add("numberFormat");
       layout = { ...layout, commaGrouping: "currency" };
@@ -493,6 +529,6 @@ export function analyseCsvTable({ separator, rows }: CheckedTable, options?: Rea
     columns,
     rows,
     payments: read.transactions,
-    ...(reading ? { reading, bindings, unbound } : {}),
+    ...(reading ? { reading, bindings, unbound, labelsOnly } : {}),
   };
 }

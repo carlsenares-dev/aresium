@@ -121,6 +121,12 @@ export function signMark(value: string): "debit" | "credit" | null {
   return DEBIT_MARK.test(v) ? "debit" : CREDIT_MARK.test(v) ? "credit" : null;
 }
 
+// A column of nothing but marks, for money out and for money in.
+export function hasBothMarks(values: readonly string[]): boolean {
+  const marks = values.filter((v) => v.trim() !== "").map(signMark);
+  return marks.every(Boolean) && marks.includes("debit") && marks.includes("credit");
+}
+
 export function accountName(bank: string, iban?: string): string {
   return iban ? `${bank} ••${iban.slice(-4)}` : bank;
 }

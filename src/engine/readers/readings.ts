@@ -12,7 +12,7 @@ import { currencyCandidates, type CurrencyMap } from "./bindings.js";
 import { analyseCsv, analyseCsvTable, balanceFits, complementary, type AnalysedColumn } from "./guess.js";
 import { bankTableInput, dateConfirmation, detectBankFile, locateBankTable } from "./read.js";
 import { readerOptions, type CurrencyCheck, type ReaderOptions } from "./currency.js";
-import { BankFileError, checkedCsvRows, findTable, layoutCurrencyMap, readTable, readTableEvidence, signMark } from "./table.js";
+import { BankFileError, checkedCsvRows, findTable, hasBothMarks, layoutCurrencyMap, readTable, readTableEvidence } from "./table.js";
 import { type InferenceBalance } from "./resolve-row.js";
 import { parseAmountStrict, readMonetaryCell, type DateFormat } from "./values.js";
 import type { BankFile, BankTxn, CsvLayout, LayoutGuess } from "./types.js";
@@ -64,7 +64,9 @@ function withColumns(layout: CsvLayout, change: Partial<CsvLayout["columns"]>): 
 }
 
 // The other layouts worth showing for this guess, each with one change.
-function alternatives(guess: LayoutGuess & { layout: CsvLayout }, columns: AnalysedColumn[], guessed: BankTxn[], options?: ReaderOptions): Candidate[] {
+function alternatives(
+  guess: LayoutGuess & { layout: CsvLayout }, columns: AnalysedColumn[], guessed: BankTxn[], options?: ReaderOptions, labelsOnly = false,
+): Candidate[] {
   const layout = guess.layout, c = layout.columns;
   const unsure = new Set(guess.unsure);
   const used = usedColumns(layout);
@@ -75,8 +77,9 @@ function alternatives(guess: LayoutGuess & { layout: CsvLayout }, columns: Analy
   const otherOrder = OTHER_DAY_ORDER[layout.dateFormat];
   if (otherOrder) offer("dateFormat", { ...layout, dateFormat: otherOrder }, unsure.has("dateFormat"));
 
-  // Money out and in: only when the guess had nothing to go by (no header words, balance or minus signs).
-  if (c.debit !== undefined && c.credit !== undefined && unsure.has("amount")) {
+  // Money out and in: only when the guess had nothing to go by (no header words, balance or minus signs), or only the
+  // labels of "Debit Amount" and "Credit Amount", which a ledger seen from the bank's side uses the other way round.
+  if (c.debit !== undefined && c.credit !== undefined && (unsure.has("amount") || labelsOnly)) {
     offer("debitCredit", withColumns(layout, { debit: c.credit, credit: c.debit }), true);
   }
   if (c.amount !== undefined && unsure.has("amount")) {
@@ -103,10 +106,7 @@ function alternatives(guess: LayoutGuess & { layout: CsvLayout }, columns: Analy
   if (c.amount !== undefined && c.sign === undefined) {
     // A column of marks the reader understands, with money out and money in both in it.
     for (const col of columns.filter((col) => col.index !== c.date && col.index !== c.amount)) {
-      const marks = col.values.filter((v) => v.trim() !== "").map(signMark);
-      if (marks.length > 0 && marks.every(Boolean) && marks.includes("debit") && marks.includes("credit")) {
-        offer("sign", withColumns(layout, { sign: col.index }), unsure.has("sign"));
-      }
+      if (hasBothMarks(col.values)) offer("sign", withColumns(layout, { sign: col.index }), unsure.has("sign"));
     }
     // A balance that moves by the amounts proves their direction; without one, the amounts may be the other way round.
     if (options || !balanceFitsDirection(layout, guessed, guessed.map((t) => ({ amount: t.balance ?? null })))) {
@@ -249,7 +249,7 @@ function readingsWithOptions(
     return offerReadings(candidates, options, inBookingOrder);
   }
 
-  const { guess, columns, payments, reading, bindings, unbound } = analyseCsvTable(table, options);
+  const { guess, columns, payments, reading, bindings, unbound, labelsOnly } = analyseCsvTable(table, options);
   if (!guess.layout || !reading || !bindings || !unbound) return [];
   const primary = guess.layout;
   evaluated.set(JSON.stringify(primary), reading);
@@ -260,7 +260,7 @@ function readingsWithOptions(
       const bound = bind(layout);
       return bound.scopedColumns.has(layout.columns.amount!) ? make(layout, "amount", bound) : [];
     });
-  const extra = alternatives({ ...guess, layout: unbound }, columns, payments, options)
+  const extra = alternatives({ ...guess, layout: unbound }, columns, payments, options, labelsOnly)
     .flatMap(({ layout, reason }) => make(layout, reason, bind(layout)));
   return offerReadings([...primaryReadings, ...amountChanges, ...extra],
     options, inBookingOrder);
