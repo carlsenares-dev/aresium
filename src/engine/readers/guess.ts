@@ -14,7 +14,7 @@ import { hasWholeCurrencyUnits } from "../currencies.js";
 import { detectSeparator, type Separator } from "./csv.js";
 import { BankFileError, checkedCsvRows, checkTable, readTableEvidence, trimRow, withoutBom, type CheckedTable } from "./table.js";
 import {
-  addAmounts, DATE_FORMATS, decodeCurrencyCell, headerKey, monetaryFormatVote, monetaryHeading, normalizeIban, parseAmountStrict, parseDate, readMonetaryCell, sameAmount,
+  addAmounts, DATE_FORMATS, decodeCurrencyCell, headerCodesWithoutOptions, headerKey, monetaryFormatVote, monetaryHeading, normalizeIban, parseAmountStrict, parseDate, readMonetaryCell, sameAmount,
   type DateFormat, type NumberFormat,
 } from "./values.js";
 import { wordScore, type Role } from "./header-words.cjs";
@@ -522,12 +522,28 @@ export function analyseCsvTable(
     if (!labelled || !(error instanceof BankFileError)) throw error;
     return analyseCsvTable({ separator, rows }, options, inBookingOrder, false);
   }
-  // "1,500" with no other amount to show the file's number format reads as 1.50, unless its currency has no decimals.
-  if (labelled && (options ? de === en : idDe === idEn)
-    && [labelled.debit, labelled.credit].some((j) => columns[j].values.some((v) => readMonetaryCell(v, numberFormat).commaGrouped))
-    && !(options && read.transactions.every((t) => hasWholeCurrencyUnits(t.currency)))) {
+  if (labelled && (unclearGrouping(labelled) || losesCurrency(labelled))) {
     return analyseCsvTable({ separator, rows }, options, inBookingOrder, false);
   }
+
+  // "1,500" and "1.500" are 1.50 or 1500: only the file's number format tells. Without options text cells vote on it too
+  // ("Rent 24.12"), so there the pair's own cells have to show it. A currency without decimals settles it with options.
+  function unclearGrouping({ debit, credit }: { debit: number; credit: number }): boolean {
+    const cells = [debit, credit].flatMap((j) => columns[j].values);
+    const shown = options ? de !== en : cells.some((v) => monetaryFormatVote(v, undefined, false) === numberFormat);
+    const twoReadings = cells.some((v) => {
+      const [german, english] = [readMonetaryCell(v, "de").amount, readMonetaryCell(v, "en").amount];
+      return german !== null && english !== null && german !== english;
+    });
+    return twoReadings && !shown && !(options && read.transactions.every((t) => hasWholeCurrencyUnits(t.currency)));
+  }
+
+  // Without options the reader takes a pair's currency from the label of money out. "Credit Amount (USD)" must keep its own.
+  function losesCurrency({ credit }: { credit: number }): boolean {
+    const stated = options ? [] : headerCodesWithoutOptions(header[credit] ?? "");
+    return stated.length > 0 && read.transactions.some((t) => !t.amount.startsWith("-") && !stated.includes(t.currency));
+  }
+
   const rowsRead = read.transactions.length / Math.max(data.length, 1);
   let confidence = Math.min(1, rowsRead);
   if (unsure.has("date")) confidence *= 0.85;

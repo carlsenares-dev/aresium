@@ -169,6 +169,44 @@ for (const [mode, options] of MODES) {
   });
 }
 
+test("without options, a currency that only the label of money in names refuses the pair where money came in", () => {
+  const file = (header: string, ...cells: string[]) => table(header, ...cells);
+  const currencies = (text: string, options?: ReaderOptions) => offered(text, options).confirmed.transactions.map((t) => t.currency);
+  const received = file("Debit Amount,Credit Amount (USD)", ",150.00", ",20.50");
+  assertNoPair(received);
+  assert.deepEqual(currencies(received), ["USD", "USD"]);
+  assertNoPair(file("Credit Amount (USD),Debit Amount", "150.00,", ",20.50"));
+  // The pair stays with options, which read each label, with the currency in both labels or in a column, and without money in.
+  for (const [text, options, currency] of [
+    [received, { defaultCurrency: "EUR" }, "USD"],
+    [file("Debit Amount (USD),Credit Amount (USD)", ",150.00", ",20.50"), undefined, "USD"],
+    [file("Debit Amount,Credit Amount (USD),Currency", ",150.00,USD", ",20.50,USD"), undefined, "USD"],
+    [file("Debit Amount,Credit Amount (USD)", "150.00,", "20.50,"), undefined, "EUR"],
+  ] as const) {
+    assert.deepEqual(roles(offered(text, options).first.layout.columns), { debit: 2, credit: 3 });
+    assert.deepEqual(currencies(text, options), [currency, currency]);
+  }
+});
+
+const semicolons = (header: string, ...lines: string[]) => csv(`Date;Description;${header}`, ...lines);
+for (const [mode, options] of MODES) {
+  for (const group of ["1.200", "1,200"]) for (const text of ["Rent", "Rent 24.12", "Rent 24,12"]) {
+    test(`whole amounts that can be decimals or grouping refuse the pair, ${mode}: ${group} beside "${text}"`, () => {
+      assertNoPair(semicolons("Debit Amount;Credit Amount", `2026-02-03;${text};${group};`, "2026-02-04;Refund;;350"), options);
+    });
+  }
+  test(`whole amounts are read as a pair where its own cells show the number format or it makes no difference, ${mode}`, () => {
+    for (const [group, cents, text] of [["1.200", "350,50", "Rent"], ["1,200", "350.50", "Rent"], ["1.200", "1.350.000", "Rent"], ["1,200", "350.50", "Rent 24.12"]]) {
+      const { first, confirmed } = offered(semicolons("Debit Amount;Credit Amount", `2026-02-03;${text};${group};`, `2026-02-04;Refund;;${cents}`), options);
+      assert.deepEqual(roles(first.layout.columns), { debit: 2, credit: 3 });
+      assert.deepEqual(amounts(confirmed), ["-1200.00", cents === "1.350.000" ? "1350000.00" : "350.50"]);
+    }
+    // Whole amounts without a group, and zeros, read the same in both formats.
+    const plain = semicolons("Debit Amount;Credit Amount", "2026-02-03;Rent 24.12;1200;0,000", "2026-02-04;Refund;0.000;350");
+    assert.deepEqual(amounts(offered(plain, options).confirmed), ["-1200.00", "350.00"]);
+  });
+}
+
 // --- files imported before with a layout of their own ---
 const FILE = table("Debit Amount,Credit Amount,Currency", "12.00,,EUR", ",100.00,EUR", "3.50,,EUR");
 const ONE_AMOUNT: CsvLayout = {
