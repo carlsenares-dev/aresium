@@ -215,7 +215,7 @@ function serviceDescriptors(services: ServiceDescriptor[], plainNames: string[],
   }
   const apart: ServiceDescriptor[] = [];
   for (const service of services) {
-    if (sellerShops.has(service.seller)) { apart.push(service); continue; }
+    if (service.shop) { apart.push(service); continue; }
     const exact = plainIdentities.get(service.seller), found = plainOf.get(combined.get(service.seller)!.identity);
     if (exact !== undefined) result.set(service.key, exact);
     else if (found?.size === 1) result.set(service.key, [...found][0]);
