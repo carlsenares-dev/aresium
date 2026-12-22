@@ -3,7 +3,7 @@
 // of their names; the readers of it below each take the part they need.
 //
 // - `prefixes`: spellings printed before the seller with "*" or "_" (merchant.ts, SHOP_PROCESSOR_PREFIX; shop list,
-//   local places, payment purposes and shop identities read the bank text after it).
+//   local places and payment purposes read the bank text after it). Shop identities read it after every name here.
 // - `receipt`: spellings receipt matching cuts out of a bank text as whole words before it compares shop names
 //   (receipts/match.ts).
 // All spellings are lower case, in shopWords form (words separated by single spaces). The names of a service's companies
