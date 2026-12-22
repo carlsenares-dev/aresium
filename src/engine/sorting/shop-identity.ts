@@ -1,4 +1,4 @@
-import { serviceAlternatives, SERVICE_BARE_NAMES } from "./services.js";
+import { serviceAlternatives, SERVICE_COMPANY_WORDS, SERVICE_FULL_NAMES, SERVICE_NAMES } from "./services.js";
 import { byPriority, compileShopList, type ShopListData } from "./shop-matcher.js";
 import { shopWords } from "./shop-words.js";
 import shopList from "./shops.de.json" with { type: "json" };
@@ -31,7 +31,8 @@ const aliases = new Map([
 
 // Applied only at the end, in runs ("Pte. Ltd.", "GmbH & Co. KG"). Short forms such as AS, AB and SE are
 // ordinary words elsewhere. Longest phrases come first. Punctuation has already become spaces.
-const legalSuffix = /(?:^| )(?:ug haftungsbeschraenkt|gmbh (?:und )?co kg|pte ltd|sp z o o|s a r l|s r l|s p a|s l|s a|b v|n v|e v|e k|uab|aps|ltd|limited|sas|sarl|ab|as|oy|inc|llc|corp|plc|pty|ohg|mbh|ug|ggmbh|kgaa|aktiengesellschaft|gmbh|ag|se|kg)$/u;
+const LEGAL_FORMS = "ug haftungsbeschraenkt|gmbh (?:und )?co kg|pte ltd|sp z o o|s a r l|s r l|s p a|s l|s a|b v|n v|e v|e k|uab|aps|ltd|limited|sas|sarl|ab|as|oy|inc|llc|corp|plc|pty|ohg|mbh|ug|ggmbh|kgaa|aktiengesellschaft|gmbh|ag|se|kg";
+const legalSuffix = new RegExp(`(?:^| )(?:${LEGAL_FORMS})$`, "u");
 
 function cleaned(key: string): string {
   let text = shopWords(key.replace(/['’‘`´]/gu, " ")).filter((word) => word !== "&" && word !== "+").join(" ")
@@ -41,28 +42,36 @@ function cleaned(key: string): string {
   return text;
 }
 
-// A key that names a payment service alone: its name or a company name of it, with legal suffixes ("Klarna Bank AB
-// (publ)": "publ" marks a public company), numbers and "publ" left out. Takes a cleaned text.
+// A service's name, with only words of its company names around it. Keep the word lists so that a text splits into
+// their entries in one way only ("co" beside "gmbh co kg" would give two): the pattern then stays fast on any text.
+const SERVICE_COMPANY = (() => {
+  const names = serviceAlternatives(SERVICE_FULL_NAMES), words = `${LEGAL_FORMS}|${serviceAlternatives(SERVICE_COMPANY_WORDS)}`;
+  return new RegExp(`^(?:(?:${words}) )*(?:${names})(?: (?:${names}|${words}))*$`, "u");
+})();
+
+// A name of a payment service alone: its name, or a name of one of its companies ("Klarna Bank AB (publ) German
+// Branch"), numbers left out. Takes a cleaned text.
 function namesOnlyAService(text: string): boolean {
-  let name = text.split(" ").filter((word) => /\p{L}/u.test(word) && word !== "publ").join(" "), previous: string;
-  do { previous = name; name = name.replace(legalSuffix, "").trim(); } while (name !== previous);
-  return SERVICE_BARE_NAMES.has(name);
-}
-
-// A service's name, "*" or "_", and what follows it. Every service of the list counts, also those the shop list does
-// not take off a bank text (SHOP_PROCESSOR_PREFIX).
-const SERVICE_AND_REST = new RegExp(String.raw`^(?:${serviceAlternatives(SERVICE_BARE_NAMES)})\s*[*_]\s*(.*)$`, "su");
-
-/** The text after a payment service's name and its separator ("payone *baeckerei fiktiv" → "baeckerei fiktiv"), or null. */
-function afterService(key: string): string | null {
-  return key.trim().toLowerCase().match(SERVICE_AND_REST)?.[1] ?? null;
+  const name = text.split(" ").filter((word) => /\p{L}/u.test(word)).join(" ");
+  return SERVICE_NAMES.has(name) || SERVICE_COMPANY.test(name);
 }
 
 /**
- * Whether a merchant key names a payment service and no shop: the service's name or company name alone ("klarna
- * bank ab (publ)", "sumup payments", "stripe payments europe"), or its name with "*" or "_" and then nothing that
- * names a seller: no letter ("sumup *12", "sumup _"), only legal suffixes, or again only a service's name. False for
- * the empty key, for a seller after the separator ("sumup *baeckerei fiktiv") and for every other key.
+ * The text after a payment service's name and the first "*" or "_" ("payone *baeckerei fiktiv", "stripe payments
+ * europe *baeckerei fiktiv" → "baeckerei fiktiv"), or null. Every service of the list counts, also those the shop list
+ * does not take off a bank text (SHOP_PROCESSOR_PREFIX).
+ */
+function afterService(key: string): string | null {
+  const text = key.trim().toLowerCase(), separator = text.search(/[*_]/u);
+  return separator > 0 && namesOnlyAService(cleaned(text.slice(0, separator))) ? text.slice(separator + 1).trim() : null;
+}
+
+/**
+ * Whether a merchant key names a payment service and no shop: the service's name alone or beside words of its company
+ * names ("klarna bank ab (publ) german branch", "sumup payments", "stripe technology europe"), or its name with "*" or
+ * "_" and then nothing that names a seller: no letter ("sumup *12", "sumup _"), only company words, or again only a
+ * service's name. False for the empty key, for a seller after the separator ("sumup *baeckerei fiktiv") and for every
+ * other key.
  */
 export function serviceOnly(key: string): boolean {
   const text = cleaned(key);

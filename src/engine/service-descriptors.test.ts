@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { DEFAULT_CATEGORIES, merchantKey, shopIdentities, sortPayments } from "./index.js";
-import { SERVICE_BARE_NAMES } from "./sorting/services.js";
+import { SERVICE_NAMES } from "./sorting/services.js";
 
 // Made-up shops behind real payment services. Keys as merchantKey writes them.
 const byKey = (keys: readonly string[]) => {
@@ -29,6 +29,10 @@ const cases: [label: string, keys: string[], expected: string[]][] = [
     ["sumup baeckerei fiktiv", "sumup baeckerei fiktiv"]],
   ["the same shop behind two services stays together", ["sumup *baeckerei fiktiv", "nexi *baeckerei fiktiv", "zettle_baeckerei fiktiv"],
     ["nexi baeckerei fiktiv", "nexi baeckerei fiktiv", "nexi baeckerei fiktiv"]],
+  ["two shops behind a service's company name stay apart", ["stripe payments europe *baeckerei lumkeldstern", "stripe payments europe *zahnarzt lumkeldstern"],
+    ["stripe payments europe baeckerei lumkeldstern", "stripe payments europe zahnarzt lumkeldstern"]],
+  ["names of a service's companies stay apart from its shops", ["klarna bank ab german branch", "klarna baumarkt branch", "ccv deutschland"],
+    ["klarna bank ab german branch", "klarna baumarkt branch", "ccv deutschland"]],
   // Its seller matches one plain shop by its words and another by its first and last words: it joins neither.
   ["a descriptor that would join two plain shops stays apart", ["sumup *werkstatt lumkeld", "lumkeld werkstatt", "werkstatt nord lumkeld"],
     ["sumup werkstatt lumkeld", "lumkeld werkstatt", "werkstatt nord lumkeld"]],
@@ -41,7 +45,7 @@ test("a payment service's descriptor keeps to its own shop", async (t) => {
 });
 
 test("every service's descriptors keep to their own shop", () => {
-  for (const name of SERVICE_BARE_NAMES) for (const separator of [" *", "*", "_"]) {
+  for (const name of SERVICE_NAMES) for (const separator of [" *", "*", "_"]) {
     const [baeckerei, zahnarzt, bare, plain, known, knownPlain] = shopIdentities([`${name}${separator}baeckerei lumkeldstern`,
       `${name}${separator}zahnarzt lumkeldstern`, name, "lumkeldstern baeckerei", `${name}${separator}rewe`, "rewe markt"]);
     const label = `${name}${separator}`;
