@@ -1,28 +1,42 @@
 // "Debit Amount" and "Credit Amount", "Umsatz Soll" and "Umsatz Haben": two columns whose whole labels say money out and
 // money in. Their amount word alone would make one of them the file's one amount and lose the other. Only one clear pair
-// counts, and only where the guess (guess.ts) would take one of its two columns: any other amount column it prefers stays.
+// counts, by the conditions below and with reader options only; every other file keeps the ordinary guess (guess.ts).
 import { namedSides, pairLabel, wordScore } from "./header-words.cjs";
-import { signMark } from "./table.js";
-import { decodeCurrencyCell, headerCodes, monetaryHeading, readMonetaryCell } from "./values.js";
-import type { ColumnInfo } from "./types.js";
+import { balanceFits } from "./guess.js";
+import { hasBothMarks, signMark } from "./table.js";
+import { decodeCurrencyCell, headerCodes, monetaryHeading, negate, readMonetaryCell } from "./values.js";
+import type { BankTxn, ColumnInfo } from "./types.js";
 
 type Side = "debit" | "credit";
+type Column = ColumnInfo & { values: readonly string[] };
 const SIDES: readonly Side[] = ["debit", "credit"];
-const other = (side: Side): Side => (side === "debit" ? "credit" : "debit");
-const isZero = (amount: string) => /^-?0\.0+$/.test(amount);
+const isZero = (amount: string | null) => amount !== null && /^-?0\.0+$/.test(amount);
 
-// `booked`: the rows that count as payments. `read`: an amount cell in the file's number format, null for anything else.
-export function clearMoneyPair(
-  columns: readonly ColumnInfo[], booked: readonly string[][], read: (cell: string) => string | null,
-): Record<Side, number> | null {
+export function clearMoneyPair({ columns, booked, read, hasDecimals, ordinary, wholeUnits }: {
+  columns: readonly Column[];
+  booked: readonly string[][]; // the rows that count as payments
+  read: (cell: string) => string | null; // an amount cell in the file's number format, null for anything else
+  hasDecimals: (cell: string) => boolean;
+  ordinary: number | undefined; // the column the ordinary guess would take as the amount
+  wholeUnits: boolean; // the currency of the reader options has no decimals
+}): Record<Side, number> | null {
   const cell = (row: string[], j: number) => (row[j] ?? "").trim();
   const labels = columns.map((col) => pairLabel(monetaryHeading(col.header)));
-  const [debits, credits] = SIDES.map((side) => columns.filter((_, j) => labels[j]?.side === side));
+
+  // Labels: one for money out and one for money in, both with an amount word.
+  const [debits, credits] = SIDES.map((side) => columns.filter((_, j) => labels[j]?.compound && labels[j].side === side));
   if (debits.length !== 1 || credits.length !== 1) return null;
   const pair = { debit: debits[0].index, credit: credits[0].index };
-  // Two bare labels ("Debit", "Credit") hold no amount word and are found by their words.
-  if (!SIDES.some((side) => labels[pair[side]]!.compound)) return null;
-  if (SIDES.some((side) => columns[pair[side]].kind === "date")) return null;
+
+  // The pair replaces only one of its own columns: an amount column the ordinary guess prefers ("Net Amount" first) stays.
+  if (ordinary !== undefined && ordinary !== pair.debit && ordinary !== pair.credit) return null;
+
+  // Each side is a column of amounts, or blank or zero throughout. In a currency with decimals half of its cells show some,
+  // as in any column of amounts: "1.500" is 1.50 or 1500, whatever currency the label names.
+  const holdsMoney = ({ kind, values }: Column) => values.every((v) => v === "" || isZero(read(v)))
+    || (wholeUnits ? kind === "amount" || kind === "number"
+      : kind === "amount" && values.filter(hasDecimals).length >= values.filter(Boolean).length / 2);
+  if (!SIDES.every((side) => holdsMoney(columns[pair[side]]))) return null;
 
   // The amount in each booked row, null where the cell is blank or zero. The two are never both filled.
   const amounts = { debit: [] as (string | null)[], credit: [] as (string | null)[] };
@@ -31,7 +45,7 @@ export function clearMoneyPair(
       const value = cell(row, pair[side]);
       const amount = value === "" ? null : read(value);
       if (value !== "" && amount === null) return null;
-      amounts[side].push(amount !== null && !isZero(amount) ? amount : null);
+      amounts[side].push(isZero(amount) ? null : amount);
     }
     if (amounts.debit.at(-1) && amounts.credit.at(-1)) return null;
   }
@@ -60,15 +74,11 @@ export function clearMoneyPair(
   }));
   if (signs("credit").has("-") || signs("debit").has("+") || signs("debit").size > 1) return null;
 
-  // A column of marks (S/H, Debit/Credit) that says the other side for a payment. Half of its cells have to be marks; other
-  // words ("Reversal") say nothing. "-" can stand for an empty cell: it is a mark only among other marks, or beside a "+".
+  // A column of nothing but marks (S/H, Debit/Credit) that says the other side for a payment.
   for (const { index } of rest) {
     const cells = booked.map((row) => cell(row, index));
-    const written = cells.filter(Boolean);
-    const minusMarks = written.includes("+") || (written.every((v) => signMark(v) !== null) && written.some((v) => v !== "-"));
-    const mark = (v: string) => (v === "-" && !minusMarks ? null : signMark(v));
-    if (written.filter((v) => mark(v) !== null).length < written.length / 2) continue;
-    if (cells.some((v, i) => SIDES.some((side) => amounts[side][i] !== null && mark(v) === other(side)))) return null;
+    const marks = cells.map(signMark);
+    if (hasBothMarks(cells) && marks.some((mark, i) => (mark === "debit" && amounts.credit[i]) || (mark === "credit" && amounts.debit[i]))) return null;
   }
 
   // Currencies: where both sides name some, by their labels, their cells or a currency column of their own ("Debit
@@ -102,4 +112,12 @@ export function clearMoneyPair(
     return from !== undefined && to !== undefined && from !== to;
   })));
   return exchanged ? null : pair;
+}
+
+// The last condition, on the payments as read with the pair: a balance that moves only the other way round (a ledger seen
+// from the bank's side) speaks against it. Null where the balance fits neither way, or there is none.
+export function balanceDirection(payments: readonly BankTxn[]): "labelled" | "reversed" | null {
+  const balances = payments.map((t) => ({ amount: t.balance ?? null }));
+  const fits = (amounts: string[]) => balanceFits(amounts, balances) >= 0.8;
+  return fits(payments.map((t) => t.amount)) ? "labelled" : fits(payments.map((t) => negate(t.amount))) ? "reversed" : null;
 }

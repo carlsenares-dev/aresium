@@ -11,7 +11,7 @@ type Statement = {
   amounts: string[];
   totals: [spent: number, received: number];
   pair?: [debit: number, credit: number];
-  withOptionsOnly?: true;
+  withOptionsOnly?: true; // read right only with reader options, which the rule for a labelled pair and a currency in a label need
 };
 
 const csv = (lines: string[]) => lines.join("\n") + "\n";
@@ -55,28 +55,8 @@ const statements: Statement[] = [
     pair: [2, 3],
   },
   {
-    name: "soll-betrag.csv",
-    lines: [
-      "Haben Betrag;Datum;Text;Soll Betrag",
-      "2100;11.03.2026;Fabelmuehle Lohn;",
-      "45;12.03.2026;Kieselstern Erstattung;0",
-    ],
-    amounts: ["2100.00", "45.00"],
-    totals: [0, 214500],
-    pair: [3, 0],
-  },
-  {
-    name: "betrag-soll.csv",
-    lines: [
-      "Datum;Text;Betrag Soll;Betrag Haben",
-      "11.03.2026;Mottenhain Cafe;12;0",
-    ],
-    amounts: ["-12.00"],
-    totals: [1200, 0],
-    pair: [2, 3],
-  },
-  {
     name: "direction-marker.csv",
+    withOptionsOnly: true,
     lines: [
       "Date;Description;Debit Amount;Credit Amount;Direction",
       "2026-03-11;Kitebell Books;7.80;;D",
@@ -88,6 +68,7 @@ const statements: Statement[] = [
   },
   {
     name: "itemised-fee.csv",
+    withOptionsOnly: true,
     lines: [
       "Date;Description;Debit Amount;Credit Amount;Currency;Original Amount;Original Currency;Fee Amount;Balance",
       "2026-03-11;Kitebell Books;15.40;;EUR;16.50;USD;0.40;84.60",
@@ -140,7 +121,7 @@ const statements: Statement[] = [
   },
   {
     name: "stated-currency-amount.csv",
-    withOptionsOnly: true, // only reader options read the currency in the label
+    withOptionsOnly: true,
     lines: [
       "Date;Description;Amount (EUR);Debit Amount;Credit Amount;Original Currency;Balance",
       "2026-03-11;Kitebell Books;-9.80;10.71;;USD;90.20",
@@ -151,6 +132,7 @@ const statements: Statement[] = [
   },
   {
     name: "booked-and-pending.csv",
+    withOptionsOnly: true,
     lines: [
       "Date;Description;Debit Amount;Credit Amount;Currency;Status",
       "2026-03-11;Kitebell Books;12.31;;EUR;Booked",
@@ -184,6 +166,21 @@ const statements: Statement[] = [
 ];
 
 const conflictingStatements = [
+  {
+    name: "whole-credits.csv",
+    lines: [
+      "Haben Betrag;Datum;Text;Soll Betrag",
+      "2100;11.03.2026;Fabelmuehle Lohn;",
+      "45;12.03.2026;Kieselstern Erstattung;0",
+    ],
+  },
+  {
+    name: "whole-debit.csv",
+    lines: [
+      "Datum;Text;Betrag Soll;Betrag Haben",
+      "11.03.2026;Mottenhain Cafe;12;0",
+    ],
+  },
   {
     name: "ambiguous-label.csv",
     lines: [
@@ -401,15 +398,13 @@ test("a shared signed amount layout keeps its payment ids on repeat import", () 
 for (const { name, lines, pair } of statements) {
   if (!pair) continue;
   test(`${name} guesses the debit and credit columns`, () => {
-    for (const readerOptions of [undefined, options]) {
-      const guessed = guessCsvLayout(csv(lines), readerOptions);
-      assert.ok(guessed.layout);
-      const { debit, credit, amount } = guessed.layout.columns;
-      assert.deepEqual([debit, credit], pair);
-      assert.equal(amount, undefined);
-      assert.ok(!guessed.unsure.includes("sign"));
-      assert.ok(!guessed.unsure.includes("amount"));
-    }
+    const guessed = guessCsvLayout(csv(lines), options);
+    assert.ok(guessed.layout);
+    const { debit, credit, amount } = guessed.layout.columns;
+    assert.deepEqual([debit, credit], pair);
+    assert.equal(amount, undefined);
+    assert.ok(!guessed.unsure.includes("sign"));
+    assert.ok(!guessed.unsure.includes("amount"));
   });
 }
 

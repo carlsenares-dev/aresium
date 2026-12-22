@@ -98,29 +98,26 @@ Each names its trigger and its harm.
   than 0.00001) instead of refusing the file with `amountDecimals`; and `amountLimit` is checked on the summed
   amount, so a cell beyond the limit whose fee brings it below imports.
 - **A third decimal in a two-decimal currency** is rounded per payment, with the signs rounded differently (above).
-- **A file with "Debit Amount" and "Credit Amount" imported twice under two layouts.** Such a pair of labels is read as
-  money out and money in, unless the guess prefers another amount column ("Net Amount" before the two) or something in the
-  file speaks against the pair; a layout saved for the file with one of the two as its only amount still reads it as it was
-  confirmed. Trigger: that layout is gone and the file is imported again with the pair. Harm: a debit first read as +12.00
-  is now -12.00 with another id, so the wrong row stays beside the right one until the first import is deleted. A first
-  import that was corrected to money out keeps its ids, and the second one adds the money that came in, as long as both
-  layouts take the payment text and the other party from the same columns. They don't when the first one had no text column
-  to take and used the money-in column for it (a file with a payee but no purpose, whose credits are all written like
-  `1.500` or hold a note such as `Awaiting settlement`). Harm then: every debit gets a new id and counts twice until the
-  first import is deleted.
-- **Whole amounts with one comma or dot and nothing that shows the number format.** Trigger: "Debit Amount" and "Credit
-  Amount" hold only cells such as `1,200` or `1.200` and `350`, in a currency with decimals. With reader options another
-  column of amounts can show the format; without them only these two columns count, and the currency makes no difference.
-  Harm: `1,200` and `1.200` could be 1.20 or 1200, so the two labels are not read as a pair: no amount column is guessed,
-  or only one of them, and the person picks the columns.
-- **A currency only in the label of money in, read without reader options.** Trigger: "Debit Amount" and "Credit Amount
-  (USD)" with money in and no currency column. Harm: the two labels are not read as a pair, since the reader would take
-  EUR from the label of money out. The first reading offered can have the two sides swapped or still be in EUR, and a file
-  whose "Debit Amount" comes first and holds only zeros is refused.
-- **A balance without a balance word that moves by another amount column.** Trigger: "Debit Amount" and "Credit Amount" in
-  one currency, "Local Amount" in another, and a column such as "Running" that moves by "Local Amount". Harm: the pair is
-  offered first, although the account is kept in the local amounts; those are the second reading (with reader options). With
-  a label such as "Balance" the pair is not taken.
+- **A file with "Debit Amount" and "Credit Amount" imported twice under two layouts.** With reader options, one clear pair
+  of such labels is read as money out and money in (`readers/money-pair.ts`); a layout saved for the file with one of the
+  two as its only amount still reads it as it was confirmed. Trigger: that layout is gone and the file is imported again
+  with the pair. Harm: a debit first read as +12.00 is now -12.00 with another id, so the wrong row stays beside the right
+  one until the first import is deleted. A first import that was corrected to money out keeps its ids, and the second one
+  adds the money that came in. A file without any text column can be an exception: if the first import used a money-in
+  column of nothing but zeros such as `0.000` as the text, its debits get new ids and count twice.
+- **Marks among other words that contradict "Debit Amount" and "Credit Amount".** Trigger: a column such as "Direction" with
+  `Credit` beside the debits and also `Reversal`; only a column of nothing but marks, for both directions, speaks against
+  the pair. Harm: the first reading follows the labels. The one with the sides swapped comes after it.
+- **"Debit Amount" and "Credit Amount" in one currency beside a signed amount in another that the balance moves by.**
+  Trigger: "Local Amount" in the account's currency, and a "Balance" that moves by it. Harm: the pair is offered first,
+  although the account is kept in the local amounts; those are a later reading.
+- **Whole numbers under "Debit Amount" and "Credit Amount" in a currency with decimals.** Trigger: more than half of the
+  amounts on one side are written without decimals (`12`, `1.500`), whatever currency the label names; or the file is in
+  yen while the currency of the reader options is the euro. Harm: the two are not read as a pair. No amount column is
+  guessed, or only one of them, and the person picks the columns.
+- **"Debit Amount" and "Credit Amount" read without reader options.** The rule for the pair is off. Harm: the guess takes
+  one of the two as the only amount, so money in is missing or spending reads as income. With money both ways the first
+  reading offered is the two columns as a pair, the left one as money out.
 - **PayPal slash dates where every day is 12 or below** are read month-first, as before: a day-first file with only
   such days swaps day and month.
 - **Characters that draw as blank.** Trigger: a lone surrogate (from a damaged UTF-16 file) or a character that shows

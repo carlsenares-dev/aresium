@@ -121,6 +121,12 @@ export function signMark(value: string): "debit" | "credit" | null {
   return DEBIT_MARK.test(v) ? "debit" : CREDIT_MARK.test(v) ? "credit" : null;
 }
 
+// A column of nothing but marks, for money out and for money in.
+export function hasBothMarks(values: readonly string[]): boolean {
+  const marks = values.filter((v) => v.trim() !== "").map(signMark);
+  return marks.every(Boolean) && marks.includes("debit") && marks.includes("credit");
+}
+
 export function accountName(bank: string, iban?: string): string {
   return iban ? `${bank} ••${iban.slice(-4)}` : bank;
 }
@@ -154,8 +160,7 @@ function guessedProfileIds(
   if (!nominated || layout.invertSign !== nominated.invertSign || idColumns.some((role) =>
     JSON.stringify(layout.columns[role]) !== JSON.stringify(nominated.columns[role]))) return undefined;
   try {
-    // Without the rule for a labelled pair of amount columns: the ids stay those of the guess with one amount.
-    const { guess, payments } = analyseCsvTable({ rows, separator: layout.separator }, undefined, false, false);
+    const { guess, payments } = analyseCsvTable({ rows, separator: layout.separator });
     const guessedColumns = guess.layout?.columns;
     if (guess.headerRow !== headerIndex || !guessedColumns ||
       (["amount", "debit", "credit"] as const).some((role) => guessedColumns[role] !== layout.columns[role])) return undefined;
