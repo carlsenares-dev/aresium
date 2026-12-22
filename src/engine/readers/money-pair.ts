@@ -68,12 +68,14 @@ export function clearMoneyPair({ columns, booked, read, hasDecimals, ordinary, w
   };
   if (rest.some(competes)) return null;
 
-  // Signs: money in is never negative, and money out is either always or never written with a minus.
+  // Signs: money in is never negative, and money out is either always or never written with a minus. With a minus on all of
+  // it and no money in, the one signed column says more than the pair: a later refund stands there without a minus.
   const signs = (side: Side) => new Set(booked.flatMap((row, i) => {
     const amount = amounts[side][i];
     return amount === null ? [] : amount.startsWith("-") ? "-" : cell(row, pair[side]).includes("+") ? "+" : "none";
   }));
   if (signs("credit").has("-") || signs("debit").has("+") || signs("debit").size > 1) return null;
+  if (signs("debit").has("-") && filled("credit").length === 0) return null;
 
   // A column of nothing but marks (S/H, Debit/Credit) that says the other side for a payment.
   for (const { index } of rest) {

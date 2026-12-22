@@ -114,7 +114,9 @@ Each names its trigger and its harm.
   account is kept in the other amounts; those are a later reading or none, and then the person picks the column.
 - **A refund among the debits without a minus sign.** Trigger: a money-out column written with minus signs (`-18.00`), and
   in it a refund as `12.00`. Every layout with money out and money in reads both as spending, bare "Debit" and "Credit"
-  too. Harm: the refund counts as spending, and without a question when the layout is saved.
+  too. Harm: the refund counts as spending, and without a question when the layout is saved. A file with only money out,
+  all with a minus, keeps its one amount column and reads such a refund right, but a layout saved from it misses the money
+  in that a later file has in the other column.
 - **A running balance under a heading the reader doesn't know**, beside "Debit Amount" and "Credit Amount". Trigger: "Book
   value" or "Available" instead of "Balance". Harm: the payments are read without their balances.
 - **Whole numbers under "Debit Amount" and "Credit Amount" in a currency with decimals.** Trigger: more than half of the

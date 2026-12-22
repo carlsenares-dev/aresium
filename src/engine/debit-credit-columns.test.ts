@@ -87,6 +87,16 @@ test("a pair the reader refuses is guessed again without the rule", () => {
 });
 
 // --- files imported before with a layout of their own ---
+test("a layout saved from a file with only money out, all with a minus, reads a later refund as money in", () => {
+  const file = named("only money out, all with a minus"), { first, confirmed } = firstConfirmed(file);
+  assert.deepEqual(confirmed.map((t) => t.amount), ["-12.00", "-3.50"]);
+  const next = "Date,Description,Debit Amount,Credit Amount\n"
+    + "2026-03-03,Fiktiv Markt,-18.00,\n2026-03-04,Fiktiv Laden,12.00,\n2026-03-05,Fiktiv Cafe,-4.00,\n";
+  const read = engine.readBankFile(bytes(next), [JSON.parse(JSON.stringify(first.layout))], optionsOf(file));
+  assert.equal(read.needsLayout, undefined);
+  assert.deepEqual(read.transactions.map((t) => t.amount), ["-18.00", "12.00", "-4.00"]);
+});
+
 for (const [mode, options] of [["without options", undefined], ["with options", { defaultCurrency: "EUR" }]] as const) {
   const read = (layout?: CsvLayout) => {
     const known = layout ?? engine.readingsOfUnknownFile(bytes(SAVED_FILE), [], options)[0].layout;
