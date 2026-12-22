@@ -3,6 +3,8 @@ import { test } from "node:test";
 import * as engine from "./index.js";
 import type { CsvLayout, ReaderOptions } from "./index.js";
 import { BankFileError } from "./readers/errors.js";
+import { analyseCsvTable } from "./readers/guess.js";
+import { checkTable } from "./readers/table.js";
 
 // Invented shops and amounts. Every file is read both ways: without reader options and with them.
 const MODES: [string, ReaderOptions | undefined][] = [["without options", undefined], ["with options", { defaultCurrency: "EUR" }]];
@@ -70,7 +72,8 @@ test("a pair of whole amounts in a currency without decimals reads a comma as gr
   assert.deepEqual(amounts(confirmed), ["-1200.00", "15000.00", "-350.00"]);
 });
 
-// Files that are no clear pair: the money columns of the guess, null where it finds no amount, or a refused file.
+// Files that are no clear pair are guessed as they are without the rule for a pair, whether that guess is right or not:
+// its money columns, null where it finds no amount, or a refused file.
 const UNCHANGED: [title: string, text: string, columns: Record<string, number> | null | "refused"][] = [
   ["Debit,Credit", table("Debit,Credit", ...USUAL), { debit: 2, credit: 3 }],
   ["an amount column first", table("Amount,Debit Amount,Credit Amount", "-12.00,12.00,", "100.00,,100.00", "-3.50,3.50,"), { amount: 2 }],
@@ -102,10 +105,67 @@ const UNCHANGED: [title: string, text: string, columns: Record<string, number> |
   ["a comma that can be decimals or grouping", table("Debit Amount,Credit Amount", '"1,200",', ',"15,000"', "350,"), null],
 ];
 for (const [mode, options] of MODES) for (const [title, text, columns] of UNCHANGED) {
-  test(`no clear pair of labels, ${mode}: ${title}`, () => {
+  test(`guessed as without the rule for a pair, ${mode}: ${title}`, () => {
     if (columns === "refused") { assert.throws(() => engine.guessCsvLayout(text, options), BankFileError); return; }
     const { layout } = engine.guessCsvLayout(text, options);
     assert.deepEqual(layout && roles(layout.columns), columns);
+  });
+}
+
+// --- what speaks against a pair, each with the same file where nothing does ---
+const withoutPair = (text: string, options?: ReaderOptions) => analyseCsvTable(checkTable(text), options, false, false).guess;
+function assertNoPair(text: string, options?: ReaderOptions) {
+  const guess = engine.guessCsvLayout(text, options);
+  assert.ok(guess.layout?.columns.debit === undefined, "no pair");
+  assert.deepEqual(guess, withoutPair(text, options));
+}
+const balances = (file: { transactions: { balance?: string | null }[] }) => file.transactions.map((t) => t.balance);
+
+// The balance column's label, and the balances after 12 out, 100 in and 3 out: as labelled, and the other way round.
+const MOVING: [title: string, label: string, pair: string[], agrees: string[], opposes: string[]][] = [
+  ["whole balances", "Balance", ["12,", ",100", "3,"], ["88", "188", "185"], ["112", "12", "15"]],
+  ["whole balances beside amounts with cents", "Balance", ["12.00,", ",100.00", "3.00,"], ["1088", "1188", "1185"], ["1112", "1012", "1015"]],
+  ["whole balances with a comma beside amounts with cents", "Running", ["12.00,", ",100.00", "3.00,"], ['"1,088"', '"1,188"', '"1,185"'], ['"1,112"', '"1,012"', '"1,015"']],
+  ...["Running", "Closing Figure", "Available"].flatMap((label): [string, string, string[], string[], string[]][] => [
+    [`${label} with cents`, label, ["12.00,", ",100.00", "3.00,"], ["88.00", "188.00", "185.00"], ["112.00", "12.00", "15.00"]],
+    [`${label} in whole numbers`, label, ["12,", ",100", "3,"], ["88", "188", "185"], ["112", "12", "15"]],
+  ]),
+];
+for (const [mode, options] of MODES) {
+  for (const [title, label, pair, agrees, opposes] of MOVING) {
+    const file = (column: string[]) => table(`Debit Amount,Credit Amount,${label}`, ...pair.map((cells, i) => `${cells},${column[i]}`));
+    test(`a balance that moves only the other way round refuses the pair, ${mode}: ${title}`, () => assertNoPair(file(opposes), options));
+    test(`a balance that moves by the pair stays in the layout, ${mode}: ${title}`, () => {
+      const { guess, confirmed } = offered(file(agrees), options);
+      assert.deepEqual(roles(guess.layout!.columns), { debit: 2, credit: 3 });
+      assert.equal(guess.layout!.columns.balance, 4);
+      assert.deepEqual(amounts(confirmed), ["-12.00", "100.00", "-3.00"]);
+      assert.deepEqual(balances(confirmed), agrees.map((v) => `${v.replace(/[",]/g, "").replace(/\.00$/, "")}.00`));
+    });
+  }
+
+  test(`only money out and a balance without a balance word, ${mode}`, () => {
+    const file = (...column: string[]) => table("Debit Amount,Credit Amount,Available", ...["12.00", "3.50", "20.00"].map((v, i) => `${v},,${column[i]}`));
+    assertNoPair(file("112.00", "115.50", "135.50"), options);
+    const rising = offered(file("112.00", "115.50", "135.50"), options).confirmed;
+    assert.deepEqual([amounts(rising), balances(rising)], [["12.00", "3.50", "20.00"], ["112.00", "115.50", "135.50"]]);
+    const falling = offered(file("88.00", "84.50", "64.50"), options).confirmed;
+    assert.deepEqual([amounts(falling), balances(falling)], [["-12.00", "-3.50", "-20.00"], ["88.00", "84.50", "64.50"]]);
+  });
+
+  test(`a balance before each payment does not hide the one after it, ${mode}`, () => {
+    const text = table("Opening Figure,Debit Amount,Credit Amount,Closing Figure", "100.00,12.00,,88.00", "88.00,,100.00,188.00", "188.00,3.50,,184.50");
+    const { layout } = engine.guessCsvLayout(text, options);
+    assert.deepEqual(roles(layout!.columns), { debit: 3, credit: 4 });
+    assert.equal(layout!.columns.balance, 5);
+  });
+
+  test(`a balance that moves by another amount column only refuses the pair, ${mode}`, () => {
+    const file = (...column: string[]) => table("Debit Amount,Credit Amount,Currency,Local Amount,Local Currency,Balance",
+      ...["12.00,,USD,-11.00,EUR", ",100.00,USD,92.00,EUR", "3.50,,USD,-3.20,EUR"].map((cells, i) => `${cells},${column[i]}`));
+    assertNoPair(file("989.00", "1081.00", "1077.80"), options);
+    if (options) assert.deepEqual(amounts(offered(file("989.00", "1081.00", "1077.80"), options).confirmed), ["-11.00", "92.00", "-3.20"]);
+    assert.deepEqual(roles(engine.guessCsvLayout(file("988.00", "1088.00", "1084.50"), options).layout!.columns), { debit: 2, credit: 3 });
   });
 }
 

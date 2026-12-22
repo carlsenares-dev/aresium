@@ -326,6 +326,7 @@ export function analyseCsvTable(
   // each other: an amount column the ordinary guess prefers to both ("Net Amount" before them) stays.
   const labelled = labelledPair && booking ? labelledMoneyPair(booking.index, booking.dateFormat!) : null;
   if (labelled) {
+    if (labelled.balance !== undefined) take("balance", labelled.balance);
     for (const role of ["debit", "credit"] as const) {
       take(role, labelled[role]);
       const col = columns[labelled[role]];
@@ -362,16 +363,33 @@ export function analyseCsvTable(
     if (fitting) take("balance", fitting.index);
   }
 
-  // The clear pair of labels, unless the balance proves it the other way round (a ledger seen from the bank's side).
-  function labelledMoneyPair(date: number, format: DateFormat): { debit: number; credit: number } | null {
+  // The clear pair of labels, with the balance that moves by it. A balance that moves the other way round (a ledger seen
+  // from the bank's side), or only by another amount column, speaks against the pair.
+  function labelledMoneyPair(date: number, format: DateFormat): { debit: number; credit: number; balance?: number } | null {
     const booked = data.filter((row) => parseDate(row[date] ?? "", format) !== null && !isPending(row));
     const pair = clearMoneyPair(columns, booked, parse);
     const oneAmount = amountWord ?? amountCols.find((col) => !taken.has(col.index));
     if (!pair || (oneAmount && oneAmount.index !== pair.debit && oneAmount.index !== pair.credit)) return null;
-    if (roles.balance === undefined) return pair;
-    const moves = (out: number, inn: number) =>
-      balanceFits(outAndIn(parsed(out), parsed(inn)), fittingBalances(roles.balance!, undefined, out, inn)) >= 0.8;
-    return moves(pair.credit, pair.debit) && !moves(pair.debit, pair.credit) ? null : pair;
+    const moves = (balance: number, out: number, inn: number) =>
+      balanceFits(outAndIn(parsed(out), parsed(inn)), fittingBalances(balance, undefined, out, inn)) >= 0.8;
+    const agrees = (balance: number) => moves(balance, pair.debit, pair.credit);
+    const opposes = (balance: number) => moves(balance, pair.credit, pair.debit);
+
+    const known = roles.balance;
+    if (known !== undefined) {
+      if (agrees(known)) return pair;
+      if (opposes(known) || amountCols.some(({ index }) => !taken.has(index) && index !== pair.debit && index !== pair.credit
+        && balanceFits(parsed(index), fittingBalances(known, index)) >= 0.8)) return null;
+    }
+    // No column with a balance word moves by the pair: any other column of numbers can be the balance, whole ones too.
+    const others = columns.filter((col) => !taken.has(col.index) && col.index !== pair.debit && col.index !== pair.credit
+      && (col.kind === "amount" || col.kind === "number" || col.kind === "text")
+      && !rolesMap?.scopedColumns.has(col.index) && !rolesMap?.componentColumns.has(col.index)
+      && col.values.filter((v) => parse(v) !== null).length >= 0.9 * col.values.filter(Boolean).length)
+      .map((col) => col.index);
+    const balance = others.find(agrees);
+    if (balance === undefined && others.some(opposes)) return null;
+    return known === undefined && balance !== undefined ? { ...pair, balance } : pair;
   }
 
   // Two columns that are never both filled in one row: which is money out?
