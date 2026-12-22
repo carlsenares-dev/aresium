@@ -67,17 +67,14 @@ export function sortPayments(payments: readonly TransferPayment[], options: {
   const distinct = [...new Set([...keys, ...learnedKeys])];
   const shops = shopIdentities(distinct);
   const identities = new Map(distinct.map((key, index) => [key, shops[index]]));
-  const rememberedShops = new Map<string, string>();
-  // For payments in the English scope (./scope.ts): a choice that takes payments out of the totals reaches only its own
-  // merchant key, never another line of the same shop (a card bill's or a bank's of the shop's name); a choice that
-  // counts still does, also beside such a choice.
+  // The learned choices that reach a shop's other merchant keys. One that takes payments out of the totals stays on its
+  // own key (it may be a card bill's or a bank's of the shop's name), and never hides another key's choice that counts.
   const countedShops = new Map<string, string>();
   for (const key of learnedKeys) {
     const identity = identities.get(key)!;
-    // No correction timestamps are available: the lexical first valid key breaks conflicts deterministically.
-    if (!identity || !allowed.has(learned[key])) continue;
-    if (!rememberedShops.has(identity)) rememberedShops.set(identity, learned[key]);
-    if (!leavesTotals.has(learned[key]) && !countedShops.has(identity)) countedShops.set(identity, learned[key]);
+    if (!identity || !allowed.has(learned[key]) || leavesTotals.has(learned[key])) continue;
+    // No correction timestamps are available: the lexical first key breaks conflicts deterministically.
+    if (!countedShops.has(identity)) countedShops.set(identity, learned[key]);
   }
   return payments.map((payment, index) => {
     const bankRow = tradeRepublicRow(payment.raw);
@@ -94,11 +91,11 @@ export function sortPayments(payments: readonly TransferPayment[], options: {
     const key = keys[index];
     let decision: StarterDecision | undefined;
     const starter = () => decision ??= starterDecision(payment, towns);
-    // An exact rule, even for a removed category, blocks fallback to somebody else's choice at this shop. In the English
-    // scope a line the reading takes for no shop at all (a card bill to the shop's card) takes only its own choice.
-    const remembered = !key ? null : Object.hasOwn(learned, key) ? learned[key]
-      : !inEnglishScope(payment) ? rememberedShops.get(identities.get(key)!)
-      : starter().notAShop ? undefined : countedShops.get(identities.get(key)!);
+    // An exact rule, even for a removed category, blocks fallback to another key's choice at this shop. So does a line
+    // the reading takes for no shop at all (a card bill to the shop's card; only ever in the English scope, ./scope.ts).
+    const counted = key ? countedShops.get(identities.get(key)!) : undefined;
+    const remembered = key && Object.hasOwn(learned, key) ? learned[key]
+      : counted && !(inEnglishScope(payment) && starter().notAShop) ? counted : null;
     const amount = payment.amount ?? 0;
     // Payments out to a name learned as Salary fall through to the built-in list and other fallbacks,
     // so salary paid back stays out of Salary.
