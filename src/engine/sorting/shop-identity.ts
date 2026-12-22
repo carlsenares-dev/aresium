@@ -1,4 +1,3 @@
-import { SHOP_PROCESSOR_PREFIX } from "./merchant.js";
 import { serviceAlternatives, SERVICE_BARE_NAMES } from "./services.js";
 import { byPriority, compileShopList, type ShopListData } from "./shop-matcher.js";
 import { shopWords } from "./shop-words.js";
@@ -50,8 +49,14 @@ function namesOnlyAService(text: string): boolean {
   return SERVICE_BARE_NAMES.has(name);
 }
 
-// A service's name, "*" or "_", and what follows it.
+// A service's name, "*" or "_", and what follows it. Every service of the list counts, also those the shop list does
+// not take off a bank text (SHOP_PROCESSOR_PREFIX).
 const SERVICE_AND_REST = new RegExp(String.raw`^(?:${serviceAlternatives(SERVICE_BARE_NAMES)})\s*[*_]\s*(.*)$`, "su");
+
+/** The text after a payment service's name and its separator ("payone *baeckerei fiktiv" → "baeckerei fiktiv"), or null. */
+function afterService(key: string): string | null {
+  return key.trim().toLowerCase().match(SERVICE_AND_REST)?.[1] ?? null;
+}
 
 /**
  * Whether a merchant key names a payment service and no shop: the service's name or company name alone ("klarna
@@ -63,8 +68,8 @@ export function serviceOnly(key: string): boolean {
   const text = cleaned(key);
   if (!text) return false;
   if (namesOnlyAService(text)) return true;
-  const rest = key.trim().toLowerCase().match(SERVICE_AND_REST)?.[1];
-  if (rest === undefined) return false;
+  const rest = afterService(key);
+  if (rest === null) return false;
   const seller = cleaned(rest);
   return !/\p{L}/u.test(rest) || !seller || namesOnlyAService(seller);
 }
@@ -88,8 +93,8 @@ function descriptorHead(key: string): string | null {
 // number): the part after the asterisk is another seller, not a product of one shop. Their plain name is a common
 // payee too ("Google" from a PayPal line), so their descriptors never join it; otherwise every seller on the
 // platform would become one shop, and a choice learned for one would sort all the others. Matched against the whole
-// cleaned head. Payment processors (SHOP_PROCESSOR_PREFIX) are excluded the same way; that list stays as it is,
-// because the shop matcher reads it too. A platform missing here joins a plain key of its bare name.
+// cleaned head. Payment services (./services.ts) are no platforms here: shopIdentities takes their descriptors out
+// first. A platform missing here joins a plain key of its bare name.
 const SELLER_PLATFORM_HEAD = new RegExp(`^(?:${[
   "2co(?: com)?|2checkout(?: com)?|verifone", // 2Checkout and Verifone, the same ("2CO.COM*<seller>")
   "amzn(?: mktp)?(?: [a-z]{2})?|amazon(?: mktp| marketplace)?(?: co)?(?: [a-z]{2,3})?", // Amazon ("AMZN Mktp DE*<order>")
@@ -141,9 +146,10 @@ export function shopIdentities(keys: string[]): string[] {
     const text = cleaned(key);
     if (!text) { identities.set(key, ""); continue; }
     if (serviceOnly(key)) { identities.set(key, text); continue; }
-    const trimmed = key.trimStart();
-    if (SHOP_PROCESSOR_PREFIX.test(trimmed)) {
-      services.push({ key, name: text, seller: cleaned(trimmed.replace(SHOP_PROCESSOR_PREFIX, "")) });
+    const rest = afterService(key);
+    if (rest !== null) {
+      const seller = cleaned(rest);
+      services.push({ key, name: text, seller, shop: knownShop(rest, seller) });
       continue;
     }
     forms.set(key, text);
@@ -165,8 +171,8 @@ function remember(known: Map<string, string>, name: string, shop: string | null)
   if (shop && (!known.has(name) || shop < known.get(name)!)) known.set(name, shop);
 }
 
-/** A payment service's descriptor: its key, its cleaned name and its seller (the cleaned text after the prefix). */
-type ServiceDescriptor = { key: string; name: string; seller: string };
+/** A payment service's descriptor: its key, its cleaned name, its seller (the cleaned text after the service) and the seller's known shop. */
+type ServiceDescriptor = { key: string; name: string; seller: string; shop: string | null };
 
 /**
  * The identities of service descriptors, given the plain names, their known shops and their identities. The plain
@@ -181,7 +187,7 @@ function serviceDescriptors(services: ServiceDescriptor[], plainNames: string[],
   const result = new Map<string, string>();
   if (!services.length) return result;
   const sellerShops = new Map<string, string>();
-  for (const { key, seller } of services) remember(sellerShops, seller, knownShop(key, seller));
+  for (const { seller, shop } of services) remember(sellerShops, seller, shop);
   const known = new Map(plainKnown);
   for (const [seller, shop] of sellerShops) remember(known, seller, shop);
   const combined = nameIdentities([...new Set([...plainNames, ...sellerShops.keys(), ...services.map((s) => s.seller)])].sort(), known);

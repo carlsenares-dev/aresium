@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { DEFAULT_CATEGORIES, merchantKey, shopIdentities, sortPayments } from "./index.js";
+import { SERVICE_BARE_NAMES } from "./sorting/services.js";
 
 // Made-up shops behind real payment services. Keys as merchantKey writes them.
 const byKey = (keys: readonly string[]) => {
@@ -37,6 +38,18 @@ const cases: [label: string, keys: string[], expected: string[]][] = [
 
 test("a payment service's descriptor keeps to its own shop", async (t) => {
   for (const [label, keys, expected] of cases) await t.test(label, () => assert.deepEqual(shopIdentities(keys), expected));
+});
+
+test("every service's descriptors keep to their own shop", () => {
+  for (const name of SERVICE_BARE_NAMES) for (const separator of [" *", "*", "_"]) {
+    const [baeckerei, zahnarzt, bare, plain, known, knownPlain] = shopIdentities([`${name}${separator}baeckerei lumkeldstern`,
+      `${name}${separator}zahnarzt lumkeldstern`, name, "lumkeldstern baeckerei", `${name}${separator}rewe`, "rewe markt"]);
+    const label = `${name}${separator}`;
+    assert.equal(baeckerei, plain, label);
+    assert.equal(zahnarzt, `${name} zahnarzt lumkeldstern`, label);
+    assert.equal(bare, name, label);
+    assert.equal(known, knownPlain, label);
+  }
 });
 
 test("service descriptor identities do not depend on the order of the keys", () => {
@@ -78,6 +91,13 @@ test("a rule learned on one service descriptor does not sort another shop behind
     ["travel", null, null, "travel", "travel", "travel"]);
   // A rule on the bare service key sorts only that key.
   assert.deepEqual(sortWith([baeckerei, sibling, bare], { sumup: "travel" }), [...sortWith([baeckerei, sibling], {}), "travel"]);
+});
+
+test("a rule learned on one shop's descriptor leaves another shop alone behind services the shop list does not know", () => {
+  const shop = pay("PAYONE *DAXLORN LUMKELDSTERN"), sibling = pay("PAYONE *ZELVORN LUMKELDSTERN");
+  const otherService = pay("MOLLIE *DAXLORN LUMKELDSTERN"), plain = pay("Daxlorn Lumkeldstern");
+  assert.deepEqual(sortWith([shop, sibling, otherService, plain], { [merchantKey(shop)]: "travel" }),
+    ["travel", null, "travel", "travel"]);
 });
 
 test("a rule inherits between a descriptor and its shop's plain key in both directions", () => {
