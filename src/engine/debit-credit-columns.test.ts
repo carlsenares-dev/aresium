@@ -8,6 +8,7 @@ import { readFileSync } from "node:fs";
 import { test } from "node:test";
 import * as engine from "./index.js";
 import type { CsvLayout } from "./index.js";
+import { BankFileError } from "./readers/errors.js";
 import {
   LEFT_TO_THE_ORDINARY_GUESS, ONE_AMOUNT, READ_AS_PAIR, recordOf, SAVED_FILE, optionsOf, type PairFile, type PairRecord,
 } from "./testing/debit-credit-files.js";
@@ -69,6 +70,17 @@ test("the two sides swapped are offered after a pair, unless a balance proves th
     "whole yen with commas in the balance", "Debit,Credit"]) {
     assert.ok(readingsOf(named(title)).every(({ reason }) => reason !== "debitCredit"), title);
   }
+});
+
+test("a pair the reader refuses is guessed again without the rule", () => {
+  // The payment of another account is money in, which the ordinary guess leaves out.
+  const text = "Date,Description,Account Name,Debit Amount,Credit Amount\n"
+    + "2026-02-03,Fiktiv Markt,Giro,12.00,\n2026-02-04,Fiktiv Werke,Spar,,100.00\n2026-02-05,Fiktiv Cafe,Giro,3.50,\n";
+  const options = { defaultCurrency: "EUR" };
+  const { layout } = engine.guessCsvLayout(text, options);
+  assert.deepEqual(money(layout!.columns), { amount: 3 });
+  const columns = { ...layout!.columns, amount: undefined, debit: 3, credit: 4 };
+  assert.throws(() => engine.readBankText(text, [JSON.parse(JSON.stringify({ ...layout, columns }))], options), BankFileError);
 });
 
 // --- files imported before with a layout of their own ---
