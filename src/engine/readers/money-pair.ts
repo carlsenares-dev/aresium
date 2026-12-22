@@ -60,18 +60,23 @@ export function clearMoneyPair(
   }));
   if (signs("credit").has("-") || signs("debit").has("+") || signs("debit").size > 1) return null;
 
-  // A column of marks (S/H, Debit/Credit) that says the other side for a payment. A column of nothing but "-" marks nothing.
+  // A column of marks (S/H, Debit/Credit) that says the other side for a payment. Half of its cells have to be marks; other
+  // words ("Reversal") say nothing. "-" can stand for an empty cell: it is a mark only among other marks, or beside a "+".
   for (const { index } of rest) {
     const cells = booked.map((row) => cell(row, index));
     const written = cells.filter(Boolean);
-    if (written.every((v) => v === "-") || !written.every((v) => signMark(v) !== null)) continue;
-    if (cells.some((v, i) => SIDES.some((side) => amounts[side][i] !== null && signMark(v) === other(side)))) return null;
+    const minusMarks = written.includes("+") || (written.every((v) => signMark(v) !== null) && written.some((v) => v !== "-"));
+    const mark = (v: string) => (v === "-" && !minusMarks ? null : signMark(v));
+    if (written.filter((v) => mark(v) !== null).length < written.length / 2) continue;
+    if (cells.some((v, i) => SIDES.some((side) => amounts[side][i] !== null && mark(v) === other(side)))) return null;
   }
 
-  // Currencies: one for both, by the labels, the cells and a currency column of either side ("Debit Currency").
+  // Currencies: where both sides name some, by their labels, their cells or a currency column of their own ("Debit
+  // Currency"), at least one code has to be on both.
   const units = { debit: new Set<string>(), credit: new Set<string>() };
-  const labelsOf = (side: Side) => rest.filter((col) => wordScore(col.header, "currency") > 0
+  const currencyColumns = (side: Side) => rest.filter((col) => wordScore(col.header, "currency") > 0
     && namedSides(col.header).join() === side);
+  const labelsOf = { debit: currencyColumns("debit"), credit: currencyColumns("credit") };
   const code = (row: string[], j: number) => {
     const unit = decodeCurrencyCell(cell(row, j));
     return unit.kind === "valid" ? unit.code : undefined;
@@ -84,7 +89,7 @@ export function clearMoneyPair(
       const { unit } = readMonetaryCell(cell(row, pair[side]), "de");
       if (unit.kind === "conflicting") return null;
       if (unit.kind === "valid") units[side].add(unit.code);
-      for (const col of labelsOf(side)) {
+      for (const col of labelsOf[side]) {
         const written = code(row, col.index);
         if (written) units[side].add(written);
       }
@@ -92,7 +97,7 @@ export function clearMoneyPair(
   }
   if (units.debit.size && units.credit.size && ![...units.debit].some((unit) => units.credit.has(unit))) return null;
   // A list of exchanges names both currencies in one row.
-  const exchanged = booked.some((row) => labelsOf("debit").some((out) => labelsOf("credit").some((inn) => {
+  const exchanged = booked.some((row) => labelsOf.debit.some((out) => labelsOf.credit.some((inn) => {
     const [from, to] = [code(row, out.index), code(row, inn.index)];
     return from !== undefined && to !== undefined && from !== to;
   })));

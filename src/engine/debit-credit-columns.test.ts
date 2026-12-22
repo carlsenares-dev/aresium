@@ -205,6 +205,15 @@ for (const [mode, options] of MODES) {
     const plain = semicolons("Debit Amount;Credit Amount", "2026-02-03;Rent 24.12;1200;0,000", "2026-02-04;Refund;0.000;350");
     assert.deepEqual(amounts(offered(plain, options).confirmed), ["-1200.00", "350.00"]);
   });
+
+  test(`another word among marks does not hide the ones that contradict the pair, ${mode}`, () => {
+    const file = (...marks: string[]) => table("Debit Amount,Credit Amount,Direction", ...["12.00,,", ",100.00,", "3.50,,"].map((cells, i) => cells + marks[i]));
+    for (const marks of [["Credit", "Debit", "Reversal"], ["Reversal", "Debit", ""], ["+", "-", "Reversal"]]) assertNoPair(file(...marks), options);
+    // Marks that agree, a "-" for an empty cell, and a mark among mostly other words.
+    for (const marks of [["Debit", "Credit", "Reversal"], ["-", "-", "Reversal"], ["Credit", "Salary", "Coffee"]]) {
+      assert.deepEqual(roles(offered(file(...marks), options).first.layout.columns), { debit: 2, credit: 3 }, marks.join());
+    }
+  });
 }
 
 // --- files imported before with a layout of their own ---
