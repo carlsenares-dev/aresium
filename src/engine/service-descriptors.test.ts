@@ -117,6 +117,12 @@ test("a rule on an unknown shop does not sort a known shop's descriptors, nor th
   assert.deepEqual(sortWith(rows, { [merchantKey(rows[2])]: "travel" }), [cafe, "travel", "travel"]);
 });
 
+test("a descriptor of a known shop follows that shop's rule, not one of an unknown name spelled almost like it", () => {
+  const shop = pay("Disney+ Abo"), other = pay("Disney"), descriptor = pay("STRIPE *DISNEY+");
+  assert.deepEqual(sortWith([shop, other, descriptor], { [merchantKey(shop)]: "travel", [merchantKey(other)]: "gifts" }),
+    ["travel", "gifts", "travel"]);
+});
+
 test("shops after a service's name without a separator do not join by their first and last words", () => {
   for (const name of SERVICE_NAMES) {
     const keys = [`${name} baeckerei lumkeldstern`, `${name} zahnarzt lumkeldstern`];

@@ -28,7 +28,7 @@ list, `src/engine/sorting/services.ts`.
   service on the list. Plain keys are grouped first without descriptors, so a descriptor never joins or renames plain
   groups. A descriptor takes a plain group's identity only when the same rules put its seller (the text after "*" or
   "_") into exactly that group; otherwise descriptors group by their sellers alone, also across services. A seller
-  spelled like a plain key's name always goes with that key, and a seller on the shop list keeps its shop.
+  on the shop list keeps its shop, and any other seller spelled like a plain key's name always goes with that key.
 - Some banks print a descriptor **without the star** ("SumUp Baeckerei Lumkeldstern"). Such a key is a plain key, but
   its first word is the service, so it never joins another by equal first and last words. The other rules still apply.
 
