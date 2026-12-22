@@ -322,7 +322,8 @@ export function analyseCsvTable(
   const splitKinds: ColumnKind[] = options ? ["amount", "empty"] : ["amount"];
   const debitWord = byWord("debit", splitKinds), creditWord = byWord("credit", splitKinds);
   const amountWord = byWord("amount", ["amount"]);
-  // Two whole labels that say money out and money in with an amount word: neither is the one amount.
+  // Two whole labels that say money out and money in with an amount word: neither is the one amount. They replace only
+  // each other: an amount column the ordinary guess prefers to both ("Net Amount" before them) stays.
   const labelled = labelledPair && booking ? labelledMoneyPair(booking.index, booking.dateFormat!) : null;
   if (labelled) {
     for (const role of ["debit", "credit"] as const) {
@@ -365,7 +366,9 @@ export function analyseCsvTable(
   function labelledMoneyPair(date: number, format: DateFormat): { debit: number; credit: number } | null {
     const booked = data.filter((row) => parseDate(row[date] ?? "", format) !== null && !isPending(row));
     const pair = clearMoneyPair(columns, booked, parse);
-    if (!pair || roles.balance === undefined) return pair;
+    const oneAmount = amountWord ?? amountCols.find((col) => !taken.has(col.index));
+    if (!pair || (oneAmount && oneAmount.index !== pair.debit && oneAmount.index !== pair.credit)) return null;
+    if (roles.balance === undefined) return pair;
     const moves = (out: number, inn: number) =>
       balanceFits(outAndIn(parsed(out), parsed(inn)), fittingBalances(roles.balance!, undefined, out, inn)) >= 0.8;
     return moves(pair.credit, pair.debit) && !moves(pair.debit, pair.credit) ? null : pair;

@@ -1,7 +1,7 @@
 // "Debit Amount" and "Credit Amount", "Umsatz Soll" and "Umsatz Haben": two columns whose whole labels say money out and
 // money in. Their amount word alone would make one of them the file's one amount and lose the other. Only one clear pair
-// counts; the guess (guess.ts) decides every other file by its header words and values.
-import { isOwnAmount, namedSides, pairLabel, wordScore } from "./header-words.cjs";
+// counts, and only where the guess (guess.ts) would take one of its two columns: any other amount column it prefers stays.
+import { namedSides, pairLabel, wordScore } from "./header-words.cjs";
 import { signMark } from "./table.js";
 import { decodeCurrencyCell, headerCodes, monetaryHeading, readMonetaryCell } from "./values.js";
 import type { ColumnInfo } from "./types.js";
@@ -43,14 +43,13 @@ export function clearMoneyPair(
     const cells = booked.map((row) => cell(row, index)).filter(Boolean).map(read);
     return (kind === "amount" || cells.every((v) => v !== null)) && cells.some((v) => v !== null && !isZero(v));
   };
-  // The file has one amount column of its own, or more columns for money out or in (another currency, before tax).
+  // A plain "Amount" after the pair, or more columns for money out or in (another currency, before tax). Without decimals
+  // only an amount word tells such a column from a card number or a creditor id.
   const wholeNumbers = SIDES.every((side) => columns[pair[side]].kind !== "amount");
   const competes = (col: ColumnInfo) => {
     const heading = monetaryHeading(col.header);
-    if (isOwnAmount(heading)) return holdsAmounts(col);
-    if (namedSides(heading).length === 0 || wordScore(heading, "balance") > 0) return false;
-    // Without decimals only an amount word tells such a column from a card number or a creditor id.
-    return (col.kind === "amount" || wholeNumbers || wordScore(heading, "amount") > 0) && holdsAmounts(col);
+    return holdsAmounts(col) && (labels[col.index]?.side === "amount" || (namedSides(heading).length > 0
+      && wordScore(heading, "balance") === 0 && (col.kind === "amount" || wholeNumbers || wordScore(heading, "amount") > 0)));
   };
   if (rest.some(competes)) return null;
 
