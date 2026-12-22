@@ -103,16 +103,18 @@ Each names its trigger and its harm.
   two as its only amount still reads it as it was confirmed. Trigger: that layout is gone and the file is imported again
   with the pair. Harm: a debit first read as +12.00 is now -12.00 with another id, so the wrong row stays beside the right
   one until the first import is deleted. A first import that was corrected to money out keeps its ids, and the second one
-  adds the money that came in. A file without any text column can be an exception: if the first import used a money-in
-  column of nothing but zeros such as `0.000` as the text, its debits get new ids and count twice.
-- **Marks among other words that contradict "Debit Amount" and "Credit Amount".** Trigger: a column such as "Direction" with
-  `Credit` beside the debits and also `Reversal`; only a column of nothing but marks, for both directions, speaks against
-  the pair. Harm: the first reading follows the labels. The one with the sides swapped comes after it.
+  adds the money that came in. A file without any text column can be an exception: if the first import used the
+  money-in column as the text (mostly bare `0`, or nothing but zeros such as `0.000`), its debits get new ids and count
+  twice.
+- **Marks that contradict "Debit Amount" and "Credit Amount", among other words or in one direction only.** Trigger: a
+  column such as "Direction" with `Credit` beside the debits and also `Reversal`, or with `Credit` in every row; only a
+  column of nothing but marks, for both directions, speaks against the pair. Harm: the first reading follows the labels.
+  The one with the sides swapped comes after it.
 - **"Debit Amount" and "Credit Amount" in one currency beside a signed amount in another that the balance moves by.**
   Trigger: "Local Amount" in the account's currency, and a "Balance" that moves by it. Harm: the pair is offered first,
   although the account is kept in the local amounts; those are a later reading.
 - **Whole numbers under "Debit Amount" and "Credit Amount" in a currency with decimals.** Trigger: more than half of the
-  amounts on one side are written without decimals (`12`, `1.500`, or a bare `0` on the unused side), whatever currency
+  amounts on one side are written without decimals (`12`, `1.500`; zeros don't count), whatever currency
   the label names; or the file is in yen while the currency of the reader options is the euro. Harm: the two are not read
   as a pair. No amount column is guessed, or only one of them, so the payments of the other side are missing until the
   person picks the columns.

@@ -31,11 +31,12 @@ export function clearMoneyPair({ columns, booked, read, hasDecimals, ordinary, w
   // The pair replaces only one of its own columns: an amount column the ordinary guess prefers ("Net Amount" first) stays.
   if (ordinary !== undefined && ordinary !== pair.debit && ordinary !== pair.credit) return null;
 
-  // Each side is a column of amounts, or blank or zero throughout. In a currency with decimals half of its cells show some,
-  // as in any column of amounts: "1.500" is 1.50 or 1500, whatever currency the label names.
-  const holdsMoney = ({ kind, values }: Column) => values.every((v) => v === "" || isZero(read(v)))
-    || (wholeUnits ? kind === "amount" || kind === "number"
-      : kind === "amount" && values.filter(hasDecimals).length >= values.filter(Boolean).length / 2);
+  // Each side is a column of amounts, or blank or zero throughout. In a currency with decimals half of its amounts show
+  // some, a bare "0" being none: "1.500" is 1.50 or 1500, whatever currency the label names.
+  const holdsMoney = ({ kind, values }: Column) => {
+    const filled = values.filter((v) => v !== "" && !isZero(read(v)));
+    return wholeUnits && filled.length > 0 ? kind === "amount" || kind === "number" : filled.filter(hasDecimals).length >= filled.length / 2;
+  };
   if (!SIDES.every((side) => holdsMoney(columns[pair[side]]))) return null;
 
   // The amount in each booked row, null where the cell is blank or zero. The two are never both filled.
