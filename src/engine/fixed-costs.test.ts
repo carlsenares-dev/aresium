@@ -662,6 +662,7 @@ test(
         count: 3,
         first: "2026-07",
         last: "2026-09",
+        months: ["2026-07", "2026-08", "2026-09"],
         cents: 8008,
         amount: 80.08
       });
@@ -1087,7 +1088,7 @@ test("phone averages and default periods skip omitted-only middle and edge month
   assert.equal(dashboard.byMonth["2026-03"].expense, 50.00);
   assert.equal(dashboard.cash!.months["2026-03"].spent, 50.00);
   assert.deepEqual(monthlyAverage(dashboard, "expenses"),
-    { cents: 1500, amount: 15, count: 4, first: "2026-02", last: "2026-06" });
+    { cents: 1500, amount: 15, count: 4, first: "2026-02", last: "2026-06", months: ["2026-02", "2026-04", "2026-05", "2026-06"] });
   assert.equal(buildLedgerDashboard(source, transactions, undefined, "2026-08-03").currentMonth, "2026-06");
 });
 
@@ -1113,10 +1114,37 @@ test("months with only normalised-away PayPal rows need included coverage for ba
   const withoutSpans = run(false);
   assert.deepEqual(withoutSpans.overview.barMonthKeys, ["2026-01", "2026-03", "2026-05"]);
   assert.deepEqual(monthlyAverage(withoutSpans, "expenses"),
-    { cents: 1167, amount: 11.67, count: 3, first: "2026-01", last: "2026-05" });
+    { cents: 1167, amount: 11.67, count: 3, first: "2026-01", last: "2026-05", months: ["2026-01", "2026-03", "2026-05"] });
   assert.equal(withoutSpans.accounts!.months["2026-02"].bookedChangeCents, 1000);
   assert.equal(withoutSpans.accounts!.months["2026-04"].paypalFoldingTimingCents, -500);
   const withSpans = run(true);
   assert.deepEqual(withSpans.overview.barMonthKeys, ["2026-01", "2026-02", "2026-03", "2026-04", "2026-05"]);
   assert.equal(monthlyAverage(withSpans, "expenses")?.cents, 700);
+});
+
+test("the counted months of an average: a covered month without a payment counts as 0, one between two files does not", async () => {
+  const { buildDashboardSource, buildDashboard: buildPhone } = await import("./index.js");
+  const row = (id: string, date: string, amount: number, extra = {}) => ({
+    id, externalId: id, date, amount, accountId: "paypal", currency: "EUR", category: null, description: "Fictional shop", ...extra,
+  });
+  // The funding row leaves the totals, so the first counted payment is on 10 February.
+  const transactions = [
+    row("funding", "2026-01-05", 30, { description: "General Card Deposit" }),
+    row("feb", "2026-02-10", -30), row("apr", "2026-04-02", -60),
+  ];
+  const average = (spans: [string, string][] | null) => monthlyAverage(buildPhone(buildDashboardSource({
+    today: "2026-05-03", categories: [], transactions,
+    ...(spans ? { phoneLedger: { accounts: [], transferContext: [], excludedPaymentIds: [],
+      importSpans: spans.map(([firstDay, lastDay]) => ({ source: "paypal" as const, accountId: "paypal", firstDay, lastDay, isIncluded: true })) } } : {}),
+  })), "expenses");
+  // One file for January to April: January and March count as 0. February starts after its first week and is left out.
+  assert.deepEqual(average([["2026-01-01", "2026-04-30"]]),
+    { cents: 2000, amount: 20, count: 3, first: "2026-01", last: "2026-04", months: ["2026-01", "2026-03", "2026-04"] });
+  // Two files with a gap: no file covers March, so it isn't counted.
+  assert.deepEqual(average([["2026-01-01", "2026-02-28"], ["2026-04-01", "2026-04-30"]]),
+    { cents: 3000, amount: 30, count: 2, first: "2026-01", last: "2026-04", months: ["2026-01", "2026-04"] });
+  // Without import spans only months with a counted payment count: February is left out and April alone is no average.
+  assert.equal(average([]), null);
+  // Without a phone ledger every month from the first counted payment on counts.
+  assert.deepEqual(average(null)?.months, ["2026-03", "2026-04"]);
 });

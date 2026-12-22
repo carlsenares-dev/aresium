@@ -403,6 +403,8 @@ export function monthlyAverage(dashboard: Dashboard, side: LedgerSide) {
     amount: cents / 100,
     count: months.length,
     first: months[0].key,
-    last: months.at(-1)!.key
+    last: months.at(-1)!.key,
+    /** The counted months, oldest first: `count` of them, from `first` to `last`. A month in between can be missing. */
+    months: months.map((m) => m.key)
   };
 }
