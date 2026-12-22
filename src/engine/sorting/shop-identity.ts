@@ -1,4 +1,4 @@
-import { SHOP_PROCESSOR_PREFIX } from "./merchant.js";
+import { serviceAlternatives, SERVICE_COMPANY_WORDS, SERVICE_FULL_NAMES, SERVICE_NAMES } from "./services.js";
 import { byPriority, compileShopList, type ShopListData } from "./shop-matcher.js";
 import { shopWords } from "./shop-words.js";
 import shopList from "./shops.de.json" with { type: "json" };
@@ -31,7 +31,8 @@ const aliases = new Map([
 
 // Applied only at the end, in runs ("Pte. Ltd.", "GmbH & Co. KG"). Short forms such as AS, AB and SE are
 // ordinary words elsewhere. Longest phrases come first. Punctuation has already become spaces.
-const legalSuffix = /(?:^| )(?:ug haftungsbeschraenkt|gmbh (?:und )?co kg|pte ltd|sp z o o|s a r l|s r l|s p a|s l|s a|b v|n v|e v|e k|uab|aps|ltd|limited|sas|sarl|ab|as|oy|inc|llc|corp|plc|pty|ohg|mbh|ug|ggmbh|kgaa|aktiengesellschaft|gmbh|ag|se|kg)$/u;
+const LEGAL_FORMS = "ug haftungsbeschraenkt|gmbh (?:und )?co kg|pte ltd|sp z o o|s a r l|s r l|s p a|s l|s a|b v|n v|e v|e k|uab|aps|ltd|limited|sas|sarl|ab|as|oy|inc|llc|corp|plc|pty|ohg|mbh|ug|ggmbh|kgaa|aktiengesellschaft|gmbh|ag|se|kg";
+const legalSuffix = new RegExp(`(?:^| )(?:${LEGAL_FORMS})$`, "u");
 
 function cleaned(key: string): string {
   let text = shopWords(key.replace(/['’‘`´]/gu, " ")).filter((word) => word !== "&" && word !== "+").join(" ")
@@ -39,6 +40,56 @@ function cleaned(key: string): string {
   let previous: string;
   do { previous = text; text = text.replace(legalSuffix, "").trim(); } while (text !== previous);
   return text;
+}
+
+// A service's name, with only words of its company names around it. Keep the word lists so that a text splits into
+// their entries in one way only ("co" beside "gmbh co kg" would give two): the pattern then stays fast on any text.
+const SERVICE_COMPANY = (() => {
+  const names = serviceAlternatives(SERVICE_FULL_NAMES), words = `${LEGAL_FORMS}|${serviceAlternatives(SERVICE_COMPANY_WORDS)}`;
+  return new RegExp(`^(?:(?:${words}) )*(?:${names})(?: (?:${names}|${words}))*$`, "u");
+})();
+
+// A name of a payment service alone: its name, or a name of one of its companies ("Klarna Bank AB (publ) German
+// Branch"), numbers left out. Takes a cleaned text.
+function namesOnlyAService(text: string): boolean {
+  const name = text.split(" ").filter((word) => /\p{L}/u.test(word)).join(" ");
+  return SERVICE_NAMES.has(name) || SERVICE_COMPANY.test(name);
+}
+
+// A name that starts with a service's name. Some banks print a service's descriptor without a separator ("SumUp
+// Baeckerei Lumkeldstern"): its first word is then the service, which says nothing about the shop.
+const STARTS_WITH_SERVICE = new RegExp(`^(?:${serviceAlternatives(SERVICE_NAMES)}) `, "u");
+
+/**
+ * The text after a payment service's name and the first "*" or "_" ("payone *baeckerei fiktiv", "stripe payments
+ * europe *baeckerei fiktiv" → "baeckerei fiktiv"), or null. Every service of the list counts, also those the shop list
+ * does not take off a bank text (SHOP_PROCESSOR_PREFIX).
+ */
+function afterService(key: string): string | null {
+  const text = key.trim().toLowerCase(), separator = text.search(/[*_]/u);
+  return separator > 0 && namesOnlyAService(cleaned(text.slice(0, separator))) ? text.slice(separator + 1).trim() : null;
+}
+
+/**
+ * Whether a merchant key names a payment service and no shop: the service's name alone or beside words of its company
+ * names ("klarna bank ab (publ) german branch", "sumup payments", "stripe technology europe"), or its name with "*" or
+ * "_" and then nothing that names a seller: no letter ("sumup *12", "sumup _"), only company words, or again only a
+ * service's name. False for the empty key, for a seller after the separator ("sumup *baeckerei fiktiv") and for every
+ * other key.
+ */
+export function serviceOnly(key: string): boolean {
+  const text = cleaned(key);
+  if (!text) return false;
+  if (namesOnlyAService(text)) return true;
+  const rest = afterService(key);
+  if (rest === null) return false;
+  const seller = cleaned(rest);
+  return !/\p{L}/u.test(rest) || !seller || namesOnlyAService(seller);
+}
+
+/** For each merchant key, whether it names a payment service and no shop (see serviceOnly). */
+export function serviceOnlyKeys(keys: string[]): boolean[] {
+  return keys.map(serviceOnly);
 }
 
 // A card descriptor prints the shop's short name, an asterisk, then the product ("FIKTIVA* CLOUD SUB",
@@ -55,8 +106,8 @@ function descriptorHead(key: string): string | null {
 // number): the part after the asterisk is another seller, not a product of one shop. Their plain name is a common
 // payee too ("Google" from a PayPal line), so their descriptors never join it; otherwise every seller on the
 // platform would become one shop, and a choice learned for one would sort all the others. Matched against the whole
-// cleaned head. Payment processors (SHOP_PROCESSOR_PREFIX) are excluded the same way; that list stays as it is,
-// because the shop matcher reads it too. A platform missing here joins a plain key of its bare name.
+// cleaned head. Payment services (./services.ts) are no platforms here: shopIdentities takes their descriptors out
+// first. A platform missing here joins a plain key of its bare name.
 const SELLER_PLATFORM_HEAD = new RegExp(`^(?:${[
   "2co(?: com)?|2checkout(?: com)?|verifone", // 2Checkout and Verifone, the same ("2CO.COM*<seller>")
   "amzn(?: mktp)?(?: [a-z]{2})?|amazon(?: mktp| marketplace)?(?: co)?(?: [a-z]{2,3})?", // Amazon ("AMZN Mktp DE*<order>")
@@ -86,38 +137,107 @@ const node = (): PrefixNode => ({ children: new Map(), best: "", lastWord: "" })
 
 /**
  * One identity per merchant key, in input order. Only distinct keys are processed. Known shops win; unknowns
- * join by 2–4 digit-free words (permutations or equal first/last words), then by a >=12-character prefix ending
+ * join by 2–4 digit-free words (permutations, or equal first/last words unless the name starts with a payment
+ * service's name: "sumup baeckerei lumkeldstern" and "sumup zahnarzt lumkeldstern" are two shops), then by a >=12-character prefix ending
  * at a word boundary or inside the longer name's last word. Prefix ties choose the lexical first longest name.
  * Name groups use their fewest-word, lexical first member, unless a prefix leads to a longer name's identity.
  * Last, a card descriptor "SHOP* PRODUCT" takes the identity of its plain shop "SHOP" when that key is supplied
  * too (see joinDescriptors).
+ * Payment services keep to their own shop. A key that names only a service (serviceOnly) is its own identity and
+ * joins nothing. A service descriptor ("SUMUP *BAECKEREI FIKTIV") never changes a plain key's identity: plain keys
+ * are grouped first, without them. Then a descriptor takes a plain group's identity when the same rules would put
+ * its seller (the cleaned text after the prefix) into that one group; otherwise descriptors group among
+ * themselves by their sellers alone, across services (see serviceDescriptors).
  * Identities of unknown names depend on the supplied set; callers must pass all keys they want to compare.
  */
 export function shopIdentities(keys: string[]): string[] {
-  const forms = new Map<string, string>();
-  const known = new Map<string, string>();
-  // Cleaned names of keys that are not descriptors, and each descriptor's cleaned name with its cleaned head.
+  const identities = new Map<string, string>();
+  const forms = new Map<string, string>(), known = new Map<string, string>();
+  // Cleaned names of keys that are not descriptors, and each card descriptor's cleaned name with its cleaned head.
   const plain = new Set<string>(), descriptors: [name: string, head: string][] = [];
+  const services: ServiceDescriptor[] = [];
   for (const key of new Set(keys)) {
     const text = cleaned(key);
+    if (!text) { identities.set(key, ""); continue; }
+    if (serviceOnly(key)) { identities.set(key, text); continue; }
+    const rest = afterService(key);
+    if (rest !== null) {
+      const seller = cleaned(rest);
+      services.push({ key, name: text, seller, shop: knownShop(rest, seller) });
+      continue;
+    }
     forms.set(key, text);
-    if (!text) continue;
-    const shop = knownShop(key, text);
-    if (shop && (!known.has(text) || shop < known.get(text)!)) known.set(text, shop);
+    remember(known, text, knownShop(key, text));
     const head = descriptorHead(key);
     if (head === null) plain.add(text);
-    // A payment processor's descriptor ("SUMUP *BAECKEREI") names the seller after the asterisk, not before;
-    // a seller platform's names another company.
-    else if (head !== text && !SHOP_PROCESSOR_PREFIX.test(key.trimStart()) && !SELLER_PLATFORM_HEAD.test(head)) {
-      descriptors.push([text, head]);
-    }
+    // A seller platform's descriptor names another company.
+    else if (head !== text && !SELLER_PLATFORM_HEAD.test(head)) descriptors.push([text, head]);
   }
-  const names = [...new Set(forms.values())].filter(Boolean).sort();
-  const identities = joinDescriptors(nameIdentities(names, known), descriptors, plain);
-  return keys.map((key) => {
-    const text = forms.get(key)!;
-    return text ? identities.get(text)! : "";
-  });
+  const names = [...new Set(forms.values())].sort();
+  const plainIdentities = joinDescriptors(nameIdentities(names, known), descriptors, plain);
+  for (const [key, text] of forms) identities.set(key, plainIdentities.get(text)!);
+  for (const [key, identity] of serviceDescriptors(services, names, known, plainIdentities)) identities.set(key, identity);
+  return keys.map((key) => identities.get(key)!);
+}
+
+/** A known shop for a name; with two, the lexical first. */
+function remember(known: Map<string, string>, name: string, shop: string | null) {
+  if (shop && (!known.has(name) || shop < known.get(name)!)) known.set(name, shop);
+}
+
+/** A payment service's descriptor: its key, its cleaned name, its seller (the cleaned text after the service) and the seller's known shop. */
+type ServiceDescriptor = { key: string; name: string; seller: string; shop: string | null };
+
+/**
+ * The identities of service descriptors, given the plain names, their known shops and their identities. A seller
+ * that is a known shop keeps that shop, also beside an unknown plain name spelled like it once cleaned ("disney+",
+ * "disney"). Any other seller spelled like a plain name takes that name's identity, whatever else is supplied. For
+ * the rest the plain rules run once more with every seller added. A seller that lands in a group holding plain
+ * names of exactly one plain identity takes that identity; plain names keep theirs either way. A seller grouped
+ * with no plain name, or with plain names of two identities (it would bridge two shops), stays with the
+ * descriptors: they group by their sellers alone, and a group is named like any other, by a known shop or its
+ * fewest-word, lexical first member.
+ * serviceOnly already keeps apart a seller with no letter or only a service's name.
+ */
+function serviceDescriptors(services: ServiceDescriptor[], plainNames: string[], plainKnown: Map<string, string>,
+  plainIdentities: Map<string, string>): Map<string, string> {
+  const result = new Map<string, string>();
+  if (!services.length) return result;
+  const sellerShops = new Map<string, string>();
+  for (const { seller, shop } of services) remember(sellerShops, seller, shop);
+  const known = new Map(plainKnown);
+  for (const [seller, shop] of sellerShops) remember(known, seller, shop);
+  const combined = nameIdentities([...new Set([...plainNames, ...sellerShops.keys(), ...services.map((s) => s.seller)])].sort(), known);
+  const plainOf = new Map<string, Set<string>>();
+  for (const name of plainNames) {
+    const group = combined.get(name)!.identity;
+    plainOf.set(group, (plainOf.get(group) ?? new Set()).add(plainIdentities.get(name)!));
+  }
+  const apart: ServiceDescriptor[] = [];
+  for (const service of services) {
+    if (service.shop) { apart.push(service); continue; }
+    const exact = plainIdentities.get(service.seller), found = plainOf.get(combined.get(service.seller)!.identity);
+    if (exact !== undefined) result.set(service.key, exact);
+    else if (found?.size === 1) result.set(service.key, [...found][0]);
+    else apart.push(service);
+  }
+  const sellers = nameIdentities([...new Set(apart.map((s) => s.seller))].sort(), sellerShops);
+  const groups = new Map<string, ServiceDescriptor[]>();
+  for (const service of apart) {
+    const group = sellers.get(service.seller)!.identity;
+    groups.set(group, [...groups.get(group) ?? [], service]);
+  }
+  for (const [group, members] of groups) {
+    const identity = sellers.get(members[0].seller)!.shop ? group : members.map((m) => m.name).reduce(fewerWords);
+    for (const { key } of members) result.set(key, identity);
+  }
+  return result;
+}
+
+/** The name with fewer words, then the lexical first. */
+function fewerWords(a: string, b: string): string {
+  const aWords = a.split(" ").length, bWords = b.split(" ").length;
+  return aWords < bWords || (aWords === bWords && a < b) ? a : b;
 }
 
 type NameIdentity = { identity: string; shop: boolean };
@@ -148,6 +268,7 @@ function nameIdentities(names: string[], known: Map<string, string>): Map<string
     for (const [index, signature] of [
       [permutations, [...words].sort().join(" ")], [endpoints, `${words[0]} ${words.at(-1)}`],
     ] as const) {
+      if (index === endpoints && STARTS_WITH_SERVICE.test(name)) continue;
       const previous = index.get(signature);
       if (previous) join(name, previous); else index.set(signature, name);
     }

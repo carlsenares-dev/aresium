@@ -1,4 +1,5 @@
 import { SHOP_TOWNS } from "./towns.js";
+import { serviceAlternatives, SERVICE_PREFIXES } from "./services.js";
 import { shopWords } from "./shop-words.js";
 
 export type SortingPayment = {
@@ -36,9 +37,9 @@ export function cardMerchant(text: string): { merchant: string; town: string } |
 /** The kind of booking some banks print before the merchant ("Kartenzahlung Quarzmarkt …", "SEPA-Lastschrift …"). */
 export const BOOKING_TYPE = /^(?:(?:sepa[ -])?(?:basis[ -]?)?lastschrift|kartenzahlung|debitkartenzahlung|kaufumsatz|sepa überweisung)\s*[:/-]?\s*/u;
 
-// Explicit card descriptor separators only. SPC is a SumUp descriptor.
+// Explicit card descriptor separators only; the spellings are the payment services' prefixes (./services.ts).
 // Processor prefixes affect matching only. Stored corrections use the merchant key.
-export const SHOP_PROCESSOR_PREFIX = /^(?:paypal|sumup|spc|sq|iz|izettle|zettle|stripe|adyen|klarna|nexi|worldline)\s*[*_]\s*/iu;
+export const SHOP_PROCESSOR_PREFIX = new RegExp(String.raw`^(?:${serviceAlternatives(SERVICE_PREFIXES)})\s*[*_]\s*`, "iu");
 
 /** Extract a recipient for sorting only. Stored corrections use the complete bank text. */
 export function sortingPayee(payment: SortingPayment): string {
