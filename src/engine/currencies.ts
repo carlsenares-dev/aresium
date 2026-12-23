@@ -19,6 +19,8 @@ const ISO_4217: Readonly<Record<string, number>> = {
 
 export const hasWholeCurrencyUnits = (code: string | undefined): boolean => code !== undefined && ISO_4217[code] === 0;
 
+export const hasTwoDecimals = (code: string): boolean => (ISO_4217[code] ?? 2) === 2;
+
 /** Whether an uppercase code is a currency in the ISO 4217 list. */
 export const isIsoCurrency = (code: string): boolean => Object.hasOwn(ISO_4217, code);
 

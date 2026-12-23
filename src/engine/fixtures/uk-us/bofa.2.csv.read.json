@@ -1,0 +1,177 @@
+{
+  "format": "csv",
+  "account": {
+    "name": "Bank",
+    "currency": "USD"
+  },
+  "transactions": [
+    {
+      "externalId": "87106aec7c2601d61bfee09b",
+      "bookingDate": "2026-10-20T00:00:00.000Z",
+      "amount": "-11.80",
+      "balance": "3058.44",
+      "currency": "USD",
+      "description": "WALGREENS #1234 10/19 PURCHASE LUMENVILLE CA",
+      "counterparty": null,
+      "raw": {
+        "Date": "10/20/2026",
+        "Description": "WALGREENS #1234 10/19 PURCHASE LUMENVILLE CA",
+        "Amount": "-11.80",
+        "Running Bal.": "3,058.44"
+      },
+      "currencyEvidence": "proposed"
+    },
+    {
+      "externalId": "7510bda66b3e9af99eadb0c0",
+      "bookingDate": "2026-10-20T00:00:00.000Z",
+      "amount": "-11.80",
+      "balance": "3046.64",
+      "currency": "USD",
+      "description": "WALGREENS #1234 10/19 PURCHASE LUMENVILLE CA",
+      "counterparty": null,
+      "raw": {
+        "Date": "10/20/2026",
+        "Description": "WALGREENS #1234 10/19 PURCHASE LUMENVILLE CA",
+        "Amount": "-11.80",
+        "Running Bal.": "3,046.64"
+      },
+      "currencyEvidence": "proposed"
+    },
+    {
+      "externalId": "438f49439ccf5a7fd33f734b",
+      "bookingDate": "2026-10-23T00:00:00.000Z",
+      "amount": "-61.20",
+      "balance": "2985.44",
+      "currency": "USD",
+      "description": "WHOLEFDS MKT #10234 10/22 PURCHASE LUMENVILLE CA",
+      "counterparty": null,
+      "raw": {
+        "Date": "10/23/2026",
+        "Description": "WHOLEFDS MKT #10234 10/22 PURCHASE LUMENVILLE CA",
+        "Amount": "-61.20",
+        "Running Bal.": "2,985.44"
+      },
+      "currencyEvidence": "proposed"
+    },
+    {
+      "externalId": "73f8824212cfffdd85fb663e",
+      "bookingDate": "2026-10-30T00:00:00.000Z",
+      "amount": "1875.00",
+      "balance": "4860.44",
+      "currency": "USD",
+      "description": "QUARTZ DINER DES:PAYROLL ID:0000001 INDN:SAM EXAMPLE CO ID:9000000042 PPD",
+      "counterparty": null,
+      "raw": {
+        "Date": "10/30/2026",
+        "Description": "QUARTZ DINER DES:PAYROLL ID:0000001 INDN:SAM EXAMPLE CO ID:9000000042 PPD",
+        "Amount": "1,875.00",
+        "Running Bal.": "4,860.44"
+      },
+      "currencyEvidence": "proposed"
+    },
+    {
+      "externalId": "5989fb756b4bcaa4c7f9bd07",
+      "bookingDate": "2026-11-02T00:00:00.000Z",
+      "amount": "-1250.00",
+      "balance": "3610.44",
+      "currency": "USD",
+      "description": "LUMEN PARK APTS DES:RENT PMT ID:0000123 INDN:SAM EXAMPLE CO ID:9000000041 WEB",
+      "counterparty": null,
+      "raw": {
+        "Date": "11/02/2026",
+        "Description": "LUMEN PARK APTS DES:RENT PMT ID:0000123 INDN:SAM EXAMPLE CO ID:9000000041 WEB",
+        "Amount": "-1,250.00",
+        "Running Bal.": "3,610.44"
+      },
+      "currencyEvidence": "proposed"
+    },
+    {
+      "externalId": "6bb4daa3ec0ea778b4e9fc1c",
+      "bookingDate": "2026-11-04T00:00:00.000Z",
+      "amount": "-39.95",
+      "balance": "3570.49",
+      "currency": "USD",
+      "description": "KROGER #123 11/03 PURCHASE LUMENVILLE OH",
+      "counterparty": null,
+      "raw": {
+        "Date": "11/04/2026",
+        "Description": "KROGER #123 11/03 PURCHASE LUMENVILLE OH",
+        "Amount": "-39.95",
+        "Running Bal.": "3,570.49"
+      },
+      "currencyEvidence": "proposed"
+    },
+    {
+      "externalId": "baa23241abdf51c466d51323",
+      "bookingDate": "2026-11-09T00:00:00.000Z",
+      "amount": "-6.99",
+      "balance": "3563.50",
+      "currency": "USD",
+      "description": "PAYPAL DES:INST XFER ID:TAVRIX RADIO INDN:SAM EXAMPLE CO ID:PAYPALSI77 WEB",
+      "counterparty": null,
+      "raw": {
+        "Date": "11/09/2026",
+        "Description": "PAYPAL DES:INST XFER ID:TAVRIX RADIO INDN:SAM EXAMPLE CO ID:PAYPALSI77 WEB",
+        "Amount": "-6.99",
+        "Running Bal.": "3,563.50"
+      },
+      "currencyEvidence": "proposed"
+    },
+    {
+      "externalId": "0daf1dd6887464bf3b510574",
+      "bookingDate": "2026-11-13T00:00:00.000Z",
+      "amount": "1875.00",
+      "balance": "5438.50",
+      "currency": "USD",
+      "description": "QUARTZ DINER DES:PAYROLL ID:0000001 INDN:SAM EXAMPLE CO ID:9000000042 PPD",
+      "counterparty": null,
+      "raw": {
+        "Date": "11/13/2026",
+        "Description": "QUARTZ DINER DES:PAYROLL ID:0000001 INDN:SAM EXAMPLE CO ID:9000000042 PPD",
+        "Amount": "1,875.00",
+        "Running Bal.": "5,438.50"
+      },
+      "currencyEvidence": "proposed"
+    }
+  ],
+  "skipped": 1,
+  "layout": {
+    "version": 1,
+    "separator": ",",
+    "header": [
+      "Date",
+      "Description",
+      "Amount",
+      "Running Bal."
+    ],
+    "dateFormat": "MM/DD/YYYY",
+    "numberFormat": "en",
+    "columns": {
+      "date": 0,
+      "amount": 2,
+      "text": [
+        1
+      ],
+      "balance": 3
+    }
+  },
+  "tables": [
+    {
+      "header": [
+        "Date",
+        "Description",
+        "Amount",
+        "Running Bal."
+      ],
+      "separator": ","
+    }
+  ],
+  "currencyCheck": {
+    "votes": {},
+    "fileCurrency": null,
+    "proposed": "USD",
+    "proposedFrom": "default",
+    "proposedRows": 8
+  },
+  "encoding": "utf-8"
+}

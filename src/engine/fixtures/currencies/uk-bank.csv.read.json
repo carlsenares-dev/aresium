@@ -93,6 +93,17 @@
     "name": "Quarzbank UK",
     "currency": "GBP"
   },
+  "tables": [
+    {
+      "header": [
+        "Date",
+        "Description",
+        "Amount",
+        "Balance"
+      ],
+      "separator": ","
+    }
+  ],
   "currencyCheck": {
     "votes": {},
     "fileCurrency": null,

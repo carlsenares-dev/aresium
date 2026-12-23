@@ -1,0 +1,9 @@
+{
+  "error": {
+    "code": "xlsx",
+    "message": "This Excel workbook has payment tables on several sheets. Save each sheet as its own file.",
+    "details": {
+      "reason": "severalSheets"
+    }
+  }
+}

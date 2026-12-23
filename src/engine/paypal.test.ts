@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import { foldPaypalConversions, isPaypalBankFunding, isPaypalBankWithdrawal } from "./paypal.js";
 import { readBankText } from "./readers/read.js";
+import { ownTransfers } from "./sorting/transfers.js";
 import type { BankTxn } from "./readers/types.js";
 import { buildDashboardSource, type SourcePayment } from "./source.js";
 
@@ -65,32 +66,36 @@ test("English exports' funding rows are left out too: bank and card deposits, by
     { description: "general  card deposit" },
     { description: "Fiktiv Online Shop", raw: { Type: "Bank deposit to PayPal account" } }, // PayPal's event code names
     { description: "Fiktiv Online Shop", raw: { Type: "Electronic funds transfer funding" } },
+    { description: "Fiktiv Online Shop", raw: { Type: "Bank Deposit to PP Account (Obselete)" } }, // spelled as published
     { description: "Fiktiv Online Shop", raw: { Type: "Credit card deposit for negative PayPal account balance" } },
   ]) assert.equal(isPaypalBankFunding(t), true, JSON.stringify(t));
   for (const t of [
     { description: "Fiktiv Online Shop", raw: { Type: "Express Checkout Payment" } },
     { description: "Fiktiv Online Shop", raw: { Type: "General Withdrawal - Bank Account" } }, // money out to the bank
     { description: "Fiktiv Online Shop", raw: { Type: "Payment Refund" } },
+    { description: "Fiktiv Online Shop", raw: { Type: "Bank Deposit to PP Account (Pending)" } }, // only the published label
     { description: "Thanks for the general card deposit tip", raw: { Subject: "About the bank deposit to PP account" } },
   ]) assert.equal(isPaypalBankFunding(t), false, JSON.stringify(t));
 });
 
 test("bank withdrawals match PayPal's full German and English type names, never fees or other withdrawals", () => {
   for (const type of ["Von Nutzer eingeleitete Abbuchung", "User Initiated Withdrawal", "User-Initiated Withdrawal",
-    "Manual Withdrawal", "General Withdrawal - Bank Account", "General withdrawal — bank account"]) {
+    "Manual Withdrawal", "General Withdrawal - Bank Account", "General withdrawal — bank account",
+    "General withdrawal: bank account", "General Withdrawal"]) {
     assert.equal(isPaypalBankWithdrawal({ description: `  ${type.toUpperCase()}  ` }), true, type);
-    for (const key of ["Typ", "Type", "Beschreibung"]) {
+    for (const key of ["Typ", "Type", "Beschreibung", "Description"]) {
       assert.equal(isPaypalBankWithdrawal({ description: "PayPal", raw: { [key]: type, Status: "Removed" } }), true, `${key}: ${type}`);
     }
     assert.equal(isPaypalBankFunding({ description: type }), false, type);
   }
   for (const type of ["Fee for foreign ACH withdrawal", "General non-payment-related fee", "Fee for WorldLink check withdrawal",
     "PayPal debit card withdrawal to ATM", "General credit card withdrawal", "General withdrawal to non-bank institution",
-    "Withdrawal to Hyperwallet", "Auto-sweep", "Rückbuchung von ACH-Gutschrift", "Manual Withdrawal Fee",
+    "General withdrawal: credit card", "Withdrawal to Hyperwallet", "Auto-sweep", "General withdrawal fee", "General withdrawals", "Rückbuchung von ACH-Gutschrift", "Manual Withdrawal Fee",
     "Regarding User Initiated Withdrawal", "User Initiated Withdrawal Example Shop"]) {
     assert.equal(isPaypalBankWithdrawal({ description: type, raw: { Type: type } }), false, type);
   }
   assert.equal(isPaypalBankWithdrawal({ description: "Unrelated", raw: { Subject: "User Initiated Withdrawal" } }), false);
+  assert.equal(isPaypalBankWithdrawal({ description: "Unrelated", raw: { Type: "Express Checkout Payment", Description: "General Withdrawal" } }), false, "the type decides where there is one");
 });
 
 // The readers' PayPal rows as the dashboard's input (no categories: only which rows count matters here).
@@ -120,4 +125,20 @@ test("German and English PayPal funding rows are excluded from income", async ()
   const english = readBankText(await fixtureText("banks/paypal-activity-en.csv")).transactions;
   assert.deepEqual(english.map(germanFunding), [false, false]);
   assert.deepEqual(counted(english), [["FICTIONAL-EN-1", -18.9]]);
+});
+
+test("a deposit and a withdrawal under their other published labels count in no total", async () => {
+  const text = (await fixtureText("uk-us/paypal-gb.csv"))
+    .replaceAll("Bank Deposit to PP Account", "Bank Deposit to PP Account (Obselete)").replaceAll("User Initiated Withdrawal", "General withdrawal: bank account");
+  const rows = (file: string) => {
+    const { transactions } = readBankText(file, [], { defaultCurrency: "GBP" });
+    const { transactions: left } = buildDashboardSource({ transactions: asPayments(transactions), categories: [], today: "2026-11-30", homeCurrency: "GBP" });
+    const withdrawal = transactions.find((t) => t.externalId === "QZGBBANK00000001W")!;
+    assert.deepEqual(ownTransfers([{ ...withdrawal, source: "paypal", account: "paypal", date: withdrawal.bookingDate, amount: Number(withdrawal.amount) }]),
+      [{ rule: "paypal" }], "the withdrawal is an own transfer");
+    return left.map((t) => t.id);
+  };
+  const original = rows(await fixtureText("uk-us/paypal-gb.csv"));
+  assert.ok(!original.includes("QZGBZELV00000001F") && original.includes("QZGBZELV00000001P"), "the purchase counts, its deposit doesn't");
+  assert.deepEqual(rows(text), original);
 });

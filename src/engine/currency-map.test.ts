@@ -54,7 +54,8 @@ for (const defaultCurrency of ["EUR", "GBP", "USD"]) {
         const { amount, balance, currency, externalId } = file.transactions[0];
         return { amount, balance, currency, externalId };
       });
-      const grouped = code === "JPY" || code === "KRW" || format !== "de";
+      // Only in dinars may a layout's decimal comma stand before three digits without a question.
+      const grouped = code !== "KWD" || format !== "de";
       const expected = code === "KWD" ? (grouped ? ["-1484.00", "2051.00"] : ["-1.484", "2.051"])
         : grouped ? ["-1450.00", "2000.00"] : ["-1.45", "2.00"];
       assert.deepEqual([results[0].amount, results[0].balance, results[0].currency], [...expected, code]);
@@ -177,9 +178,9 @@ for (const defaultCurrency of ["EUR", "GBP", "USD"]) {
   });
 }
 
-test("whole-unit grouping with decimal-comma evidence asks for the number format", () => {
+test("whole-unit grouping beside a decimal comma reads as whole without a question", () => {
   const guess = guessCsvLayout(mapCsvCases.groupingConflict, {});
-  assert.ok(guess.unsure.includes("numberFormat"));
+  assert.ok(!guess.unsure.includes("numberFormat"));
   assert.equal(guess.layout?.numberFormat, "de");
   assert.deepEqual(guess.preview.map((row) => row.amount), ["-1200.00", "-12.50"]);
 });
@@ -203,7 +204,7 @@ test("currency alternatives settle ambiguous digits with the selected code", () 
 
 test("a whole-unit vote can change the digits without changing the booking id", () => {
   const text = mapCsvCases.groupingProposal;
-  const layout = { ...csvLayout("Date,Description,Amount"), numberFormat: "de" as const };
+  const layout = { ...csvLayout("Date,Description,Amount"), numberFormat: "de" as const, commaGrouping: "currency" as const };
   const eur = readCsv(text, layout, { defaultCurrency: "EUR" }).transactions[0];
   const jpy = guessCsvLayout(text, { defaultCurrency: "JPY" });
   assert.equal(jpy.layout?.numberFormat, "de");
@@ -216,9 +217,14 @@ const checked = { defaultCurrency: "EUR" };
 const basic = (text: string) => csvLayout(text.split("\n")[0], { date: 0, text: [1], amount: 2, currency: 3 });
 
 for (const { name, codes, amounts, options, text, profile } of groupingReviewCases()) {
-  const wantsAsk = codes.filter((code) => code === "JPY" || code === "KRW").length === 1 &&
-    amounts.some((amount) => amount !== "12,50");
   const layout = { ...basic(text), numberFormat: "de" as const };
+  // "12,50" proves the decimal comma, a group speaks for thousands with a comma, except in a currency with three decimals.
+  const whole = (code: string) => code === "JPY" || code === "KRW", three = (code: string) => code === "KWD" || code === "BHD";
+  const groups = amounts.flatMap((amount, i) => amount === "12,50" ? [] : [codes[i]]);
+  const proven = groups.length < 2, thousands = groups.some((code) => !three(code)), changes = groups.some((code) => !whole(code));
+  const againstComma = changes && thousands;
+  // The known bank writes a decimal point, unless the file's own amounts read only with a comma.
+  const asksOf = { guess: changes && !(proven && !thousands), profile: proven && againstComma, saved: againstComma, direct: againstComma };
   for (const [path, read] of [
     ["guess", () => guessCsvLayout(text, options)],
     ["profile", () => readBankText(profile, [], options).needsLayout],
@@ -227,14 +233,9 @@ for (const { name, codes, amounts, options, text, profile } of groupingReviewCas
   ] as const) {
     test(`number format ${name} via ${path}`, () => {
       const result = read();
-      if (wantsAsk) assert.ok(result?.unsure.includes("numberFormat"));
-      if (path === "guess" && wantsAsk) {
-        assert.deepEqual(result?.preview.map(({ currency }) => currency), codes);
-        for (const [index, code] of codes.entries()) {
-          if (code === "JPY" || code === "KRW") continue;
-          assert.equal(Number(result?.preview[index]?.amount), -Number(amounts[index].replace(",", ".")));
-        }
-      }
+      assert.equal(result?.unsure.includes("numberFormat") ?? false, asksOf[path]);
+      // A currency without decimals has its whole number in every reading.
+      for (const { amount, currency } of result?.preview ?? []) if (whole(currency)) assert.match(amount, /^-(1200|1234|12)\.[05]0$/);
     });
   }
 }
@@ -274,7 +275,7 @@ test("an older guessed currency column asks before choosing between competing he
 });
 
 test("number format confirmation offers two complete readings", () => {
-  const text = mapCsvCases.groupingConflict;
+  const text = mapCsvCases.groupingConflict.replace("JPY", "EUR");
   const alternatives = readingsOfUnknownText(text, [], checked);
   const numeric = alternatives.filter(({ reason }) => reason === "numberFormat" || reason === null);
   assert.ok(numeric.length >= 2);
@@ -342,11 +343,14 @@ test("main's text-column format vote supplies booking IDs", () => {
 
 });
 
-test("a profile's currency-aware format detection still uses main's ID input", () => {
+test("a known bank's file keeps its booking ids in either number format", () => {
   const text = confirmationCsvCases.profileIdVote;
   const original = readBankText(text);
-  const actual = readBankText(text, [], checked);
-  assert.equal(actual.transactions[0].externalId, original.transactions[0].externalId);
+  const readings = readingsOfUnknownText(text, [], checked);
+  assert.deepEqual(readings.map(({ preview }) => preview[0].amount), ["-1.50", "-1500.00"]);
+  for (const { layout } of readings) {
+    assert.equal(readBankText(text, [layout], checked).transactions[0].externalId, original.transactions[0].externalId);
+  }
 });
 
 test("a qualified DKB profile keeps the guessed booking ID", () => {

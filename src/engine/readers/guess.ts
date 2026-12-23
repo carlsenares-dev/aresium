@@ -5,8 +5,8 @@
 // this way and confirms or changes a column once; the app saves the layout for the next file.
 import { currencyCandidates, currencyMap, type CurrencyMap } from "./bindings.js";
 import { balanceCanInform, createRowResolver, readInferenceBalance, readRowMoney, type InferenceBalance } from "./resolve-row.js";
-import { readerOptions, type ReaderOptions } from "./currency.js";
-import { firstReadableBinding, previewOf, readCandidate, type CompletedReading } from "./candidate.js";
+import { readerOptions, type DateOrder, type ReaderOptions } from "./currency.js";
+import { firstReadableBinding, inNumberFormat, offeredLayout, previewOf, readCandidate, type CompletedReading } from "./candidate.js";
 import { findProfile } from "./profiles.js";
 import { declaredProfileCurrency } from "./bank-profiles.js";
 import { currencyCode } from "./compat/util.js";
@@ -14,7 +14,7 @@ import { hasWholeCurrencyUnits } from "../currencies.js";
 import { detectSeparator, type Separator } from "./csv.js";
 import { BankFileError, checkedCsvRows, checkTable, readTableEvidence, trimRow, withoutBom, type CheckedTable } from "./table.js";
 import {
-  addAmounts, DATE_FORMATS, decodeCurrencyCell, headerKey, monetaryFormatVote, monetaryHeading, normalizeIban, parseAmountStrict, parseDate, readMonetaryCell, sameAmount,
+  addAmounts, ALL_DATE_FORMATS, DATE_FORMATS, decodeCurrencyCell, headerKey, monetaryHeading, normalizeIban, otherFormat, parseAmountStrict, parseDate, provenFormat, readMonetaryCell, sameAmount, thousandsFormat,
   type DateFormat, type NumberFormat,
 } from "./values.js";
 import { wordScore, type Role } from "./header-words.cjs";
@@ -24,8 +24,10 @@ import type { BankTxn, ColumnInfo, ColumnKind, CsvLayout, LayoutGuess } from "./
 const hasLetter = (v: string) => /\p{L}/u.test(v);
 const DE_DECIMAL = /\d,\d{1,2}(?!\d)/;
 const EN_DECIMAL = /\d\.\d{1,2}(?!\d)/;
-const isDateLike = (v: string) => DATE_FORMATS.some((f) => parseDate(v, f) !== null);
+const isDateIn = (formats: readonly DateFormat[]) => (v: string) => formats.some((f) => parseDate(v, f) !== null);
+const isPlainDate = isDateIn(DATE_FORMATS);
 const AMOUNT_ROLES = ["amount", "debit", "credit"] as const;
+const TEXT_ROLES = ["text", "counterparty", "kind", "reference", "status"] as const;
 const SKIP_STATUS = ["vorgemerkt", "pending", "offen", "reverted", "declined", "failed", "storniert"];
 const SIGN_VALUE = /^(s|h|soll|haben|d|c|db|cr|dbit|crdt|debit|credit|\+|-)$/i;
 
@@ -35,7 +37,7 @@ const hasDateAndAmountHeaders = (row: string[]): boolean =>
   row.some((value) => wordScore(value, "date") > 0) &&
   row.some((value) => AMOUNT_ROLES.some((role) => wordScore(monetaryHeading(value), role) > 0));
 
-function findHeader(rows: string[][], preferRoles: boolean): number {
+function findHeader(rows: string[][], preferRoles: boolean, isDateLike: (v: string) => boolean): number {
   let first = -1;
   for (let i = 0; i < Math.min(rows.length, 60); i++) {
     const cells = trimRow(rows[i]);
@@ -53,25 +55,25 @@ function findHeader(rows: string[][], preferRoles: boolean): number {
   return first;
 }
 
-function bestDateFormat(values: string[]): { format: DateFormat; share: number; ambiguous: boolean } {
+function bestDateFormat(values: string[], formats: readonly DateFormat[], options?: ReaderOptions): { format: DateFormat; share: number; ambiguous: boolean } {
   let best: DateFormat = "DD.MM.YYYY", share = 0;
-  const full: DateFormat[] = [];
-  for (const format of DATE_FORMATS) {
+  for (const format of formats) {
     const ok = values.filter((v) => parseDate(v, format) !== null).length / Math.max(values.length, 1);
     if (ok > share) { best = format; share = ok; }
-    if (ok === 1) full.push(format);
   }
   // Day and month both ≤ 12 everywhere: DD/MM and MM/DD both fit. The one that keeps the rows in order wins
-  // (exports are sorted by date); with no difference, the German order.
+  // (exports are sorted by date); with no difference, the order the caller's region writes, else the German one.
+  // With reader options cells that are no date in either order (damaged ones) say nothing about it.
   let ambiguous = false;
-  if (full.includes("DD/MM/YYYY") && full.includes("MM/DD/YYYY")) {
+  const sameEitherWay = (v: string) => (parseDate(v, "DD/MM/YYYY") === null) === (parseDate(v, "MM/DD/YYYY") === null);
+  if (best === "DD/MM/YYYY" && (options || share === 1) && values.every(sameEitherWay)) {
     const sorted = (format: DateFormat) => {
-      const dates = values.map((v) => parseDate(v, format)!);
+      const dates = values.flatMap((v) => parseDate(v, format) ?? []);
       const up = dates.every((d, i) => i === 0 || dates[i - 1] <= d), down = dates.every((d, i) => i === 0 || dates[i - 1] >= d);
       return up || down;
     };
     const dm = sorted("DD/MM/YYYY"), md = sorted("MM/DD/YYYY");
-    best = md && !dm ? "MM/DD/YYYY" : "DD/MM/YYYY";
+    best = (dm === md ? options?.hints?.dateOrder === "mdy" : md) ? "MM/DD/YYYY" : "DD/MM/YYYY";
     ambiguous = true; // row order ranks previews but cannot prove the date order
   }
   return { format: best, share, ambiguous };
@@ -105,17 +107,35 @@ function outAndIn(out: (string | null)[], inn: (string | null)[]): (string | nul
 }
 
 // Where the table starts: its header row, or (headerRow -1) a file without one that starts with its payments,
-// each row with a date and an amount (Targobank).
-export function findTableStart(rows: string[][], options?: ReaderOptions): { headerRow: number; width: number } | null {
-  const headerRow = findHeader(rows, options !== undefined);
-  if (headerRow >= 0) return { headerRow, width: trimRow(rows[headerRow]).length };
+// each row with a date and an amount (Targobank). With reader options dates can have month names where the file has no
+// table with other dates under a date's name; `formats` are the ones the table's dates can have.
+type TableStart = { headerRow: number; width: number; formats: readonly DateFormat[] };
+export function findTableStart(rows: string[][], options?: ReaderOptions): TableStart | null {
+  const plain = tableStart(rows, DATE_FORMATS, options);
+  if (!options || dateUnderHeader(rows, plain)) return plain;
+  const named = tableStart(rows, ALL_DATE_FORMATS, options);
+  return dateUnderHeader(rows, named) ? named : plain ?? named;
+}
+
+// A header that names a date and an amount, with a date under a date's name in one of the next lines.
+function dateUnderHeader(rows: string[][], table: TableStart | null): boolean {
+  const header = trimRow(rows[table?.headerRow ?? -1] ?? []);
+  if (!table || !hasDateAndAmountHeaders(header)) return false;
+  return rows.slice(table.headerRow + 1, table.headerRow + 6)
+    .some((row) => header.some((name, j) => wordScore(name, "date") > 0 && isDateIn(table.formats)(row[j] ?? "")));
+}
+
+function tableStart(rows: string[][], formats: readonly DateFormat[], options?: ReaderOptions): TableStart | null {
+  const isDateLike = isDateIn(formats);
+  const headerRow = findHeader(rows, options !== undefined, isDateLike);
+  if (headerRow >= 0) return { headerRow, width: trimRow(rows[headerRow]).length, formats };
   const filled = rows.filter((r) => r.some((v) => v.trim() !== ""));
   const sample = filled.slice(0, 5);
   const width = sample[0]?.length ?? 0;
   const isData = (r: string[]) => r.length === width && trimRow(r).length >= 3 && r.some(isDateLike)
     && r.some((v) => !isDateLike(v) && (DE_DECIMAL.test(v) || EN_DECIMAL.test(v) ||
       (options && [readMonetaryCell(v, "de"), readMonetaryCell(v, "en")].some((cell) => cell.amount && cell.unit.kind === "valid"))));
-  return sample.length > 0 && sample.every(isData) ? { headerRow: -1, width } : null;
+  return sample.length > 0 && sample.every(isData) ? { headerRow: -1, width, formats } : null;
 }
 
 // A column as the guesser saw it, with the values from every row that has a date.
@@ -124,7 +144,15 @@ export type AnalysedColumn = ColumnInfo & { values: string[]; ambiguous?: boolea
 // What the guesser worked out: its guess, the columns it was made from, the file's rows and every payment the guessed
 // layout reads (empty without a layout). The other readings of an unknown file (readings.ts) start from these.
 // `labelsOnly`: money out and money in come from a labelled pair (./money-pair.ts), and no balance proves which is which.
-export type CsvAnalysis = { guess: LayoutGuess; columns: AnalysedColumn[]; rows: string[][]; payments: BankTxn[]; reading?: CompletedReading; bindings?: CurrencyMap; unbound?: CsvLayout; labelsOnly?: boolean };
+// `readWith`: the layout before it is marked as offered (offeredLayout), as `reading` read it.
+// `otherLayout`: the payments leave the number format open, and this is the layout in the other one.
+export type CsvAnalysis = { otherLayout?: CsvLayout; guess: LayoutGuess; columns: AnalysedColumn[]; rows: string[][]; payments: BankTxn[]; reading?: CompletedReading; readWith?: CsvLayout; bindings?: CurrencyMap; unbound?: CsvLayout; labelsOnly?: boolean };
+
+// The format that most of these cells are written in; none for a tie.
+function lead(cells: string[], formatOf: (value: string) => NumberFormat | undefined): NumberFormat | undefined {
+  const votes = cells.map(formatOf), en = votes.filter((v) => v === "en").length, de = votes.filter((v) => v === "de").length;
+  return en === de ? undefined : en > de ? "en" : "de";
+}
 
 // Guesses the layout of a CSV export from its values and header words; see LayoutGuess.
 export function guessCsvLayout(text: string, options?: ReaderOptions): LayoutGuess {
@@ -139,14 +167,17 @@ export function analyseCsv(text: string, options?: ReaderOptions): CsvAnalysis {
 }
 
 // `labelledPair` false: without the rule for a labelled pair of amount columns, for a file that speaks against it once read.
+// `monthNames` true: dates can have month names from the start, for a file whose other dates make no date column.
 export function analyseCsvTable(
-  { separator, rows }: CheckedTable, options?: ReaderOptions, inBookingOrder = false, labelledPair = true,
+  { separator, rows }: CheckedTable, options?: ReaderOptions, inBookingOrder = false, labelledPair = true, monthNames = false,
 ): CsvAnalysis {
   const withCurrencies = options !== undefined;
   const wholeUnits = hasWholeCurrencyUnits(options?.assumedCurrency ?? options?.defaultCurrency);
-  const table = findTableStart(rows, options);
+  const wholeAmounts = options?.defaultCurrency === "GBP" || options?.defaultCurrency === "USD";
+  const table = monthNames ? tableStart(rows, ALL_DATE_FORMATS, options) : findTableStart(rows, options);
   if (!table) throw new BankFileError("noTable", "No table with a header row and dates was found in this file.");
-  const { headerRow, width } = table;
+  const { headerRow, width, formats } = table;
+  const isDateLike = isDateIn(formats);
   const header = headerRow >= 0 ? trimRow(rows[headerRow]) : [];
   const names = headerRow >= 0 ? header : Array.from({ length: width }, (_, i) => `Column ${i + 1}`);
   const data = rows.slice(headerRow + 1).map(trimRow)
@@ -219,22 +250,33 @@ export function analyseCsvTable(
   const idTable = options ? findTableStart(rows) ?? table : table;
   const idRows = idTable.headerRow === headerRow && idTable.width === width ? data
     : rows.slice(idTable.headerRow + 1).map(trimRow)
-      .filter((r) => r.length >= Math.ceil(idTable.width / 2) && r.some(isDateLike));
+      .filter((r) => r.length >= Math.ceil(idTable.width / 2) && r.some(isPlainDate));
   let idDe = 0, idEn = 0;
   for (const row of idRows) for (const value of row) {
-    if (isDateLike(value)) continue;
+    if (isPlainDate(value)) continue;
     if (DE_DECIMAL.test(value)) idDe++;
     if (EN_DECIMAL.test(value)) idEn++;
   }
-  let de = 0, en = 0;
-  if (options) for (const r of data) for (const [j, v] of r.entries()) {
-    if (isDateLike(v) || excluded.has(j)) continue;
-    const vote = monetaryFormatVote(v, undefined, false);
-    if (vote === "de") de++;
-    if (vote === "en") en++;
-  }
   const idNumberFormat: NumberFormat = idEn > idDe ? "en" : "de";
-  const numberFormat: NumberFormat = options ? (en > de ? "en" : "de") : idNumberFormat;
+  let numberFormat = idNumberFormat;
+  // The format that finds the columns, and names a file whose payments read alike in both: what the columns that can hold
+  // amounts prove, those under an amount's heading first, else the hint. The payments' own cells settle it below.
+  let unnamed = idNumberFormat; // the format for a layout the person builds
+  const hinted: NumberFormat = options?.hints?.decimalMark === "." ? "en" : "de";
+  if (options) {
+    const amounts: string[] = [], money: string[] = [];
+    for (const [j, name] of names.entries()) {
+      if (excluded.has(j)) continue;
+      const cells = column(j).filter((v) => v && !isDateLike(v));
+      const labelled = AMOUNT_ROLES.some((role) => score(name, role) > 0);
+      if (labelled) amounts.push(...cells);
+      if (labelled || score(name, "balance") > 0 || (!TEXT_ROLES.some((role) => wordScore(name, role) > 0) &&
+        cells.filter((v) => readMonetaryCell(v, "de").amount || readMonetaryCell(v, "en").amount).length >= cells.length * 0.9)) money.push(...cells);
+    }
+    const proven = lead(amounts, provenFormat) ?? lead(money, provenFormat);
+    numberFormat = proven ?? hinted;
+    unnamed = lead(amounts, provenFormat) ?? lead(amounts, thousandsFormat) ?? proven ?? lead(money, thousandsFormat) ?? hinted;
+  }
   const parse = (value: string) => options ? readMonetaryCell(value, numberFormat).amount : parseAmountStrict(value, numberFormat);
   const decimalMark = numberFormat === "de" ? DE_DECIMAL : EN_DECIMAL;
 
@@ -246,7 +288,7 @@ export function analyseCsvTable(
     let dateFormat: DateFormat | undefined, ambiguous = false;
     if (values.length === 0) kind = "empty";
     else {
-      const date = bestDateFormat(values);
+      const date = bestDateFormat(values, formats, options);
       const amounts = values.filter((v) => parse(v) !== null).length / values.length;
       const amountLabel = options && AMOUNT_ROLES.some((role) => score(names[j], role) > 0);
       const balanceLabel = options && score(names[j], "balance") > 0;
@@ -257,7 +299,7 @@ export function analyseCsvTable(
       const labelledMoney = owner?.qualifier.length || owner?.column !== undefined ||
         ownerMap?.mappings.some(({ currency }) => currency !== undefined) ||
         (amountLabel && wholeUnits &&
-          values.some((value) => readMonetaryCell(value, "de").commaGrouped));
+          values.some((value) => readMonetaryCell(value, "de").grouped));
 
       const money = values.filter((v) => decimalMark.test(v) ||
         (options && readMonetaryCell(v, numberFormat).unit.kind === "valid")).length / values.length;
@@ -286,6 +328,9 @@ export function analyseCsvTable(
 
   // Dates: the booking date by its words (else the first date column), then the value date.
   const dates = columns.filter((col) => col.kind === "date");
+  if (options && !dates.length && formats === DATE_FORMATS && rows.some((row) => row.some(isDateIn(ALL_DATE_FORMATS.slice(DATE_FORMATS.length))))) {
+    return analyseCsvTable({ separator, rows }, options, inBookingOrder, labelledPair, true);
+  }
   const booking = [...dates].sort((a, b) =>
     (wordScore(b.header, "date") - wordScore(b.header, "valueDate")) - (wordScore(a.header, "date") - wordScore(a.header, "valueDate"))
     || a.index - b.index)[0];
@@ -325,7 +370,7 @@ export function analyseCsvTable(
   const amountWord = byWord("amount", ["amount"]);
   // "Debit Amount" and "Credit Amount": with reader options, one clear pair is money out and money in.
   const labelled = options && labelledPair && booking ? clearMoneyPair({
-    columns, read: parse, hasDecimals: (cell) => decimalMark.test(cell), wholeUnits,
+    columns, read: parse, hasDecimals: (cell) => decimalMark.test(cell), wholeUnits, wholeAmounts,
     booked: data.filter((row) => parseDate(row[booking.index] ?? "", booking.dateFormat!) !== null && !isPending(row)),
     ordinary: (amountWord ?? amountCols.find((col) => !taken.has(col.index)))?.index,
   }) : null;
@@ -335,9 +380,9 @@ export function analyseCsvTable(
   const wholeBalance = numbers?.values.every((v) => v === "" || parse(v) !== null) ? numbers.index : undefined;
   if (labelled) {
     take("debit", labelled.debit); take("credit", labelled.credit);
-    if (wholeUnits) {
-      if (wholeBalance !== undefined) take("balance", wholeBalance);
-      for (const j of [labelled.debit, labelled.credit, wholeBalance]) if (j !== undefined && columns[j].kind !== "empty") columns[j].kind = "amount";
+    if (wholeUnits && wholeBalance !== undefined) take("balance", wholeBalance);
+    if (wholeUnits || wholeAmounts) {
+      for (const j of [labelled.debit, labelled.credit, wholeUnits ? wholeBalance : undefined]) if (j !== undefined && columns[j].kind !== "empty") columns[j].kind = "amount";
     }
   } else if (amountWord) take("amount", amountWord.index);
   else if (debitWord && creditWord && (debitWord.kind === "amount" || creditWord.kind === "amount")) {
@@ -447,7 +492,8 @@ export function analyseCsvTable(
   if (dateCol?.ambiguous) unsure.add("dateFormat");
   if (missing.length > 0) {
     return {
-      guess: { layout: null, confidence: 0, unsure: [...unsure], missing, separator, header, headerRow, columns: info, preview: [] },
+      guess: { layout: null, confidence: 0, unsure: [...unsure], missing, separator,
+        ...(options ? { numberFormat: unnamed } : {}), header, headerRow, columns: info, preview: [] },
       columns,
       rows,
       payments: [],
@@ -460,8 +506,7 @@ export function analyseCsvTable(
     header,
     ...(headerRow < 0 ? { columnCount: width } : {}),
     dateFormat,
-    numberFormat,
-    ...(numberFormat !== idNumberFormat ? { idNumberFormat } : {}),
+    numberFormat: idNumberFormat,
     columns: {
       date: roles.date!,
       ...(roles.valueDate !== undefined ? { valueDate: roles.valueDate } : {}),
@@ -480,30 +525,44 @@ export function analyseCsvTable(
     ...(roles.status !== undefined ? { skipStatus: SKIP_STATUS.slice() } : {}),
   };
 
-  const unbound = layout;
+  let unbound = inNumberFormat(layout, numberFormat);
+  layout = unbound;
   const bindings = options ? bind(layout.columns) : undefined;
-  let reading: CompletedReading | undefined, labelsOnly = false;
+  let reading: CompletedReading | undefined, readWith: CsvLayout | undefined, otherLayout: CsvLayout | undefined, labelsOnly = false;
   if (options && bindings) {
     if (bindings.unsure) unsure.add("currency");
-    const readColumns = (columns: CsvLayout["columns"]) => firstReadableBinding(currencyCandidates({ ...unbound, columns }, bind(columns)),
+    const readColumns = (columns: CsvLayout["columns"], base = unbound) => firstReadableBinding(currencyCandidates({ ...base, columns }, bind(columns)),
       (candidate) => readCandidate(() => readTableEvidence(rows, headerRow, candidate.layout, options, candidate.map), options));
     try {
       ({ layout, reading } = readColumns(unbound.columns));
       if (labelled) {
         const withBalance = wholeBalance === undefined || wholeUnits ? reading : readColumns({ ...unbound.columns, balance: wholeBalance }).reading;
         const direction = balanceDirection(withBalance.file.transactions);
-        if (direction === "reversed") return analyseCsvTable({ separator, rows }, options, inBookingOrder, false);
+        if (direction === "reversed") return analyseCsvTable({ separator, rows }, options, inBookingOrder, false, monthNames);
         labelsOnly = direction === null;
       }
     } catch (error) {
       // The column the ordinary guess leaves out can hold what the reader refuses.
       if (!labelled || !(error instanceof BankFileError)) throw error;
-      return analyseCsvTable({ separator, rows }, options, inBookingOrder, false);
+      return analyseCsvTable({ separator, rows }, options, inBookingOrder, false, monthNames);
     }
-    if (reading.numberAmbiguous) {
+    const { settled, first, changed } = reading.numbers;
+    // Where every payment reads alike in both formats, the balance's own decimals name the format before the hint does.
+    const balance = changed.size || layout.columns.balance === undefined ? undefined : lead(column(layout.columns.balance), provenFormat);
+    const wanted = settled ?? first ?? balance ?? hinted;
+    if (wanted !== numberFormat) {
+      const switched = inNumberFormat(unbound, wanted);
+      try {
+        ({ layout, reading } = readColumns(unbound.columns, switched));
+        unbound = switched;
+      } catch (error) { if (!(error instanceof BankFileError)) throw error; } // too few payments read in it
+    }
+    if (!settled && changed.size) {
       unsure.add("numberFormat");
-      layout = { ...layout, commaGrouping: "currency" };
+      otherLayout = inNumberFormat(unbound, otherFormat(unbound.numberFormat));
     }
+    readWith = layout;
+    layout = offeredLayout(layout, reading);
   }
   const read = reading?.file ?? readTableEvidence(rows, headerRow, layout).file;
   const rowsRead = read.transactions.length / Math.max(data.length, 1);
@@ -524,11 +583,12 @@ export function analyseCsvTable(
       header,
       headerRow,
       columns: info,
-      ...previewOf(read, inBookingOrder),
+      ...previewOf(read, inBookingOrder, otherLayout && reading?.numbers.changed),
     },
     columns,
     rows,
     payments: read.transactions,
-    ...(reading ? { reading, bindings, unbound, labelsOnly } : {}),
+    ...(reading ? { reading, readWith, bindings, unbound, labelsOnly } : {}),
+    ...(otherLayout ? { otherLayout } : {}),
   };
 }

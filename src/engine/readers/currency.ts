@@ -15,7 +15,11 @@ import { hasWholeCurrencyUnits, isReadableCurrency } from "../currencies.js";
 import { currencyCode } from "./compat/util.js";
 import { BankFileError, differentDuplicate } from "./errors.js";
 import { addAmounts, amountInCurrency, sameAmount } from "./values.js";
+import type { UnplacedRows } from "./paypal-rows.js";
 import type { BankFile, BankTxn, StatementProblem } from "./types.js";
+
+/** Which way round slash dates are: "dmy" 03/04 is 3 April, "mdy" it is 4 March. */
+export type DateOrder = "dmy" | "mdy";
 
 /** The readers' optional last argument: with it, payments carry `currencyEvidence` and the file `currencyCheck`. */
 export type ReaderOptions = {
@@ -23,6 +27,13 @@ export type ReaderOptions = {
   defaultCurrency?: string;
   /** The person's choice for this file's open payments (a readable code); it never changes a stated payment. */
   assumedCurrency?: string;
+  /**
+   * How the person's region writes dates and numbers. Only for the first guess of an unknown bank CSV, and only where the
+   * file itself leaves it open; the other reading stays on offer. A PayPal file never follows them.
+   */
+  hints?: { dateOrder?: DateOrder; decimalMark?: "," | "." };
+  /** The person's answer for a PayPal file whose dates read both ways. */
+  answeredDateOrder?: DateOrder;
 };
 
 /** "stated": the file says the payment's currency. "proposed": it does not, and the payment got the proposed code. */
@@ -78,14 +89,20 @@ export type Evidence = {
   members?: ReadonlyMap<BankTxn, { name: string; position: number }>;
   components?: ReadonlyMap<BankTxn, readonly MonetaryComponent[]>;
   groupedAmounts?: ReadonlyMap<BankTxn, GroupedAmounts>;
-  commaGroups?: ReadonlySet<BankTxn>;
-  decimalComma?: boolean;
+  /** The cells the payments' amounts are read from, also of a row whose amount reads only in the other number format. */
+  amountCells?: readonly { row: number; value: string }[];
   groupedIds?: ReadonlyMap<BankTxn, string>;
   duplicates?: ReadonlyMap<BankTxn, readonly MemberBooking[]>;
+  /** How many bookings were left out for an amount that is written and can't be read (in `skippedBookedCount` too). */
+  damagedAmounts?: number;
+  /** The file's row of each payment, in a CSV. */
+  sourceRows?: ReadonlyMap<BankTxn, number>;
   /** Account facts declared by this member, with their source. */
   declarations?: readonly AccountDeclaration[];
   /** The saved layout's currency, a suggestion for open payments. */
   suggestion?: string;
+  /** PayPal's file: the rows it can't place (./paypal-rows.ts). */
+  unplaced?: UnplacedRows;
 };
 
 /** A file that states nothing about its currencies (every payment is open). */
@@ -124,12 +141,31 @@ export function readerCurrency(value: unknown, name: string): string | undefined
   return code;
 }
 
+// One of the values an option can take; undefined when absent.
+function readerChoice<T extends string>(value: unknown, name: string, choices: readonly T[]): T | undefined {
+  if (value === undefined || value === null) return undefined;
+  if (!choices.includes(value as T)) throw new Error(`${name} ${JSON.stringify(value)} is not one of ${choices.map((c) => JSON.stringify(c)).join(", ")}`);
+  return value as T;
+}
+
+function readerHints(value: unknown): ReaderOptions["hints"] {
+  if (value === undefined || value === null) return undefined;
+  if (typeof value !== "object" || Array.isArray(value)) throw new Error(`hints ${JSON.stringify(value)} is no object`);
+  const given = value as Record<string, unknown>;
+  const dateOrder = readerChoice(given.dateOrder, "hints.dateOrder", ["dmy", "mdy"]);
+  const decimalMark = readerChoice(given.decimalMark, "hints.decimalMark", [",", "."]);
+  return { ...(dateOrder ? { dateOrder } : {}), ...(decimalMark ? { decimalMark } : {}) };
+}
+
 /** The checked options; undefined (today's reading) when the caller passed none. */
 export function readerOptions(options: ReaderOptions | null | undefined): ReaderOptions | undefined {
   if (options === undefined || options === null) return undefined;
   const defaultCurrency = readerCurrency(options.defaultCurrency, "defaultCurrency");
   const assumedCurrency = readerCurrency(options.assumedCurrency, "assumedCurrency");
-  return { ...(defaultCurrency ? { defaultCurrency } : {}), ...(assumedCurrency ? { assumedCurrency } : {}) };
+  const hints = readerHints(options.hints);
+  const answeredDateOrder = readerChoice(options.answeredDateOrder, "answeredDateOrder", ["dmy", "mdy"]);
+  return { ...(defaultCurrency ? { defaultCurrency } : {}), ...(assumedCurrency ? { assumedCurrency } : {}),
+    ...(hints ? { hints } : {}), ...(answeredDateOrder ? { answeredDateOrder } : {}) };
 }
 
 /** A code the file writes ("eur", " GBP ") as a stated code: a readable code in capitals, else undefined. */
@@ -177,7 +213,7 @@ function amountWithComponents(
         ...(member === undefined ? {} : { member }),
       });
     }
-    amount = addAmounts(amount, amountInCurrency({ amount: component.amount, commaGrouped: component.grouped }, currency)!);
+    amount = addAmounts(amount, amountInCurrency({ amount: component.amount, grouped: component.grouped }, currency)!);
   }
   return amount;
 }
@@ -186,10 +222,10 @@ function completeBooking(
   txn: BankTxn, currency: string, currencyEvidence: CurrencyEvidence, balanceCode?: string | null,
   grouped?: GroupedAmounts, components?: readonly MonetaryComponent[], member?: string,
 ): BankTxn {
-  const amount = amountWithComponents(amountInCurrency({ amount: txn.amount, commaGrouped: grouped?.amount }, currency)!,
+  const amount = amountWithComponents(amountInCurrency({ amount: txn.amount, grouped: grouped?.amount }, currency)!,
     currency, components, member);
   const balanceMatches = balanceCode === undefined || balanceCode === currency;
-  const balance = !balanceMatches ? null : amountInCurrency({ amount: txn.balance ?? null, commaGrouped: grouped?.balance }, currency);
+  const balance = !balanceMatches ? null : amountInCurrency({ amount: txn.balance ?? null, grouped: grouped?.balance }, currency);
   const read: BankTxn = { ...txn, amount,
     ...(txn.balance !== undefined || !balanceMatches ? { balance } : {}), currency, currencyEvidence };
   if (!balanceMatches) delete read.balanceChecked;

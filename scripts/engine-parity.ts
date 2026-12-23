@@ -3,9 +3,12 @@
 // a few extra made-up inputs (evidence that disagrees, overlapping statements, a ZIP of them, PayPal sets paid from a
 // EUR and a GBP balance) through the readers, sortPayments and the dashboards, and prints every difference.
 // It exits with 1 when an output differs. The version may differ.
+// With `--options '<json>'` (`{"defaultCurrency":"EUR"}`) the readers of both bundles get these reader options;
+// everything else runs as without them.
 import { readFile, readdir } from "node:fs/promises";
 import { dirname, resolve } from "node:path";
 import { pathToFileURL } from "node:url";
+import { parseArgs } from "node:util";
 import { createContext, runInContext } from "node:vm";
 import type * as Engine from "../src/engine/index.js";
 import {
@@ -34,13 +37,13 @@ export function loadBundle(code: string): AnyEngine {
   return context.AresiumEngine as AnyEngine;
 }
 
-// A result as JSON, or the error it threw (its code and message).
+// A result as JSON, or the error it threw (its code, message and what it names in the file).
 function outcome(run: () => unknown): string {
   try {
     return JSON.stringify(run()) ?? '"(undefined)"';
   } catch (error) {
-    const { code, key, message } = error as { code?: string; key?: string; message?: string };
-    return JSON.stringify({ error: { code: code ?? key ?? null, message: message ?? String(error) } });
+    const { code, key, message, details } = error as { code?: string; key?: string; message?: string; details?: unknown };
+    return JSON.stringify({ error: { code: code ?? key ?? null, message: message ?? String(error), details } });
   }
 }
 
@@ -64,14 +67,14 @@ export const confirmedCsv = "Date,Description,Amount\n2026-03-02,Quarzmarkt,-12.
 
 export async function files(): Promise<Input[]> {
   const inputs: Input[] = [];
-  for (const folder of ["", "banks/", "share/", "currencies/", "currencies/members/"]) {
+  for (const folder of ["", "banks/", "share/", "currencies/", "currencies/members/", "uk-us/"]) {
     let names: string[];
     try {
       names = (await readdir(new URL(folder, fixtures), { withFileTypes: true }))
         .filter((entry) => entry.isFile()).map((entry) => entry.name);
     } catch { continue; }
     for (const name of names.sort()) {
-      if (name.endsWith(".json") || name.startsWith(".")) continue;
+      if (name.endsWith(".json") || name.startsWith(".") || name === "README.md") continue;
       const bytes = new Uint8Array(await readFile(new URL(folder + name, fixtures)));
       inputs.push({ name: `fixtures/${folder}${name}`, bytes });
     }
@@ -176,40 +179,40 @@ export async function files(): Promise<Input[]> {
 
 const today = "2026-11-03";
 
-// Every output an input gives, by a name.
-export function outputs(engine: AnyEngine, input: Input): Map<string, string> {
+// Every output an input gives, by a name; `options` are the reader options (none: read without them).
+export function outputs(engine: AnyEngine, input: Input, options?: Engine.ReaderOptions): Map<string, string> {
   const out = new Map<string, string>();
   const categories = [...engine.DEFAULT_CATEGORIES, ...engine.BUILT_IN_CATEGORIES];
   const sourceCategories = categories.map((c) => ({
     id: c.id, name: c.name.en, icon: "Tag", color: "#123456", excludeFromTotals: c.kind === "transfer",
   }));
-  out.set("readBankFile", outcome(() => engine.readBankFile(input.bytes)));
-  out.set("readingsOfUnknownFile", outcome(() => engine.readingsOfUnknownFile(input.bytes)));
+  out.set("readBankFile", outcome(() => engine.readBankFile(input.bytes, [], options)));
+  out.set("readingsOfUnknownFile", outcome(() => engine.readingsOfUnknownFile(input.bytes, [], options)));
   let readings: ReturnType<AnyEngine["readingsOfUnknownFile"]> = [];
-  try { readings = engine.readingsOfUnknownFile(input.bytes); } catch { readings = []; }
+  try { readings = engine.readingsOfUnknownFile(input.bytes, [], options); } catch { readings = []; }
   let text: string | undefined;
   try { text = engine.decodeBankFile(input.bytes); } catch { text = undefined; }
   if (input.saved) {
-    out.set("readBankFile(saved layout)", outcome(() => engine.readBankFile(input.bytes, input.saved)));
-    out.set("readingsOfUnknownFile(saved layout)", outcome(() => engine.readingsOfUnknownFile(input.bytes, input.saved)));
+    out.set("readBankFile(saved layout)", outcome(() => engine.readBankFile(input.bytes, input.saved, options)));
+    out.set("readingsOfUnknownFile(saved layout)", outcome(() => engine.readingsOfUnknownFile(input.bytes, input.saved, options)));
   }
   out.set("decodeBankFile", outcome(() => engine.decodeBankFile(input.bytes)));
   if (text !== undefined && !input.name.endsWith(".zip")) {
     out.set("detectBankFile", outcome(() => engine.detectBankFile(text!)));
-    out.set("readBankText", outcome(() => engine.readBankText(text!)));
-    out.set("guessCsvLayout", outcome(() => engine.guessCsvLayout(text!)));
-    out.set("readCamt", outcome(() => engine.readCamt(text!)));
-    out.set("readMt940", outcome(() => engine.readMt940(text!)));
+    out.set("readBankText", outcome(() => engine.readBankText(text!, [], options)));
+    out.set("guessCsvLayout", outcome(() => engine.guessCsvLayout(text!, options)));
+    out.set("readCamt", outcome(() => engine.readCamt(text!, options)));
+    out.set("readMt940", outcome(() => engine.readMt940(text!, options)));
     if (input.name === "fixtures/vrbank.csv") out.set("parseVrBankCsv", outcome(() => engine.parseVrBankCsv(text!)));
     if (input.name === "fixtures/camt.xml") out.set("parseCamt", outcome(() => engine.parseCamt(text!)));
     if (input.name.includes("paypal")) out.set("parsePaypalCsv", outcome(() => engine.parsePaypalCsv(text!)));
     input.saved?.forEach((layout, i) => {
-      out.set(`readCsv(saved ${i})`, outcome(() => engine.readCsv(text!, layout)));
-      out.set(`readBankText(saved ${i})`, outcome(() => engine.readBankText(text!, [layout])));
+      out.set(`readCsv(saved ${i})`, outcome(() => engine.readCsv(text!, layout, options)));
+      out.set(`readBankText(saved ${i})`, outcome(() => engine.readBankText(text!, [layout], options)));
     });
     readings.forEach(({ layout }, i) => {
-      out.set(`readCsv(reading ${i})`, outcome(() => engine.readCsv(text!, layout)));
-      out.set(`readBankText(saved reading ${i})`, outcome(() => engine.readBankText(text!, [layout])));
+      out.set(`readCsv(reading ${i})`, outcome(() => engine.readCsv(text!, layout, options)));
+      out.set(`readBankText(saved reading ${i})`, outcome(() => engine.readBankText(text!, [layout], options)));
     });
   }
   const count = (name: string, read: () => Engine.BankFile) => {
@@ -232,9 +235,9 @@ export function outputs(engine: AnyEngine, input: Input): Map<string, string> {
     }));
     dashboardOutputs(out, engine, { today, categories: sourceCategories, transactions }, name);
   };
-  count("", () => engine.readBankFile(input.bytes));
+  count("", () => engine.readBankFile(input.bytes, [], options));
   readings.forEach(({ layout }, i) => {
-    const read = () => engine.readBankFile(input.bytes, [layout]);
+    const read = () => engine.readBankFile(input.bytes, [layout], options);
     out.set(`readBankFile(confirmed reading ${i})`, outcome(read));
     count(`confirmed reading ${i}: `, read);
   });
@@ -315,8 +318,9 @@ function paypalCases(engine: AnyEngine): Map<string, string> {
 }
 
 async function main() {
-  const [other] = process.argv.slice(2);
-  if (!other) throw new Error("Usage: npx tsx scripts/engine-parity.ts <other bundle>");
+  const { positionals: [other], values } = parseArgs({ allowPositionals: true, options: { options: { type: "string" } } });
+  if (!other) throw new Error("Usage: npx tsx scripts/engine-parity.ts <other bundle> [--options '<json>']");
+  const options: Engine.ReaderOptions | undefined = values.options === undefined ? undefined : JSON.parse(values.options);
   const base = loadBundle(await readFile(resolve(other), "utf8"));
   const built = loadBundle(await readFile(new URL("dist/aresium-engine.js", root), "utf8"));
   let count = 0;
@@ -330,7 +334,7 @@ async function main() {
   };
 
   if (base.version !== built.version) console.log(`version: ${base.version} → ${built.version}`);
-  const newExports = new Set(["DEFAULT_HOME_CURRENCY", "HOME_CURRENCIES"]);
+  const newExports = new Set(["DEFAULT_HOME_CURRENCY", "HOME_CURRENCIES", "isPaypalShortLayout"]);
   const added = Object.keys(built).filter((key) => !(key in base) && !newExports.has(key)).sort();
   const removed = Object.keys(base).filter((key) => !(key in built)).sort();
   for (const key of added) report(`export ${key}`, "false", "true");
@@ -345,7 +349,7 @@ async function main() {
 
   const inputs = await files();
   for (const input of inputs) {
-    const a = outputs(base, input), b = outputs(built, input);
+    const a = outputs(base, input, options), b = outputs(built, input, options);
     for (const key of new Set([...a.keys(), ...b.keys()])) {
       report(`${input.name}: ${key}`, a.get(key) ?? "\"(none)\"", b.get(key) ?? "\"(none)\"");
     }

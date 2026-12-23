@@ -1,0 +1,333 @@
+{
+  "format": "csv",
+  "account": {
+    "name": "Bank",
+    "currency": "GBP"
+  },
+  "transactions": [
+    {
+      "externalId": "e8b94e4459057a991bf850ed",
+      "bookingDate": "2026-11-13T00:00:00.000Z",
+      "amount": "-8.20",
+      "balance": "2753.56",
+      "currency": "GBP",
+      "description": "BOOTS 1234 CD 1234",
+      "counterparty": null,
+      "raw": {
+        "Transaction Date": "13/11/2026",
+        "Transaction Type": "DEB",
+        "Sort Code": "'30-00-00",
+        "Account Number": "12345678",
+        "Transaction Description": "BOOTS 1234 CD 1234",
+        "Debit Amount": "8.20",
+        "Credit Amount": "",
+        "Balance": "2753.56",
+        "Column 9": ""
+      },
+      "currencyEvidence": "proposed"
+    },
+    {
+      "externalId": "3faffd1c80c82df489f09e0e",
+      "bookingDate": "2026-11-11T00:00:00.000Z",
+      "amount": "0.42",
+      "balance": "2761.76",
+      "currency": "GBP",
+      "description": "INTEREST (NET)",
+      "counterparty": null,
+      "raw": {
+        "Transaction Date": "11/11/2026",
+        "Transaction Type": "CR",
+        "Sort Code": "'30-00-00",
+        "Account Number": "12345678",
+        "Transaction Description": "INTEREST (NET)",
+        "Debit Amount": "",
+        "Credit Amount": "0.42",
+        "Balance": "2761.76",
+        "Column 9": ""
+      },
+      "currencyEvidence": "proposed"
+    },
+    {
+      "externalId": "f93609c23041dc3823ec62bf",
+      "bookingDate": "2026-11-09T00:00:00.000Z",
+      "amount": "-5.99",
+      "balance": "2761.34",
+      "currency": "GBP",
+      "description": "PAYPAL PAYMENT",
+      "counterparty": null,
+      "raw": {
+        "Transaction Date": "09/11/2026",
+        "Transaction Type": "DD",
+        "Sort Code": "'30-00-00",
+        "Account Number": "12345678",
+        "Transaction Description": "PAYPAL PAYMENT",
+        "Debit Amount": "5.99",
+        "Credit Amount": "",
+        "Balance": "2761.34",
+        "Column 9": ""
+      },
+      "currencyEvidence": "proposed"
+    },
+    {
+      "externalId": "f9c616f6f8f634e99b067b44",
+      "bookingDate": "2026-11-05T00:00:00.000Z",
+      "amount": "-71.50",
+      "balance": "2767.33",
+      "currency": "GBP",
+      "description": "BRITISH GAS",
+      "counterparty": null,
+      "raw": {
+        "Transaction Date": "05/11/2026",
+        "Transaction Type": "DD",
+        "Sort Code": "'30-00-00",
+        "Account Number": "12345678",
+        "Transaction Description": "BRITISH GAS",
+        "Debit Amount": "71.50",
+        "Credit Amount": "",
+        "Balance": "2767.33",
+        "Column 9": ""
+      },
+      "currencyEvidence": "proposed"
+    },
+    {
+      "externalId": "cbd022290db2725ec0f17efa",
+      "bookingDate": "2026-11-04T00:00:00.000Z",
+      "amount": "-33.20",
+      "balance": "2838.83",
+      "currency": "GBP",
+      "description": "WM MORRISONS STORE CD 1234",
+      "counterparty": null,
+      "raw": {
+        "Transaction Date": "04/11/2026",
+        "Transaction Type": "DEB",
+        "Sort Code": "'30-00-00",
+        "Account Number": "12345678",
+        "Transaction Description": "WM MORRISONS STORE CD 1234",
+        "Debit Amount": "33.20",
+        "Credit Amount": "",
+        "Balance": "2838.83",
+        "Column 9": ""
+      },
+      "currencyEvidence": "proposed"
+    },
+    {
+      "externalId": "ab1a7994b4d43c92f9922f56",
+      "bookingDate": "2026-11-02T00:00:00.000Z",
+      "amount": "-950.00",
+      "balance": "2872.03",
+      "currency": "GBP",
+      "description": "QUARZWAY LETTINGS RENT PAYMENT",
+      "counterparty": null,
+      "raw": {
+        "Transaction Date": "02/11/2026",
+        "Transaction Type": "SO",
+        "Sort Code": "'30-00-00",
+        "Account Number": "12345678",
+        "Transaction Description": "QUARZWAY LETTINGS RENT PAYMENT",
+        "Debit Amount": "950",
+        "Credit Amount": "",
+        "Balance": "2872.03",
+        "Column 9": ""
+      },
+      "currencyEvidence": "proposed"
+    },
+    {
+      "externalId": "5b8b72da54e6d2edab983b0d",
+      "bookingDate": "2026-10-30T00:00:00.000Z",
+      "amount": "-28.75",
+      "balance": "3822.03",
+      "currency": "GBP",
+      "description": "WAITROSE 0123 CD 1234",
+      "counterparty": null,
+      "raw": {
+        "Transaction Date": "30/10/2026",
+        "Transaction Type": "DEB",
+        "Sort Code": "'30-00-00",
+        "Account Number": "12345678",
+        "Transaction Description": "WAITROSE 0123 CD 1234",
+        "Debit Amount": "28.75",
+        "Credit Amount": "",
+        "Balance": "3822.03",
+        "Column 9": ""
+      },
+      "currencyEvidence": "proposed"
+    },
+    {
+      "externalId": "4103d7f66052fd5e03bb19ab",
+      "bookingDate": "2026-10-28T00:00:00.000Z",
+      "amount": "2150.00",
+      "balance": "3850.78",
+      "currency": "GBP",
+      "description": "QUARZLINE LTD SALARY",
+      "counterparty": null,
+      "raw": {
+        "Transaction Date": "28/10/2026",
+        "Transaction Type": "BGC",
+        "Sort Code": "'30-00-00",
+        "Account Number": "12345678",
+        "Transaction Description": "QUARZLINE LTD SALARY",
+        "Debit Amount": "",
+        "Credit Amount": "2150",
+        "Balance": "3850.78",
+        "Column 9": ""
+      },
+      "currencyEvidence": "proposed"
+    },
+    {
+      "externalId": "deedcf8c48260e6cb7283557",
+      "bookingDate": "2026-10-26T00:00:00.000Z",
+      "amount": "-5.00",
+      "balance": "1700.78",
+      "currency": "GBP",
+      "description": "SERVICE CHARGES REF : 400000001",
+      "counterparty": null,
+      "raw": {
+        "Transaction Date": "26/10/2026",
+        "Transaction Type": "PAY",
+        "Sort Code": "'30-00-00",
+        "Account Number": "12345678",
+        "Transaction Description": "SERVICE CHARGES REF : 400000001",
+        "Debit Amount": "5",
+        "Credit Amount": "",
+        "Balance": "1700.78",
+        "Column 9": ""
+      },
+      "currencyEvidence": "proposed"
+    },
+    {
+      "externalId": "2264f562db49bfc840694b70",
+      "bookingDate": "2026-10-23T00:00:00.000Z",
+      "amount": "-22.00",
+      "balance": "1705.78",
+      "currency": "GBP",
+      "description": "VODAFONE LTD",
+      "counterparty": null,
+      "raw": {
+        "Transaction Date": "23/10/2026",
+        "Transaction Type": "DD",
+        "Sort Code": "'30-00-00",
+        "Account Number": "12345678",
+        "Transaction Description": "VODAFONE LTD",
+        "Debit Amount": "22.00",
+        "Credit Amount": "",
+        "Balance": "1705.78",
+        "Column 9": ""
+      },
+      "currencyEvidence": "proposed"
+    },
+    {
+      "externalId": "bbf18e79c94847dc67b1dd78",
+      "bookingDate": "2026-10-21T00:00:00.000Z",
+      "amount": "-3.10",
+      "balance": "1727.78",
+      "currency": "GBP",
+      "description": "GREGGS PLC CD 1234",
+      "counterparty": null,
+      "raw": {
+        "Transaction Date": "21/10/2026",
+        "Transaction Type": "DEB",
+        "Sort Code": "'30-00-00",
+        "Account Number": "12345678",
+        "Transaction Description": "GREGGS PLC CD 1234",
+        "Debit Amount": "3.10",
+        "Credit Amount": "",
+        "Balance": "1727.78",
+        "Column 9": ""
+      },
+      "currencyEvidence": "proposed"
+    },
+    {
+      "externalId": "2db0da755b4494a39bb27dde",
+      "bookingDate": "2026-10-21T00:00:00.000Z",
+      "amount": "-3.10",
+      "balance": "1730.88",
+      "currency": "GBP",
+      "description": "GREGGS PLC CD 1234",
+      "counterparty": null,
+      "raw": {
+        "Transaction Date": "21/10/2026",
+        "Transaction Type": "DEB",
+        "Sort Code": "'30-00-00",
+        "Account Number": "12345678",
+        "Transaction Description": "GREGGS PLC CD 1234",
+        "Debit Amount": "3.10",
+        "Credit Amount": "",
+        "Balance": "1730.88",
+        "Column 9": ""
+      },
+      "currencyEvidence": "proposed"
+    },
+    {
+      "externalId": "ae24f6cfa70bfe25c07cb1d0",
+      "bookingDate": "2026-10-19T00:00:00.000Z",
+      "amount": "200.00",
+      "balance": "1733.98",
+      "currency": "GBP",
+      "description": "SAM EXAMPLE 400000000123456789 FROM MONZO 19OCT26 09:12",
+      "counterparty": null,
+      "raw": {
+        "Transaction Date": "19/10/2026",
+        "Transaction Type": "FPI",
+        "Sort Code": "'30-00-00",
+        "Account Number": "12345678",
+        "Transaction Description": "SAM EXAMPLE 400000000123456789 FROM MONZO 19OCT26 09:12",
+        "Debit Amount": "",
+        "Credit Amount": "200",
+        "Balance": "1733.98",
+        "Column 9": ""
+      },
+      "currencyEvidence": "proposed"
+    }
+  ],
+  "skipped": 0,
+  "layout": {
+    "version": 1,
+    "separator": ",",
+    "header": [
+      "Transaction Date",
+      "Transaction Type",
+      "Sort Code",
+      "Account Number",
+      "Transaction Description",
+      "Debit Amount",
+      "Credit Amount",
+      "Balance"
+    ],
+    "dateFormat": "DD/MM/YYYY",
+    "numberFormat": "en",
+    "columns": {
+      "date": 0,
+      "debit": 5,
+      "credit": 6,
+      "text": [
+        4
+      ],
+      "kind": 1,
+      "balance": 7
+    }
+  },
+  "tables": [
+    {
+      "header": [
+        "Transaction Date",
+        "Transaction Type",
+        "Sort Code",
+        "Account Number",
+        "Transaction Description",
+        "Debit Amount",
+        "Credit Amount",
+        "Balance",
+        ""
+      ],
+      "separator": ","
+    }
+  ],
+  "currencyCheck": {
+    "votes": {},
+    "fileCurrency": null,
+    "proposed": "GBP",
+    "proposedFrom": "default",
+    "proposedRows": 13
+  },
+  "encoding": "utf-8"
+}

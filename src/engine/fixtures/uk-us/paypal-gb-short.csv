@@ -1,0 +1,5 @@
+﻿"Date","Time","Time zone","Name","Type","Status","Currency","Amount","Receipt ID","Balance"
+"14/09/2026","20:15:00","BST","Zelvorn Versand","Express Checkout Payment","Completed","GBP","-38.00","","-38.00"
+"14/09/2026","20:15:00","BST","","Bank Deposit to PP Account","Completed","GBP","38.00","","0.00"
+"16/09/2026","12:00:00","BST","Alex Example","General Payment","Completed","GBP","1,080.00","","1,080.00"
+"05/10/2026","18:20:00","BST","Quarzkeramik","Express Checkout Payment","Completed","GBP","-16.50","","1,063.50"

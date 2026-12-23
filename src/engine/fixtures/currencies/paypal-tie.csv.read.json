@@ -55,6 +55,27 @@
       "currencyEvidence": "stated"
     }
   ],
+  "dateOrder": "mdy",
+  "dateOrderFrom": "default",
+  "tables": [
+    {
+      "header": [
+        "Date",
+        "Time",
+        "TimeZone",
+        "Name",
+        "Type",
+        "Status",
+        "Currency",
+        "Gross",
+        "Fee",
+        "Net",
+        "Transaction ID",
+        "Reference Txn ID"
+      ],
+      "separator": ","
+    }
+  ],
   "currencyCheck": {
     "votes": {
       "EUR": 1,

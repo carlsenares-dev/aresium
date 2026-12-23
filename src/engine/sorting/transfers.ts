@@ -9,8 +9,8 @@
 //    to the other rules. PayPal's own funding rows ("Bankgutschrift auf PayPal-Konto", "Bank Deposit to PP Account", "General Card Deposit": the
 //    same money arriving in PayPal, see ../paypal.ts) are own transfers too; the dashboard leaves them out.
 //    Its currency-conversion rows are own transfers exactly when the dashboard folds them into the purchase.
-//    `paypalTopUps` tells the bank's lines out of this rule apart (the bank paying PayPal), so a page can say what they
-//    are: the PayPal row is the counted purchase.
+//    `coveredPaypalLines` are the bank's lines of this rule, in both directions; `paypalTopUps` only the ones out (the
+//    bank paying PayPal), so a page can say what they are: the PayPal row is the counted purchase.
 // 2. Between accounts. Opposite payments of the same amount (and currency) on different accounts, at most 3 days apart,
 //    are the two sides of one transfer, but only with proof that the money stayed with the person: one side's
 //    `counterpartyIban` is the other side's account IBAN, or both sides' texts say so themselves ("Umbuchung",
@@ -73,7 +73,9 @@ export type OwnTransfer = { rule: "paypal" } | { rule: "paypal-conversion" }
 // How banks name PayPal on the bank side: "PayPal Europe S.a.r.l. et Cie S.C.A", "PayPal (Europe) S.a.r.l. et Cie,
 // S.C.A.", "PAYPAL *SHOPNAME" on card statements, or just "PayPal". A shop whose name only starts with the same
 // letters ("Paypalooza") or a text that merely mentions PayPal ("Ausgleich Brettspiel, ohne PayPal") is not PayPal.
-const PAYPAL_NAME = /^paypal(?:$|[\s(*.,])/iu;
+// US banks also print "PAYPALINST XFER", and "ORIG CO NAME:PAYPAL" with the next field's name or nothing after it.
+// "PP*SHOP" is left out: it can be a payment at PayPal's card reader in a shop, which is in no PayPal file of the payer.
+const PAYPAL_NAME = /^(?:paypal(?:$|[\s(*.,])|paypalinst\s+xfer(?![\p{L}\p{N}])|orig\s+co\s+name:\s*paypal(?:$|\s+(?:orig|desc|co\s+entry)(?![\p{L}\p{N}])))/iu;
 const PAYPAL_IN_TEXT = /(?:^|[^\p{L}\p{N}])paypal\s*(?:\(\s*europe|europe\b|\*)/iu;
 
 // The 18 columns of Monzo's personal export, in its order.
@@ -131,7 +133,15 @@ function paypalCoverage(payments: readonly TransferPayment[], days: readonly num
   return (day) => day >= start - TRANSFER_DAYS && day <= end + TRANSFER_DAYS;
 }
 
-const coveredPaypalBankLine = (payment: TransferPayment, covered: boolean) => covered && isPaypalBankLine(payment);
+/**
+ * For each payment: a bank's line for money to or from PayPal on a day that PayPal's own rows cover, so that those rows
+ * count and the line doesn't. Pass all of the person's payments: the dates come from PayPal's rows among them.
+ */
+export function coveredPaypalLines(payments: readonly TransferPayment[], phoneCoverage?: PhoneCoverage): boolean[] {
+  const days = payments.map(dayOf);
+  const covered = paypalCoverage(payments, days, phoneCoverage);
+  return payments.map((p, index) => covered(days[index]) && isPaypalBankLine(p));
+}
 
 /**
  * For each payment: money out on a bank account that rule 1 makes an own transfer, the bank paying PayPal for what
@@ -140,10 +150,8 @@ const coveredPaypalBankLine = (payment: TransferPayment, covered: boolean) => co
  * purchase) and every other payment: false.
  */
 export function paypalTopUps(payments: readonly TransferPayment[], phoneCoverage?: PhoneCoverage): boolean[] {
-  const days = payments.map(dayOf);
-  const covered = paypalCoverage(payments, days, phoneCoverage);
-  return payments.map((p, index) =>
-    typeof p.amount === "number" && p.amount < 0 && coveredPaypalBankLine(p, covered(days[index])));
+  const covered = coveredPaypalLines(payments, phoneCoverage);
+  return payments.map((p, index) => typeof p.amount === "number" && p.amount < 0 && covered[index]);
 }
 
 /** A row of PayPal's own export that funds PayPal from the person's bank account or card. */
@@ -196,13 +204,12 @@ export function ownTransfers(payments: readonly TransferPayment[], phoneCoverage
       }
     }
   });
-  const covered = paypalCoverage(payments, days, phoneCoverage);
+  const coveredLines = coveredPaypalLines(payments, phoneCoverage);
   // The dashboard removes funding before folding conversions; use precisely the same input here.
   const conversions = paypalConversionRows(payments.filter((p) => !isPaypalBankFunding({ description: p.description ?? "", raw: p.raw })),
     phoneCoverage ? (p) => p.account ?? "" : undefined);
   payments.forEach((p, i) => {
-    const bankLine = coveredPaypalBankLine(p, covered(days[i]));
-    if (isPaypalFundingRow(p) || isPaypalWithdrawalRow(p) || bankLine) result[i] = { rule: "paypal" };
+    if (isPaypalFundingRow(p) || isPaypalWithdrawalRow(p) || coveredLines[i]) result[i] = { rule: "paypal" };
     if (conversions.has(p)) result[i] = { rule: "paypal-conversion" };
   });
 
@@ -224,8 +231,9 @@ export function ownTransfers(payments: readonly TransferPayment[], phoneCoverage
     groups.set(cents, group);
   });
   const paypalAccounts = new Set(phoneCoverage?.importSpans.filter((span) => span.source === "paypal").map((span) => span.accountId));
-  const uncoveredBankDebits = new Set(phoneCoverage ? payments.flatMap((p, index) =>
-    (p.amount ?? 0) < 0 && !covered(days[index]) && isPaypalBankLine(p) ? [index] : []) : []);
+  const uncoveredLines = new Set(phoneCoverage ? payments.flatMap((p, index) =>
+    !coveredLines[index] && isPaypalBankLine(p) ? [index] : []) : []);
+  const isPaypalSide = (side: Side) => payments[side.index].source === "paypal" || paypalAccounts.has(side.account);
   const candidates: { a: number; b: number; distance: number; rank: number }[] = [];
   for (const { out, in: incoming } of groups.values()) {
     for (const o of out) {
@@ -233,8 +241,8 @@ export function ownTransfers(payments: readonly TransferPayment[], phoneCoverage
         const distance = Math.abs(o.day - i.day);
         if (distance > TRANSFER_DAYS || o.account === i.account) continue;
         if (!sameCurrency(o.currency, i.currency)) continue;
-        // A PayPal row cannot supply the evidence that the bank debit's import coverage lacks.
-        if (uncoveredBankDebits.has(o.index) && (payments[i.index].source === "paypal" || paypalAccounts.has(i.account))) continue;
+        // A PayPal row cannot supply the evidence that the bank line's import coverage lacks.
+        if ((uncoveredLines.has(o.index) && isPaypalSide(i)) || (uncoveredLines.has(i.index) && isPaypalSide(o))) continue;
         const outNamesIn = o.other !== "" && o.other === i.iban;
         const inNamesOut = i.other !== "" && i.other === o.iban;
         if (!outNamesIn && !inNamesOut && !(o.says && i.says)) continue;

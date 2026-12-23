@@ -95,6 +95,16 @@
       ]
     }
   },
+  "tables": [
+    {
+      "header": [
+        "Date",
+        "Description",
+        "Amount"
+      ],
+      "separator": ","
+    }
+  ],
   "currencyCheck": {
     "votes": {
       "EUR": 1,

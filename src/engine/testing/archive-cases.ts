@@ -122,13 +122,30 @@ export const reviewArchiveCases = {
   duplicateIban: { entries: [["a.xml", partyAccount(iban)], ["b.xml", partyAccount(otherIban)]] },
 } satisfies Record<string, ArchiveCase>;
 
-const workbookRows = (rows: string[][]) => '<worksheet><sheetData>' + rows.map((row) =>
-  '<row>' + row.map((value) => `<c t="inlineStr"><is><t>${value}</t></is></c>`).join("") + '</row>').join("") + '</sheetData></worksheet>';
+const xmlText = (value: string) => value.replace(/&/g, "&amp;").replace(/</g, "&lt;");
+export const workbookRows = (rows: string[][]) => '<worksheet><sheetData>' + rows.map((row) =>
+  '<row>' + row.map((value) => `<c t="inlineStr"><is><t>${xmlText(value)}</t></is></c>`).join("") + '</row>').join("") + '</sheetData></worksheet>';
 const headings = ["Date", "Description", "Amount (GBP)"];
-export const twoSheetWorkbook = () => zipSync(Object.fromEntries(Object.entries({
-  "[Content_Types].xml": "<Types/>",
-  "xl/workbook.xml": '<workbook><sheets><sheet name="Empty" r:id="r1"/><sheet name="Payments" r:id="r2"/></sheets></workbook>',
-  "xl/_rels/workbook.xml.rels": '<Relationships><Relationship Id="r1" Target="worksheets/sheet1.xml" Type="x/worksheet"/><Relationship Id="r2" Target="worksheets/sheet2.xml" Type="x/worksheet"/></Relationships>',
-  "xl/worksheets/sheet1.xml": workbookRows([headings]),
-  "xl/worksheets/sheet2.xml": workbookRows([headings, ["2025-01-02", "Shop", "10.00"]]),
-}).map(([name, value]) => [name, strToU8(value)])));
+const formulaSheet = '<worksheet><sheetData><row><c r="A1"><f>1+1</f><v>2</v></c></row></sheetData></worksheet>';
+
+/** An Excel file with these sheets, each its rows of text; "formula" is a sheet with a formula, which can't be read. */
+export const sheetsWorkbook = (...sheets: (string[][] | "formula")[]): Uint8Array =>
+  listedWorkbook(sheets.map((rows) => rows === "formula" ? formulaSheet : workbookRows(rows)), sheets.map((_, i) => i + 1));
+
+/** An Excel file with these sheet parts as XML and a list of sheets, each naming its part by number from 1; `shared` is its one
+ * shared string. Cells can have style 0 or 1, both without a number format. */
+export function listedWorkbook(sheets: string[], listed: number[], shared = ""): Uint8Array {
+  const each = (part: (n: number, sheet: number) => string) => listed.map((sheet, i) => part(i + 1, sheet)).join("");
+  const parts = {
+    "[Content_Types].xml": "<Types/>",
+    "xl/workbook.xml": `<workbook><sheets>${each((n) => `<sheet name="Sheet ${n}" r:id="r${n}"/>`)}</sheets></workbook>`,
+    "xl/_rels/workbook.xml.rels": `<Relationships>${each((n, sheet) => `<Relationship Id="r${n}" Target="worksheets/sheet${sheet}.xml" Type="x/worksheet"/>`)}</Relationships>`,
+    "xl/sharedStrings.xml": `<sst><si><t>${xmlText(shared)}</t></si></sst>`,
+    "xl/styles.xml": '<styleSheet><cellXfs><xf numFmtId="0"/><xf numFmtId="0"/></cellXfs></styleSheet>',
+    ...Object.fromEntries(sheets.map((sheet, i) => [`xl/worksheets/sheet${i + 1}.xml`, sheet])),
+  };
+  return zipSync(Object.fromEntries(Object.entries(parts).map(([name, value]) => [name, strToU8(value)])));
+}
+
+/** The first sheet has only the header, the second the payments. */
+export const twoSheetWorkbook = () => sheetsWorkbook([headings], [headings, ["2025-01-02", "Shop", "10.00"]]);

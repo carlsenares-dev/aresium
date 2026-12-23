@@ -7,7 +7,7 @@ import type { NormalizedTxn, ParsedFile } from "./readers/compat/types.js";
 import { ImportFileError } from "./readers/compat/errors.js";
 import { BankFileError } from "./readers/errors.js";
 import { finishedFile, finishedPreview } from "./readers/finish.js";
-import { detectBankFile, readBankFile as readFile, readBankText as readText } from "./readers/read.js";
+import { detectBankFile, isPaypalShortLayout, readBankFile as readFile, readBankText as readText } from "./readers/read.js";
 import { readCsv as readTable } from "./readers/table.js";
 import { guessCsvLayout as guessLayout } from "./readers/guess.js";
 import { readCamt as readCamtFile } from "./readers/camt.js";
@@ -76,7 +76,7 @@ export const parsePaypalCsv = (text: string): EngineFile => refusingOnlyWithCode
 export { decodeBankFile } from "./readers/decode.js";
 // Every reader's result passes finishedFile (./readers/finish.ts, docs/odd-input.md): an amount or date it cannot
 // count is refused, and names are text a screen can show.
-export { detectBankFile };
+export { detectBankFile, isPaypalShortLayout };
 export const readBankFile: typeof readFile = (...args) => finishedFile(readFile(...args));
 export const readBankText: typeof readText = (...args) => finishedFile(readText(...args));
 export type { Detection } from "./readers/read.js";
@@ -88,10 +88,11 @@ export { AMOUNT_LIMIT, NAME_LIMIT } from "./readers/finish.js";
 export { FIRST_YEAR, LAST_YEAR } from "./dates.js";
 export { BANK_PROFILES } from "./readers/profiles.js";
 export type { BankProfile } from "./readers/profiles.js";
-export type { BankFile, BankTxn, StatementProblem, CsvLayout, LayoutGuess, ColumnInfo } from "./readers/types.js";
+export type { BankFile, BankTable, BankTxn, StatementProblem, CsvLayout, LayoutGuess, ColumnInfo } from "./readers/types.js";
+export type { PaypalRowReport } from "./readers/paypal-rows.js";
 // The readers' optional last argument: every payment says whether its file states its currency.
 export type { RefusalDetails } from "./readers/errors.js";
-export type { ReaderOptions, CurrencyCheck, CurrencyEvidence } from "./readers/currency.js";
+export type { DateOrder, ReaderOptions, CurrencyCheck, CurrencyEvidence } from "./readers/currency.js";
 // ── end of bank files ─────────────────────────────────────────────────────────────────────────────────────
 
 // ── Unknown banks: readings to choose from, and a layout people can send us ──────────────────────

@@ -117,6 +117,17 @@
       "currency": 3
     }
   },
+  "tables": [
+    {
+      "header": [
+        "Date",
+        "Description",
+        "Amount",
+        "Currency"
+      ],
+      "separator": ","
+    }
+  ],
   "currencyCheck": {
     "votes": {
       "EUR": 2,

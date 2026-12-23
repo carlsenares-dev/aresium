@@ -28,33 +28,80 @@ is a number; the older `parse…` readers give an amount as the file wrote it, w
   `"-100.000000"` are fine). A file with a finer amount is refused with `amountDecimals`: such a number was read
   in the wrong number format.
 - never `NaN`, `Infinity`, an exponent (`1e9`), empty or only a sign. A CSV row whose amount cannot be read is
-  skipped and counted in `skipped` (most rows unreadable: refused with `unknown`); a PayPal row refuses the file
+  skipped and counted in `skipped` (most rows unreadable: refused with `unknown`), with reader options also in
+  `skippedBookedCount` (below); a PayPal row refuses the file
   (`unknown`); a CAMT entry is skipped and counted in `skippedBookedCount`. A VR Bank balance that cannot be read is
   left out (`null`), as in every CSV.
+
+**Unread bookings.** With reader options a CSV or Excel file says in `skippedBookedCount`, as CAMT and MT940 files do,
+how many bookings it left out: rows with a readable date and an amount that is blank or cannot be read, and rows whose
+date cell starts with a digit but is no date in the file's format, beside a readable amount. With money out and money
+in apart, an amount that is written and cannot be read counts whatever the other side says; a blank, a dash, `n/a` or a
+currency on its own is no amount, and beside `0.00` a zero booking. No booking: a row whose status is left out
+(pending, declined), one without an amount that names a balance, a total or a sum ("Beginning balance as of
+09/01/2026", "Saldovortrag", "Endbestand", a cell with only "Übertrag"), a row without a date, a zero amount, a blank
+line and a line of text. A missing count means none, and a ZIP adds up its members' counts.
+
+**The tables a file was read from.** With reader options the file names in `tables` each CSV, Excel or PayPal table it was
+read from: the heading row as the file writes it (`header`), its `separator` and, for a table without headings, its number
+of `columns`. A ZIP names every member's table in the order of the members' names, also one that only repeats bookings of
+another member; equal ones are one entry. CAMT and MT940 have none, and a file that still needs a layout names none.
+
+**PayPal rows the reader can't place.** With reader options PayPal's file says in `paypalRows` what it is unsure about;
+it reads as without the report, and the field is missing when there is nothing to say:
+
+- `withoutId`: how many rows it left out because they have no transaction code;
+- `notCompleted`: how many payments it read per other status than `Completed` or `Abgeschlossen`. PayPal's own deposits from the
+  bank or card and withdrawals to it are left out: they count in no total, and deposits often stay `Pending`;
+- `unknownTypes`: per type and currency how many payments it read, and their total, under a type that is no payment,
+  refund, deposit, withdrawal or conversion it knows (`src/engine/readers/paypal-rows.ts`). They count as payments.
+
+Memo rows, authorizations, reserves and the hold for an open authorization with its release moved no money: they are
+left out and never reported. PayPal's English holds (`General Account Hold`, `Account Hold for Open Authorization`,
+`Account Hold for ACH Deposit`, `Hold on Available Balance`, `Temporary Hold on Available Balance`) and `Reversal of
+General Account Hold`, which releases them, are left out with reader options only. A blank status or type is `""`; a
+file without such a column reports none.
+
+**PayPal in a ZIP.** With reader options a ZIP with a PayPal file and a bank file is refused (`zipAccounts`,
+`mixedArchive`), and so is one with a PayPal file whose dates read both ways (`zipLayout`, `paypalDateInArchive`, with
+the `member`): the person imports that file on its own and answers for it. Several PayPal files read together, a payment
+that two of them hold once, and `paypalRows` adds up over them in the same way. PayPal's files name no account, so two
+people's files in one ZIP read as one account. When the files write their dates in different orders the result has no
+`dateOrder`.
 
 A cell may write its amount as `1.234,56` or `1,234.56` (by the layout's number format), with a trailing minus
 (`123,45-`), in parentheses for a negative, with a plus sign, a currency sign or code inside the cell, or with
 blanks between the digits. VR Bank's file is read in its layout's number format (`1.234` is 1234.00). PayPal reads the
-Net (else Gross) cell strictly in the export's number format: German headers write `1.234,56`, others `1,234.56`,
-and a file whose every amount reads only in the other format is read in that one; an empty, blank or misgrouped
-amount refuses the file, and `1,234` in an English export (a currency without decimals) is 1234. A CAMT amount is an
-unsigned decimal; a signed one is skipped, and so is an entry without a direction (`CdtDbtInd` `CRDT` or `DBIT`).
+Net (else Gross) cell strictly in the file's number format. Without reader options that is the one of its headers, `1.234,56`
+under German ones and `1,234.56` under others, or the other one where every amount reads only in that. With them the payments
+settle it (below). An empty, blank or misgrouped amount refuses the file. A CAMT amount is an unsigned decimal; a signed one
+is skipped, and so is an entry without a direction (`CdtDbtInd` `CRDT` or `DBIT`).
 
-Known limit (trigger: a file whose number format gives a two-decimal currency a third decimal (`"12,345"` read as 12.345 EUR,
-as in a file whose format is set by a three-decimal currency such as KWD): it imports that amount, and the counting
-rounds it to cents per payment. The rounding treats the signs differently (`-2.675` gives -2.67, `2.675` gives 2.68),
-so a payment and its refund with a third decimal can differ by a cent.
+Known limit (trigger: a two-decimal currency with a third decimal, `12,345` as 12.345 EUR, where the person confirmed that
+reading, other payments prove the format, or the file is read without reader options): it imports that amount, and the counting
+rounds it to cents per payment. The rounding treats the signs differently (`-2.675` gives -2.67, `2.675` gives 2.68), so a payment
+and its refund with a third decimal can differ by a cent.
 
 **Dates** are real calendar days between `FIRST_YEAR` 1970 and `LAST_YEAR` 2100 (`src/engine/dates.ts`). A day the
 calendar does not have (31.02.), `00.00.0000`, text or a year outside the range is never read as another day or as
-today: a CSV row or CAMT or MT940 entry with such a date is skipped and counted, and a PayPal row refuses the
-file. A CAMT entry whose written booking date cannot be read is skipped and counted; its value date stands in only
-when the booking date is missing. The older `parseCamt` refuses such a file (`unknown`). A date is whole: only the
-end, a space, `T` or a comma may follow it (`03.02.20265` is no date). A time after the date is ignored. A year
-written with four digits is that year (`0001` is out of range). PayPal's slash dates are day-first or month-first by
-the file's own dates: a first part above 12 anywhere means day-first, a second part above 12 month-first, both refuse
-the file. A receipt's register code gives no date when its day is not a real one in the range. A two-digit year is read as 20YY where the bank writes two digits; a
-four-digit year in a two-digit column refuses the file (`unknown`, mixed date formats).
+today: a CSV row or CAMT or MT940 entry with such a date is skipped and counted, and a PayPal row refuses the file. A
+CAMT entry whose written booking date cannot be read is skipped and counted; its value date stands in only when the
+booking date is missing. The older `parseCamt` refuses such a file (`unknown`). A date is whole: only the end, a space,
+`T` or a comma may follow it (`03.02.20265` is no date). A time after the date is ignored. A year written with four
+digits is that year (`0001` is out of range). PayPal's slash dates are day-first or month-first by the file's own dates:
+a first part above 12 anywhere means day-first, a second part above 12 month-first, both refuse the file. With reader
+options PayPal's file says in `dateOrder` how its dates were read and in `dateOrderFrom` why: `file` (its own dates show
+it; dates with dots count as day-first), `answer` (they read both ways and the caller passed `answeredDateOrder`, which
+never overrules the file) or `default` (month-first for want of an answer: ask the person). Both are missing when every
+date has the year first. A refusal for a PayPal date or amount then names its `row` (the table's rows counted from 0,
+blank ones too; a cell with a line break inside stays one row, as in a spreadsheet) and `column` (`paypalDate`,
+`paypalAmount`); for dates in both orders that is the first one that contradicts an earlier one. A receipt's register
+code gives no date when its day is not a real one in the range. A two-digit year is read as 20YY where the bank writes
+two digits; a four-digit year in a two-digit column refuses the file (`unknown`, mixed date formats). Slash dates with
+a two-digit year (`12/31/27`) are not read: a file with no other dates is refused with `noTable`. With reader options
+a CSV may write its dates with English month names (`13 Nov 2026`, `3-Sept-2026`), in a file without a column of other
+dates, and a damaged date in an unknown CSV says nothing about the order of its slash dates: `dateFormat` stays in `unsure`
+while both orders read the same rows.
 
 **Names** (`description`, `counterparty`, the account's name, a receipt's shop and rows) are text a screen can show:
 
@@ -76,6 +123,35 @@ Names are cleaned after the payment ids are made, so the ids of existing imports
 layout the person still has to confirm shows the amounts as that layout reads them (a wrong number format shows
 there), with names cleaned; the import refuses what breaks the rules.
 
+**The number format, with reader options,** is settled only by the cells the imported amounts are read from, in the rows that
+become payments. Balances, fees, times, notes, other amounts and rows that are left out have no say, nor has the currency of
+anything else.
+
+- A cell that reads in one format only proves it: `-12,50`, `1,234,567`, and `0,500` or `1234,567`, where the mark can't
+  separate thousands. A single mark before exactly three last digits (`2,100`) speaks for thousands, except in a currency with
+  three decimals (BHD, IQD, JOD, KWD, LYD, OMR, TND), where it says nothing.
+- The format is settled when a payment proves it and none proves or speaks for the other one.
+- In an unknown CSV or Excel file that isn't settled, `unsure` has `numberFormat` as soon as the other format gives a payment
+  another amount, and both readings are offered, with that payment first in each preview. The reading with thousands comes
+  first, or the one with decimals where only a currency with three can be meant. Where the payments contradict each other, the
+  format that most of them prove comes first, then the one of `hints.decimalMark`, then the decimal comma.
+- A currency without decimals reads `2,100` and `2.100` as 2100 in either format, so it is never the reason for a question.
+- Where every payment reads alike in both, the balance's decimals, then the hint, then the decimal comma name the format. A
+  guess that finds no amount column (`layout` null, as for whole amounts under a heading without a currency) names the likely
+  one in its own `numberFormat`.
+- A saved layout or a known bank's asks in the same way (`needsLayout` with `numberFormat` in `unsure`) where a payment proves or
+  speaks for the other format. Both readings are offered as far as they can be read, and the confirmed one reads the file. A
+  ZIP with such a file is refused (`zipLayout`). `commaGrouping` `"currency"` in the confirmed layout says that the person
+  chose against what a payment shows; it asks again only for a file that settles the other format.
+- A PayPal file is never asked about. `-1,234` and `-1.234` are 1234 in it, whatever the language of its headings. Payments that
+  contradict each other refuse it, and so does a single mark before three digits in a currency that has three decimals or
+  can't be read, unless another payment proves the format (`paypalAmount`, with the `row`).
+
+A plain number in an Excel cell counts as the text it would be in a CSV, with a decimal point, and that point is never taken for
+a thousands mark: a cell with the value 1.234 is given as `1.2340`, which proves the decimal point. Beside payments such as
+`-12,50` the file therefore asks, leaves the payment out with a count (`skippedBookedCount`) or is refused, as for `-12.50`.
+Without reader options it stays `1.234`.
+
 **Ids** are the same for the same input, and differ for the same booking written twice in one file.
 
 ## Files
@@ -84,6 +160,27 @@ An empty file is refused with `empty`, a header without payment rows with `noTab
 A header no known bank uses, a missing or extra column or columns in another order come back as `needsLayout` for
 the person to confirm. Mixed line endings, a byte order mark and Latin-1 (Windows-1252) text are read. Rows keep the
 file's order. 100,000 rows import in about a second on a laptop.
+
+**Excel files with several tables.** With reader options an Excel file with payment tables on more than one sheet is
+refused (`xlsx`, `severalSheets`): the person saves each sheet as its own file. Without them the first one is read. A
+sheet of notes is no table while it has no line of three or more headings with a date in the next five lines. A sheet
+after the payments that can't be read, such as a summary with formulas, is no table; one before them refuses the file
+(`xlsx`), as it may hide payments. A sheet part that the workbook lists twice is read once.
+
+**How large a workbook may be,** with and without reader options. A sheet where no row has two filled cells can't hold a payment
+and is skipped, whatever its size; a cell with nothing but formatting or blanks isn't filled. Any other sheet can come to
+`XLSX_MAX_CELLS` (1,000,000) cells and `XLSX_MAX_TEXT` (25 MB) of text, with its rows filled up to one width: a row with a cell in
+the last column is 16,384 cells wide. All those sheets together can come to `XLSX_MAX_FILE_CELLS` (3,000,000) cells and 25 MB of
+text, and all sheets of the file, skipped ones too, can write 3,000,000 cells, empty ones included. All of this is counted before a
+table is built. A workbook beyond a limit is refused (`xlsx`), with reader options also where that comes after the payments, as
+it might hide more of them.
+
+**PayPal's short layouts.** PayPal's file is read as PayPal when its header has a transaction code and a gross or net
+amount. With reader options its two shorter layouts are refused (`unknown`, `paypalShortLayout`), in a file, a ZIP and
+Excel, and also when the person confirmed such a layout before: ten columns without a transaction code, and fifteen
+without gross and net. Read as an unknown bank they would count a deposit as income beside its purchase.
+`isPaypalShortLayout` says it of a header row: all of `Date`, `Time`, `Time zone`, `Name`, `Type`, `Status`, `Currency`,
+`Amount`, `Receipt ID` and `Balance`, in any order.
 
 ## Known limits
 
@@ -109,6 +206,32 @@ Each names its trigger and its harm.
   column such as "Direction" with `Credit` beside the debits and also `Reversal`, or with `Credit` in every row; only a
   column of nothing but marks, for both directions, speaks against the pair. Harm: the first reading follows the labels.
   The one with the sides swapped comes after it.
+- **A workbook that keeps the parser busy.** Trigger: a small Excel file that unpacks to some 48 MB of tags that hold no cells, or
+  one with close to three million written cells. Harm: every tag is parsed before anything can be counted, which takes 10 to 20
+  seconds on a laptop and longer on a phone; then the file is read or refused as usual. A sheet with formulas counts only up to its
+  first formula, so a file with several of them can write more cells than the limit and take that long although it is read.
+- **A workbook with more than three full sheets.** Trigger: four sheets that could hold payments with a million cells each, as
+  when a few cells far to the right widen thousands of rows. Harm: it is refused although a person may see a small table; saved
+  as its own file, the sheet with the payments is read.
+- **A sheet whose numbers a spreadsheet converted.** Trigger: a German file opened in a spreadsheet with English settings, which
+  turns `-2.10` into a number, or a text like `2,100` into 2100, before it is saved as Excel. Harm: the reader sees only the
+  number that was saved. Beside cells left as text it asks, or refuses PayPal's file, though the original was clear. A name or a
+  payment text that is only a number with three decimals (`1.234`) shows as `1.2340` with reader options, unless the bank is known
+  and the column is one of its texts; the payment then has another id than from a CSV of the same file.
+- **Payments that prove both formats** (`-12,50`, `-3.50` and `-4.20` in one column). Trigger: a file put together from two.
+  Harm: an unknown file has no amount column to offer, unless nearly all payments are written in one format; that one is then
+  taken, and the others count as unread bookings (`skippedBookedCount`). A saved layout that can read only the smaller part of the
+  file refuses it.
+- **A layout confirmed against its file.** Trigger: the person takes `2,100` as 2.10, and a later file has only groups like it.
+  Harm: they are read in the same way without a question, since the later file looks like the one that was answered for. Trigger: a
+  payment proves the other format. Harm: where nothing speaks for the confirmed one, the person is asked again; otherwise the
+  payments of the other format are left out with a count.
+- **Another column in the other number format.** Trigger: `Original Amount (USD)` with `-14.05`, or a time `14.05`, beside payments
+  such as `-12,50`. Harm: the right amount column can be missing from the offered readings, so the person picks it by hand.
+- **A PayPal row without a currency.** Trigger: a blank `Currency` cell. Harm: the payment counts in the home currency. It refuses
+  the file only when its own amount is open (`-1,234`) and no other payment settles the number format.
+- **Zeros and a zero before the mark.** Trigger: a yen amount `0,500`, or a PayPal payment of `0,00`. Harm: the first reads as 500
+  yen, and the second counts as proof of its number format, so it can settle the other payments' or refuse the file.
 - **"Debit Amount" and "Credit Amount" beside another amount column that the balance moves by.** Trigger: "Net Amount"
   after the pair, or "Local Amount", in the same currency or another. Harm: the pair is offered first, although the
   account is kept in the other amounts; those are a later reading or none, and then the person picks the column.
@@ -119,24 +242,56 @@ Each names its trigger and its harm.
   in that a later file has in the other column.
 - **A running balance under a heading the reader doesn't know**, beside "Debit Amount" and "Credit Amount". Trigger: "Book
   value" or "Available" instead of "Balance". Harm: the payments are read without their balances.
-- **Whole numbers under "Debit Amount" and "Credit Amount" in a currency with decimals.** Trigger: more than half of the
-  amounts on one side are written without decimals (`12`, `1.500`; zeros don't count), whatever currency
-  the label names; or the file is in yen while the currency of the reader options is the euro. Harm: the two are not read
-  as a pair. No amount column is guessed, or only one of them, so the payments of the other side are missing until the
-  person picks the columns.
+- **Whole numbers under "Debit Amount" and "Credit Amount" in a currency with decimals.** Trigger: with GBP or USD as the
+  `defaultCurrency` of the reader options, no amount on either side is written with decimals (UK banks write some whole
+  amounts as `500` beside `250.00`, so one amount with decimals on either side is enough); with another one, more than half
+  of the amounts on one side have none (`12`, `1.500`; zeros don't count), whatever currency the label names, or the file
+  is in yen while the reader options say euro. Harm: the two are not read as a pair. No amount column is guessed, or only
+  one of them, so the payments of the other side are missing until the person picks the columns.
+- **An unreadable amount under "Debit Amount" or "Credit Amount".** With GBP or USD as `defaultCurrency` one such cell, or
+  up to a tenth of the rows, leaves the pair as it is and its row is counted in `skippedBookedCount`. Trigger: more of
+  them, one beside a filled cell on the other side, or another `defaultCurrency`. Harm: as above.
 - **"Debit Amount" and "Credit Amount" read without reader options.** The rule for the pair is off. Harm: the guess takes
   one of the two as the only amount, so money in is missing or spending reads as income. With money both ways the first
   reading offered is the two columns as a pair, the left one as money out.
-- **PayPal slash dates where every day is 12 or below** are read month-first, as before: a day-first file with only
-  such days swaps day and month.
+- **PayPal slash dates where every day is 12 or below** are read month-first without an answer (`dateOrderFrom` is
+  `default`; without reader options nothing says so): a day-first file with only such days swaps day and month.
+- **A German hold other than the one for an open authorization.** Trigger: PayPal's German file with a general hold
+  (`Allgemeine Einbehaltung`). Harm: the hold counts as spending while its release (`Rückbuchung allgemeiner Einbehaltung`) is
+  left out; with reader options `unknownTypes` names the hold.
+- **A PayPal hold in a statement layout.** Trigger: a PayPal file that gives the type under `Description` instead of `Type`, with a
+  hold and its release. Harm: neither is left out, so the hold counts as spending and the release as income.
+- **A damaged booking date beside a value date.** Trigger: reader options and an unknown bank's file with one booking date that
+  can't be read, while every value date can. Harm: the reading by value date, which has that payment too, may no longer be offered.
+- **A grouped amount and one a thousandth of it.** Trigger: a layout confirmed, with reader options, from a file without
+  any decimals (`2,100`), and then `-2,100` and `-2.10` on the same day with the same text, in two separate imports. Harm: both
+  get the same id, so an app that merges by id loses one of them. In one file their ids differ.
+- **A dated row without an amount whose payee names a balance or a total.** Trigger: reader options and a payee such as
+  "Total" or "New Balance" beside a blank amount. Harm: the row is taken for a line about the account and is missing from
+  `skippedBookedCount`.
+- **PayPal's activity and statement downloads of the same days in one ZIP.** Trigger: reader options, and a payment that the
+  two files describe differently. Harm: the ZIP is refused (`duplicateBooking`): import them one after the other.
+- **An Excel sheet that only a saved layout recognises.** Trigger: reader options and another sheet with a table of its own.
+  Harm: the sheet is left out, and nothing says so.
+- **An extra Excel sheet with headings and dates.** Trigger: reader options, and beside the payments a sheet with three or more
+  headings and a date in the next five lines, such as a list of notes by day. Harm: it counts as a second table, so the file is
+  refused (`severalSheets`): save the sheet with the payments as its own file.
+- **An Excel sheet that can't be read, after the payments.** Trigger: a second sheet with payments and a formula in it. Harm:
+  its payments are left out, and nothing says so.
+- **An unknown bank's file with thousands of named columns.** Trigger: reader options and a header row of 2,000 names, in a CSV
+  or in Excel. Harm: the guess takes time by the square of their number: 1,000 columns take seconds, 10,000 several minutes.
+- **PayPal's file saved again by a spreadsheet** that took some dates for the other order. Trigger: a day-first file
+  opened in a month-first spreadsheet turns `05/11/2026` into a year-first `2026-05-11` and leaves `30/11/2026` as text.
+  Harm: both read, the first on a wrong day.
 - **Characters that draw as blank.** Trigger: a lone surrogate (from a damaged UTF-16 file) or a character that shows
   as nothing (Hangul fillers, the Braille blank, tag characters, which flag emoji need). Harm: they are kept, so a
   name made only of them is not empty but shows blank or as a replacement character. The line and paragraph
   separators U+2028 and U+2029 are kept too.
 - **Damaged or hand-edited files** that real exports don't produce. Harm: a booking can import silently under a wrong
   day, side or amount, or be left out, and the totals show it:
-  - a PayPal row without a transaction ID is left out without being counted; a blank Net with a filled Gross imports
-    the Gross; rows the reader drops (memos, holds) still count when the file's slash-date order is decided;
+  - a PayPal row without a transaction ID is left out (without reader options nothing says so); a blank Net with a filled
+    Gross imports the Gross; rows the reader drops (memos, holds) still count when the file's slash-date order is
+    decided;
   - a CAMT booking date with extra characters after the day (`2026-02-031`) is read as that day; an empty or
     repeated `BookgDt` date lets the value date stand in; a file cut off right after a whole entry reads as complete;
   - the older `parseCamt` reads an entry without an amount as 0 and one without `CdtDbtInd` as money in;

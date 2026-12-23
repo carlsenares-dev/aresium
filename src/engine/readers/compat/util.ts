@@ -37,18 +37,29 @@ export function parseDateFlexible(input: string, slashOrder: SlashOrder | null =
   return new Date(NaN);
 }
 
-// The order of a file's slash dates, decided once from all of them: a first part above 12 anywhere means day-first,
-// a second part above 12 month-first, both at once null (the file contradicts itself); neither stays month-first.
-export function slashDateOrder(cells: readonly string[]): SlashOrder | null {
-  let dayFirst = false, monthFirst = false;
-  for (const cell of cells) {
-    const m = /^(\d{1,2})\/(\d{1,2})\//.exec(cell.trim());
+/**
+ * How a file's dates are read. `from`: its own dates decide, the person's answer, or neither ("default", the month first);
+ * left out when no date has a day and month to tell apart (years first). `conflict`: the position of the first cell that
+ * contradicts an earlier one; then no order fits (null).
+ */
+export type DateReading = { order: SlashOrder | null; from?: "file" | "answer" | "default"; conflict?: number };
+
+// Decided once from all of a file's date cells: a first part above 12 anywhere means day-first, a second part above 12
+// month-first. Only a file that shows neither takes the answer. Dates with dots are day-first as written.
+export function fileDateOrder(cells: readonly string[], answer?: SlashOrder): DateReading {
+  let shown: SlashOrder | undefined, slashes = false, dots = false;
+  for (const [position, cell] of cells.entries()) {
+    const m = /^(\d{1,2})([/.])(\d{1,2})\2/.exec(cell.trim());
     if (!m) continue;
-    if (+m[1] > 12) dayFirst = true;
-    if (+m[2] > 12) monthFirst = true;
+    if (m[2] === ".") { dots = true; continue; }
+    slashes = true;
+    const dayFirst = +m[1] > 12, monthFirst = +m[3] > 12;
+    if ((dayFirst && (monthFirst || shown === "month-first")) || (monthFirst && shown === "day-first")) return { order: null, conflict: position };
+    if (dayFirst || monthFirst) shown = dayFirst ? "day-first" : "month-first";
   }
-  if (dayFirst && monthFirst) return null;
-  return dayFirst ? "day-first" : "month-first";
+  if (shown) return { order: shown, from: "file" };
+  if (slashes) return answer ? { order: answer, from: "answer" } : { order: "month-first", from: "default" };
+  return dots ? { order: "day-first", from: "file" } : { order: "month-first" };
 }
 
 function calendarDay(year: number, month: number, day: number): Date {

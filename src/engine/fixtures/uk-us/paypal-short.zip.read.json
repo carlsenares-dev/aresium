@@ -1,0 +1,10 @@
+{
+  "error": {
+    "code": "unknown",
+    "message": "This PayPal file has no transaction codes or no gross and net amounts. Download the complete activity as CSV from PayPal.",
+    "details": {
+      "reason": "paypalShortLayout",
+      "member": "paypal-gb-short.csv"
+    }
+  }
+}

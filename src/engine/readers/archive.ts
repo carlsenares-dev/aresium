@@ -4,6 +4,7 @@ import { sameCurrency } from "./compat/util.js";
 import type { AccountDeclaration, Evidence, GroupedAmounts, MemberBooking, MonetaryComponent } from "./currency.js";
 import { differentDuplicate, type RefusalDetails } from "./errors.js";
 import { decodeBankFile } from "./decode.js";
+import { unplacedInArchive } from "./paypal-rows.js";
 import { BankFileError } from "./table.js";
 import type { BankFile, BankTxn } from "./types.js";
 import { sameAmount } from "./values.js";
@@ -78,10 +79,14 @@ function checkDuplicate(previous: BankTxn, txn: BankTxn, sameCurrency: boolean, 
 function archiveFile(files: readonly BankFile[], payments: Iterable<BankTxn>): BankFile {
   const statementProblems = files.flatMap((file) => file.statementProblems ?? []);
   const skippedBookedCount = files.reduce((n, file) => n + (file.skippedBookedCount ?? 0), 0);
+  // Every member's tables, also of one that only repeats bookings; two members with the same headings are one entry.
+  const tables = new Map(files.flatMap((file) => file.tables ?? []).map((table) =>
+    [JSON.stringify([table.header, table.separator, table.columns]), table]));
   return { ...files[0], transactions: bookingOrder([...payments]),
     skipped: files.reduce((n, file) => n + (file.skipped ?? 0), 0),
     ...(skippedBookedCount ? { skippedBookedCount } : {}),
-    ...(statementProblems.length ? { statementProblems } : {}) };
+    ...(statementProblems.length ? { statementProblems } : {}),
+    ...(tables.size ? { tables: [...tables.values()] } : {}) };
 }
 
 export function readArchive(texts: string[], read: (text: string) => BankFile): BankFile {
@@ -101,9 +106,27 @@ export function readArchive(texts: string[], read: (text: string) => BankFile): 
   return archiveFile(files.map(({ file }) => file), payments.values());
 }
 
-export function readArchiveEvidence(
-  members: readonly { name: string; text: string }[], read: (text: string) => Evidence,
-): Evidence {
+// How the dates of a ZIP's PayPal files were read, each file in its own order; the ZIP names an order only when they share
+// it. A file whose dates read both ways is refused: the person answers for one file, on its own.
+function archiveDates(files: readonly { name: string; read: Evidence }[]): Pick<BankFile, "dateOrder" | "dateOrderFrom"> {
+  const open = files.find(({ read }) => read.file.dateOrderFrom === "default");
+  if (open) {
+    throw new BankFileError("zipLayout", "The dates of a PayPal file inside this ZIP can be read in two ways. Import that file on its own.",
+      { reason: "paypalDateInArchive", member: open.name });
+  }
+  const orders = new Set(files.flatMap(({ read }) => read.file.dateOrder ?? []));
+  const from = files.flatMap(({ read }) => read.file.dateOrderFrom ?? []);
+  return { ...(orders.size === 1 ? { dateOrder: [...orders][0] } : {}),
+    ...(from.length ? { dateOrderFrom: from.includes("answer") ? "answer" as const : "file" as const } : {}) };
+}
+
+/** `paypal`: whether it is PayPal's file or a bank's; missing for one that is refused by itself. */
+export type ArchiveMember = { name: string; text: string; paypal?: boolean };
+
+export function readArchiveEvidence(members: readonly ArchiveMember[], read: (text: string) => Evidence): Evidence {
+  if (members.some(({ paypal }) => paypal === true) && members.some(({ paypal }) => paypal === false)) {
+    throw new BankFileError("zipAccounts", "The ZIP archive contains a PayPal file and a bank file. Import them separately.", { reason: "mixedArchive" });
+  }
   const files = [...members].sort((a, b) => a.name < b.name ? -1 : a.name > b.name ? 1 : 0).map(({ name, text }, position) => {
     try { return { name, position, read: read(text) }; }
     catch (error) {
@@ -113,6 +136,7 @@ export function readArchiveEvidence(
       throw error;
     }
   });
+  const dates = archiveDates(files);
   const declared = new Map<AccountDeclaration["kind"], string>();
   for (const { read, name } of files) for (const { kind, value, column, row } of read.declarations ?? []) {
     if (files.length === 1 && kind === "currency") continue;
@@ -125,7 +149,9 @@ export function readArchiveEvidence(
     return { ...only, members: new Map(only.file.transactions.map((row) => [row, { name: files[0].name, position: 0 }])), file: { ...only.file, transactions: bookingOrder(only.file.transactions) } };
   }
   if (files.some(({ read }) => read.file.needsLayout)) return layout();
-  if (!declared.has("identity")) {
+  // PayPal's files name no account: several of them count as one person's.
+  const paypal = files.every(({ read }) => read.file.format === "paypal");
+  if (!paypal && !declared.has("identity")) {
     const first = files[0];
     const booking = first.read.file.transactions[0]?.externalId;
     return accounts({ member: first.name, ...(booking === undefined ? {} : { booking }) });
@@ -169,10 +195,12 @@ export function readArchiveEvidence(
     return txn;
   });
   const suggestions = new Set(files.flatMap(({ read }) => read.suggestion ? [read.suggestion] : []));
-  const combined = archiveFile(files.map(({ read }) => read.file), transactions);
+  const { dateOrder: _, dateOrderFrom: __, ...combined } = archiveFile(files.map(({ read }) => read.file), transactions);
+  const unplaced = files.flatMap(({ read }) => read.unplaced ?? []);
   const declaringAccount = files.find(({ read }) => read.declarations?.some(({ kind }) => kind === "identity"))?.read.file.account;
   return {
-    file: { ...combined, ...(declaringAccount ? { account: declaringAccount } : {}) },
+    file: { ...combined, ...dates, ...(declaringAccount ? { account: declaringAccount } : {}) },
+    ...(unplaced.length ? { unplaced: unplacedInArchive(unplaced) } : {}),
     members: bookingMembers,
     stated, voters, balanceCodes, components, groupedAmounts, groupedIds, duplicates,
     statements: new Map(files.flatMap(({ read }) => [...read.statements])),

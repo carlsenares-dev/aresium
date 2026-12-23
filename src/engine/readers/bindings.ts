@@ -1,4 +1,4 @@
-import { DATE_FORMATS, decodeCurrencyCell, headerCodes, headerKey, monetaryHeading, parseDate } from "./values.js";
+import { ALL_DATE_FORMATS, decodeCurrencyCell, headerCodes, headerKey, monetaryHeading, parseDate } from "./values.js";
 import type { CsvLayout } from "./types.js";
 
 const generalLabels = ["currency", "currency code", "ccy", "währung", "waehrung", "payment currency",
@@ -69,7 +69,7 @@ export function currencyMap(
   const keys = header.map((heading) => headerKey(monetaryHeading(heading)));
   const qualifiers = header.map(headerCodes);
   const declared = profile ? profileRoles[profile] : undefined;
-  const dated = data.filter((row) => DATE_FORMATS.some((format) => parseDate(row[columns.date] ?? "", format) !== null));
+  const dated = data.filter((row) => ALL_DATE_FORMATS.some((format) => parseDate(row[columns.date] ?? "", format) !== null));
   const paymentColumns = columns.amount === undefined ? [columns.debit, columns.credit] : [columns.amount];
   const payments = paymentColumns.filter((i): i is number => i !== undefined);
   const components = [...(columns.fees ?? []), ...(columns.addAmounts ?? [])];
