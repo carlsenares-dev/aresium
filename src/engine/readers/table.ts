@@ -1,5 +1,5 @@
 import { dateConfirmation } from "./read.js";
-import { readCandidate } from "./candidate.js";
+import { readInFormats } from "./candidate.js";
 // Reading a CSV export with a layout: find the table under any account details the bank puts above it, then
 // turn each row into a payment. Rows without a readable date or amount (totals, "offen", empty lines) and rows
 // that are not booked yet are skipped and counted.
@@ -8,15 +8,15 @@ import { bookingIds } from "./ids.js";
 import { currencyCode, parseAmount as parseCellAmount } from "./compat/util.js";
 import { currencyCandidates, currencyMap, type CurrencyMap } from "./bindings.js";
 import { analyseCsvTable } from "./guess.js";
-import { readRowMoney, createRowResolver } from "./resolve-row.js";
+import { createRowResolver, paymentCell, readRowMoney } from "./resolve-row.js";
 import { findProfile, profileComponentHeading, profileLayout, type BankProfile } from "./profiles.js";
 import { declaredProfileCurrency } from "./bank-profiles.js";
 import { evidenceOf, readerOptions, statedCode, type Evidence, type MonetaryComponent, type ReaderOptions } from "./currency.js";
 import {
-  absolute, accountIdentity, addAmounts, amountInCurrency, cleanText, DATE_FORMATS, decodeCurrencyCell, headerCodes, headerCodesWithoutOptions, headerKey, monetaryFormatVote, negate, normalizeIban, readMonetaryCell,
+  absolute, accountIdentity, addAmounts, ALL_DATE_FORMATS, amountInCurrency, cleanText, DATE_FORMATS, decodeCurrencyCell, headerCodes, headerCodesWithoutOptions, headerKey, negate, normalizeIban, readMonetaryCell,
   parseAmountStrict, parseDate, sameAmount, sepaPaymentText,
 } from "./values.js";
-import type { BankAccount, BankFile, BankTxn, CsvLayout } from "./types.js";
+import type { BankAccount, BankFile, BankTable, BankTxn, CsvLayout } from "./types.js";
 
 import { BankFileError } from "./errors.js";
 export { BankFileError } from "./errors.js";
@@ -35,6 +35,12 @@ export function checkTable(text: string, separator = detectSeparator(text.trimSt
   const { rows, damaged } = inspectCsv(text, separator);
   if (damaged) throw new BankFileError("unknown", "The file has a broken or unfinished quoted field. Download it again.");
   return { separator, rows };
+}
+
+/** The table as `BankFile.tables` names it; `headerRow` -1: one without headings, which starts with its payments. */
+export function bankTable(rows: readonly string[][], headerRow: number, separator: Separator): BankTable {
+  if (headerRow >= 0) return { header: [...rows[headerRow]], separator };
+  return { header: [], separator, columns: rows.find((row) => row.some((cell) => cell.trim() !== ""))?.length ?? 0 };
 }
 
 export const withoutBom = (text: string): string => text.replace(/^\uFEFF/, "");
@@ -65,7 +71,7 @@ export function findTable(rows: string[][], layout: CsvLayout, options?: ReaderO
       && parseDate(cell(first, layout.columns.date), layout.dateFormat) !== null;
     if (fits) return -1;
     if (options && first && layout.columnCount === first.length && first.some((value) =>
-      DATE_FORMATS.some((format) => parseDate(value, format) !== null)) &&
+      ALL_DATE_FORMATS.some((format) => parseDate(value, format) !== null)) &&
       rows.some((row) => row.length === first.length && parseDate(cell(row, layout.columns.date), layout.dateFormat) !== null)) return -1;
     return null;
   }
@@ -126,6 +132,12 @@ export function hasBothMarks(values: readonly string[]): boolean {
   const marks = values.filter((v) => v.trim() !== "").map(signMark);
   return marks.every(Boolean) && marks.includes("debit") && marks.includes("credit");
 }
+
+// A line about the account, not a booking: "Endsaldo", "Beginning balance as of 09/01/2026", "Zwischensumme".
+// "Übertrag" is also the type of a transfer ("Übertrag / Überweisung", "Übertrag auf Tagesgeld"): it has to fill its cell.
+const ACCOUNT_LINE = /(?:^|\s)(?:(?:end|anfangs|schluss|tages)?saldo(?:vortrag)?|(?:end|anfangs)bestand|(?:zwischen|gesamt)?summe|(?:sub)?total|balance|kontostand|(?:brought|carried) forward)\b/i;
+const CARRIED_OVER = /^(?:saldo)?(?:ü|ue)bertrag(?: (?:(?:vom|per|zum) )?[\d./-]+)?:?$/i;
+const isAccountLine = (row: string[]) => ACCOUNT_LINE.test(cleanText(...row)) || row.some((value) => CARRIED_OVER.test(cleanText(value).normalize("NFC")));
 
 export function accountName(bank: string, iban?: string): string {
   return iban ? `${bank} ••${iban.slice(-4)}` : bank;
@@ -192,11 +204,15 @@ export function readCsv(text: string, layout: CsvLayout, options?: ReaderOptions
     return { format: "csv", transactions: [], needsLayout: dateConfirmation(rows, headerIndex, layout, checked, ["currency"], false, map) };
   }
   const [candidate] = currencyCandidates(layout, map);
-  const reading = readCandidate(() => readTableEvidence(rows, headerIndex, candidate.layout, checked, candidate.map), checked);
-  if (reading.numberAmbiguous) {
-    return { format: "csv", transactions: [], needsLayout: dateConfirmation(rows, headerIndex, layout, checked, ["numberFormat"], false, map, reading) };
-  }
-  return reading.file;
+  const { asks, readings: [first] } = readInFormats(candidate.layout, (layout) => readTableEvidence(rows, headerIndex, layout, checked, candidate.map), checked);
+  if (asks) return { format: "csv", transactions: [], needsLayout: dateConfirmation(rows, headerIndex, layout, checked, ["numberFormat"], false, map) };
+  return first.reading().file;
+}
+
+// Whether the bank says of this row that it isn't booked.
+export function excludedByStatus(row: string[], column: number | undefined, { skipStatus = [], keepStatus = [] }: Pick<CsvLayout, "skipStatus" | "keepStatus">): boolean {
+  const status = cell(row, column).toLowerCase(), has = (word: string) => status.includes(word.toLowerCase());
+  return column !== undefined && (skipStatus.some(has) || (keepStatus.length > 0 && !keepStatus.some(has)));
 }
 
 // Reads the rows below the header row (all rows when headerIndex is -1: a file without a header row).
@@ -225,8 +241,11 @@ export function readTableEvidence(
   const idFields: string[] = [];
   const groupedIdFields: string[] = [];
   const references: (string | undefined)[] = [];
+  const sourceRows: number[] = [];
   let skipped = 0;
   let unreadable = 0;
+  let unreadBookings = 0; // of those, the rows the file gives as a booking
+  let damagedAmounts = 0; // of those, the ones with something written as their amount
   let ownIban: string | undefined;
   let ownIbanRow: number | undefined;
   let ownIbanColumn: string | undefined;
@@ -248,30 +267,26 @@ export function readTableEvidence(
   const resolve = map ? createRowResolver(header, c, map, profileCode) : undefined;
   const groupedAmounts: { amount?: string; balance?: string }[] = [];
   const stated: (string | undefined)[] = [];
-  const commaGroups: boolean[] = [];
-  let decimalComma = false;
+  const amountCells: { row: number; value: string }[] = [];
   const vr = options && layout.idStyle === "vrbank";
   const idFormat = options ? layout.idNumberFormat ?? layout.numberFormat : layout.numberFormat;
   const parse = (value: string) => parseAmountStrict(value, idFormat);
-  const skip = (layout.skipStatus ?? []).map((s) => s.toLowerCase());
-  const keep = (layout.keepStatus ?? []).map((s) => s.toLowerCase());
   // BankFile holds one account. Refuse a second table rather than omit it or put its payments on the first.
   const dateHeader = headerIndex >= 0 ? headerKey(rows[headerIndex][c.date] ?? "") : "";
-  const datedRows = rows.slice(headerIndex + 1).filter((row) => DATE_FORMATS.some((f) => parseDate(cell(row, c.date), f) !== null));
+  const isDate = (value: string) => (options ? ALL_DATE_FORMATS : DATE_FORMATS).some((f) => parseDate(value, f) !== null);
+  const datedRows = rows.slice(headerIndex + 1).filter((row) => isDate(cell(row, c.date)));
   // Some banks omit consistently empty trailing fields (C24). A shorter payment row among otherwise whole
   // rows is damage; a final newline is optional and says nothing about whether a row is complete.
   const expectedWidth = Math.min(layout.columnCount ?? layout.header.length,
     datedRows.reduce((n, row) => Math.max(n, row.length), 0));
 
-  const excludedStatus = (status: string) => skip.some((s) => status.includes(s)) ||
-    (keep.length > 0 && !keep.some((s) => status.includes(s)));
-  const groupingAllowed = options && (layout.commaGrouping === undefined || layout.commaGrouping === "currency");
+  const groupingAllowed = options && layout.commaGrouping !== "decimal";
   const decimalCommaGroup = layout.commaGrouping === "decimal";
 
   for (let r = headerIndex + 1; r < rows.length; r++) {
     const row = rows[r];
     if (row.every((v) => v.trim() === "")) continue;
-    if (row.length < expectedWidth && DATE_FORMATS.some((f) => parseDate(cell(row, c.date), f) !== null)) {
+    if (row.length < expectedWidth && isDate(cell(row, c.date))) {
       throw new BankFileError("unknown", "A payment row is cut off or has missing columns. Download the file again.");
     }
     if (dateHeader && headerKey(cell(row, c.date)) === dateHeader) {
@@ -283,23 +298,34 @@ export function readTableEvidence(
       throw new BankFileError("unknown", "This file contains several payment tables or accounts. Export each account separately.");
     }
     const date = parseDate(cell(row, c.date), layout.dateFormat);
-    const status = cell(row, c.status).toLowerCase();
-    if (c.status !== undefined && excludedStatus(status)) { skipped++; continue; }
+    if (excludedByStatus(row, c.status, layout)) { skipped++; continue; }
     if (!date) {
       skipped++;
       const dateCell = cell(row, c.date);
       const notice = /^(offen|pending|vorgemerkt|--)$/.test(dateCell.toLowerCase())
         || /^(summe|total|saldo|anfangssaldo|endsaldo|alter kontostand|neuer kontostand)\b/i.test(cleanText(...row));
-      if (!notice && DATE_FORMATS.some((f) => parseDate(dateCell, f) !== null)) {
+      if (!notice && isDate(dateCell)) {
         throw new BankFileError("unknown", "The date column mixes incompatible formats. Check how its dates are written.");
       }
       if (!notice) unreadable++;
+      // A day that is no date beside an amount. Without any day the row is not booked, and other words are no booking.
+      if (options && !notice && /^\d/.test(dateCell) && readRowMoney(row, c, layout.numberFormat, decimalCommaGroup).payment.amount) unreadBookings++;
       continue;
     }
 
     const money = options ? readRowMoney(row, c, layout.numberFormat, decimalCommaGroup) : undefined;
     let amount = money ? money.payment.amount : bookingAmount(row, c, parse);
-    if (!amount) { skipped++; unreadable++; continue; }
+    if (money) {
+      const value = paymentCell(row, c, layout.numberFormat, money);
+      if (value !== undefined) amountCells.push({ row: r, value });
+    }
+    if (!amount || money?.damaged) {
+      skipped++;
+      unreadable++;
+      if (money?.damaged) damagedAmounts++;
+      if (money?.damaged || !isAccountLine(row)) unreadBookings++;
+      continue;
+    }
     const sign = cell(row, c.sign);
     const mark = signMark(sign);
     const signedBooking = (value: string) => {
@@ -312,9 +338,9 @@ export function readTableEvidence(
     const idMoney = options && idFormat !== layout.numberFormat ? readRowMoney(row, c, idFormat) : money;
     let idAmount = signedBooking(options ? bookingAmount(row, c, parse) ?? idMoney?.payment.amount ?? amount : amount);
     amount = signedBooking(amount);
-    const grouped = groupingAllowed && money?.payment.commaGrouped ? signedBooking(money.payment.commaGrouped) : undefined;
-    let groupedIdAmount = groupingAllowed && idMoney?.payment.commaGrouped
-      ? signedBooking(idMoney.payment.commaGrouped) : undefined;
+    const grouped = groupingAllowed && money?.payment.grouped ? signedBooking(money.payment.grouped) : undefined;
+    let groupedIdAmount = groupingAllowed && idMoney?.payment.grouped
+      ? signedBooking(idMoney.payment.grouped) : undefined;
     const pending: MonetaryComponent[] = [];
     for (const [component, indexes] of [["fee", c.fees], ["addAmount", c.addAmounts]] as const) {
       for (const j of indexes ?? []) {
@@ -325,7 +351,7 @@ export function readTableEvidence(
         if (idPart && (!matched || layout.profile !== matched.profile.id || matched.headerRow !== headerIndex ||
           profileComponentHeading(matched.profile, role, header[j] ?? "") ||
           headerCodes(header[j] ?? "").length === 0)) {
-          const groupedPart = groupingAllowed ? readMonetaryCell(value, idFormat).commaGrouped : undefined;
+          const groupedPart = groupingAllowed ? readMonetaryCell(value, idFormat).grouped : undefined;
           if (groupedIdAmount !== undefined || groupedPart !== undefined) {
             groupedIdAmount = addAmounts(groupedIdAmount ?? idAmount, signed(groupedPart ?? idPart));
           }
@@ -350,15 +376,15 @@ export function readTableEvidence(
         const column = unitCell.kind === "valid" ? header[unitColumn!] : header[j];
         const valueAmount = signed(parsed.amount);
         const currency = parsed.unit.kind === "conflicting" || codes.size > 1 ? null : [...codes][0];
-        pending.push({ amount: valueAmount, grouped: groupingAllowed && parsed.commaGrouped ? signed(parsed.commaGrouped) : undefined, currency, column, row: r, component });
+        pending.push({ amount: valueAmount, grouped: groupingAllowed && parsed.grouped ? signed(parsed.grouped) : undefined, currency, column, row: r, component });
       }
     }
     if (/^-?0\.0+$/.test(amount) && !pending.some((part) => !/^0\.0+$/.test(part.amount))) { skipped++; continue; }
 
     const code = resolve && money ? resolve(row, r, money, false, false).payment : undefined;
     const zeroWithComponents = pending.length > 0 && sameAmount(pending.reduce((net, part) =>
-      addAmounts(net, amountInCurrency({ amount: part.amount, commaGrouped: part.grouped }, code)!),
-      amountInCurrency({ amount, commaGrouped: grouped }, code)!), "0.00");
+      addAmounts(net, amountInCurrency({ amount: part.amount, grouped: part.grouped }, code)!),
+      amountInCurrency({ amount, grouped }, code)!), "0.00");
     if (zeroWithComponents && code && pending.every((part) => part.currency === undefined || part.currency === code)) {
       skipped++;
       continue;
@@ -391,12 +417,7 @@ export function readTableEvidence(
       stated.push(resolved.payment);
       balanceCodes.push(resolved.balance);
       components.push(pending);
-      groupedAmounts.push({ amount: grouped, balance: groupingAllowed ? money.balance.commaGrouped : undefined });
-      const indexes = [...(c.fees ?? []), ...(c.addAmounts ?? [])];
-      commaGroups.push(money.payment.commaGrouped !== undefined ||
-        indexes.some((index) => readMonetaryCell(cell(row, index), layout.numberFormat).commaGrouped !== undefined));
-      decimalComma ||= [money.payment.column, ...indexes].some((index) =>
-        monetaryFormatVote(cell(row, index), undefined, false) === "de");
+      groupedAmounts.push({ amount: grouped, balance: groupingAllowed ? money.balance.grouped : undefined });
     }
     const rowIban = c.accountIban !== undefined ? normalizeIban(cell(row, c.accountIban)) ?? undefined : undefined;
     const rowAccount = accountColumn >= 0 ? cell(row, accountColumn) : "";
@@ -438,6 +459,7 @@ export function readTableEvidence(
       idFields.push([date, idAmount, ...tail].join("|"));
       if (options) groupedIdFields.push([date, groupedIdAmount ?? idAmount, ...tail].join("|"));
     }
+    sourceRows.push(r);
     references.push(cell(row, c.reference).replace(/^'+|'+$/g, "") || undefined); // Amex writes 'AT123…'
   }
 
@@ -463,10 +485,14 @@ export function readTableEvidence(
     account,
     transactions: transactions.map((t, i) => ({ externalId: priorIds[i] ?? ids[i], ...t })),
     skipped,
+    ...(options && unreadBookings ? { skippedBookedCount: unreadBookings } : {}),
     layout,
+    ...(options ? { tables: [bankTable(rows, headerIndex, layout.separator)] } : {}),
   };
   const evidence = evidenceOf(file, stated, { suggestion: statedCode(layout.currency) });
   if (options) {
+    if (damagedAmounts) evidence.damagedAmounts = damagedAmounts;
+    evidence.sourceRows = new Map(file.transactions.map((row, i) => [row, sourceRows[i]]));
     evidence.declarations = ownIban && ownIbanRow !== undefined
       ? [...preamble, { kind: "identity", value: accountIdentity(ownIban), column: ownIbanColumn ?? "IBAN", row: ownIbanRow }]
       : preamble;
@@ -475,10 +501,7 @@ export function readTableEvidence(
       evidence.groupedIds = new Map(file.transactions.flatMap((row, i) =>
         priorIds[i] !== undefined || groupedIds[i] === row.externalId ? [] : [[row, groupedIds[i]]]));
     }
-    if (layout.commaGrouping === undefined) {
-      evidence.commaGroups = new Set(file.transactions.filter((_, i) => commaGroups[i]));
-      evidence.decimalComma = decimalComma;
-    }
+    evidence.amountCells = amountCells;
     evidence.groupedAmounts = new Map(file.transactions.flatMap((row, i) => {
       const grouped = groupedAmounts[i];
       return grouped.amount || grouped.balance ? [[row, grouped]] : [];

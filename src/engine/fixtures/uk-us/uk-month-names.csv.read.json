@@ -1,0 +1,327 @@
+{
+  "format": "csv",
+  "account": {
+    "name": "Bank",
+    "currency": "GBP"
+  },
+  "transactions": [
+    {
+      "externalId": "1def3cc69855bf35333cb186",
+      "bookingDate": "2026-11-13T00:00:00.000Z",
+      "amount": "-27.15",
+      "balance": "1604.89",
+      "currency": "GBP",
+      "description": "SAINSBURYS S/MKTS QUARZFORD GB",
+      "counterparty": null,
+      "raw": {
+        "Date": "13 Nov 2026",
+        "Transaction type": "Visa purchase",
+        "Description": "SAINSBURYS S/MKTS QUARZFORD GB",
+        "Paid out": "£27.15",
+        "Paid in": "",
+        "Balance": "£1,604.89"
+      },
+      "currencyEvidence": "stated"
+    },
+    {
+      "externalId": "a48ab8bcdbbd032e0380af70",
+      "bookingDate": "2026-11-02T00:00:00.000Z",
+      "amount": "-725.00",
+      "balance": "1632.04",
+      "currency": "GBP",
+      "description": "QUARZWAY LETTINGS RENT PAYMENT",
+      "counterparty": null,
+      "raw": {
+        "Date": "02 Nov 2026",
+        "Transaction type": "Standing order",
+        "Description": "QUARZWAY LETTINGS RENT PAYMENT",
+        "Paid out": "£725.00",
+        "Paid in": "",
+        "Balance": "£1,632.04"
+      },
+      "currencyEvidence": "stated"
+    },
+    {
+      "externalId": "193dd40dc70f9babead57a40",
+      "bookingDate": "2026-10-28T00:00:00.000Z",
+      "amount": "1580.00",
+      "balance": "2357.04",
+      "currency": "GBP",
+      "description": "QUARZLINE LTD SALARY",
+      "counterparty": null,
+      "raw": {
+        "Date": "28 Oct 2026",
+        "Transaction type": "Bank credit",
+        "Description": "QUARZLINE LTD SALARY",
+        "Paid out": "",
+        "Paid in": "£1,580.00",
+        "Balance": "£2,357.04"
+      },
+      "currencyEvidence": "stated"
+    },
+    {
+      "externalId": "7a2a4ae4fe7d08d7ad7abaee",
+      "bookingDate": "2026-10-23T00:00:00.000Z",
+      "amount": "-3.40",
+      "balance": "777.04",
+      "currency": "GBP",
+      "description": "COSTA COFFEE 43012 QUARZFORD GB",
+      "counterparty": null,
+      "raw": {
+        "Date": "23 Oct 2026",
+        "Transaction type": "Contactless Payment",
+        "Description": "COSTA COFFEE 43012 QUARZFORD GB",
+        "Paid out": "£3.40",
+        "Paid in": "",
+        "Balance": "£777.04"
+      },
+      "currencyEvidence": "stated"
+    },
+    {
+      "externalId": "7827ac14b35b7262f98874ed",
+      "bookingDate": "2026-10-23T00:00:00.000Z",
+      "amount": "-3.40",
+      "balance": "780.44",
+      "currency": "GBP",
+      "description": "COSTA COFFEE 43012 QUARZFORD GB",
+      "counterparty": null,
+      "raw": {
+        "Date": "23 Oct 2026",
+        "Transaction type": "Contactless Payment",
+        "Description": "COSTA COFFEE 43012 QUARZFORD GB",
+        "Paid out": "£3.40",
+        "Paid in": "",
+        "Balance": "£780.44"
+      },
+      "currencyEvidence": "stated"
+    },
+    {
+      "externalId": "03b49d6459166b85a03c9ad4",
+      "bookingDate": "2026-10-14T00:00:00.000Z",
+      "amount": "-58.00",
+      "balance": "783.84",
+      "currency": "GBP",
+      "description": "EDF ENERGY",
+      "counterparty": null,
+      "raw": {
+        "Date": "14 Oct 2026",
+        "Transaction type": "Direct debit",
+        "Description": "EDF ENERGY",
+        "Paid out": "£58.00",
+        "Paid in": "",
+        "Balance": "£783.84"
+      },
+      "currencyEvidence": "stated"
+    },
+    {
+      "externalId": "d20bc10101ecf47a1df21332",
+      "bookingDate": "2026-10-08T00:00:00.000Z",
+      "amount": "-6.49",
+      "balance": "841.84",
+      "currency": "GBP",
+      "description": "PAYPAL PAYMENT",
+      "counterparty": null,
+      "raw": {
+        "Date": "08 Oct 2026",
+        "Transaction type": "Direct debit",
+        "Description": "PAYPAL PAYMENT",
+        "Paid out": "£6.49",
+        "Paid in": "",
+        "Balance": "£841.84"
+      },
+      "currencyEvidence": "stated"
+    },
+    {
+      "externalId": "d394e0051d51e2ed546bb327",
+      "bookingDate": "2026-10-06T00:00:00.000Z",
+      "amount": "24.99",
+      "balance": "848.33",
+      "currency": "GBP",
+      "description": "ARGOS LTD QUARZFORD GB",
+      "counterparty": null,
+      "raw": {
+        "Date": "06 Oct 2026",
+        "Transaction type": "Visa credit",
+        "Description": "ARGOS LTD QUARZFORD GB",
+        "Paid out": "",
+        "Paid in": "£24.99",
+        "Balance": "£848.33"
+      },
+      "currencyEvidence": "stated"
+    },
+    {
+      "externalId": "a96c5d5c464f7948abcf41b8",
+      "bookingDate": "2026-10-01T00:00:00.000Z",
+      "amount": "-725.00",
+      "balance": "823.34",
+      "currency": "GBP",
+      "description": "QUARZWAY LETTINGS RENT PAYMENT",
+      "counterparty": null,
+      "raw": {
+        "Date": "01 Oct 2026",
+        "Transaction type": "Standing order",
+        "Description": "QUARZWAY LETTINGS RENT PAYMENT",
+        "Paid out": "£725.00",
+        "Paid in": "",
+        "Balance": "£823.34"
+      },
+      "currencyEvidence": "stated"
+    },
+    {
+      "externalId": "8d546af8934ef8b0fb5859fa",
+      "bookingDate": "2026-09-28T00:00:00.000Z",
+      "amount": "1580.00",
+      "balance": "1548.34",
+      "currency": "GBP",
+      "description": "QUARZLINE LTD SALARY",
+      "counterparty": null,
+      "raw": {
+        "Date": "28 Sep 2026",
+        "Transaction type": "Bank credit",
+        "Description": "QUARZLINE LTD SALARY",
+        "Paid out": "",
+        "Paid in": "£1,580.00",
+        "Balance": "£1,548.34"
+      },
+      "currencyEvidence": "stated"
+    },
+    {
+      "externalId": "0d4d3b02972bbdea7ae328de",
+      "bookingDate": "2026-09-21T00:00:00.000Z",
+      "amount": "-34.78",
+      "balance": "-31.66",
+      "currency": "GBP",
+      "description": "HOTEL QUARZBLICK QUARZSTADT DE EUR 40.00 AT 1.15",
+      "counterparty": null,
+      "raw": {
+        "Date": "21 Sep 2026",
+        "Transaction type": "Visa purchase",
+        "Description": "HOTEL QUARZBLICK QUARZSTADT DE EUR 40.00 AT 1.15",
+        "Paid out": "£34.78",
+        "Paid in": "",
+        "Balance": "£-31.66"
+      },
+      "currencyEvidence": "stated"
+    },
+    {
+      "externalId": "eecb0f488f6d276f561ad4a2",
+      "bookingDate": "2026-09-14T00:00:00.000Z",
+      "amount": "-58.00",
+      "balance": "3.12",
+      "currency": "GBP",
+      "description": "EDF ENERGY",
+      "counterparty": null,
+      "raw": {
+        "Date": "14 Sep 2026",
+        "Transaction type": "Direct debit",
+        "Description": "EDF ENERGY",
+        "Paid out": "£58.00",
+        "Paid in": "",
+        "Balance": "£3.12"
+      },
+      "currencyEvidence": "stated"
+    },
+    {
+      "externalId": "109279f2e5c632b582a652e3",
+      "bookingDate": "2026-09-08T00:00:00.000Z",
+      "amount": "-6.49",
+      "balance": "61.12",
+      "currency": "GBP",
+      "description": "PAYPAL PAYMENT",
+      "counterparty": null,
+      "raw": {
+        "Date": "08 Sep 2026",
+        "Transaction type": "Direct debit",
+        "Description": "PAYPAL PAYMENT",
+        "Paid out": "£6.49",
+        "Paid in": "",
+        "Balance": "£61.12"
+      },
+      "currencyEvidence": "stated"
+    },
+    {
+      "externalId": "9814b97880fb56b03e56b91d",
+      "bookingDate": "2026-09-03T00:00:00.000Z",
+      "amount": "-19.99",
+      "balance": "67.61",
+      "currency": "GBP",
+      "description": "WAITROSE 123 QUARZFORD GB",
+      "counterparty": null,
+      "raw": {
+        "Date": "03 Sep 2026",
+        "Transaction type": "Visa purchase",
+        "Description": "WAITROSE 123 QUARZFORD GB",
+        "Paid out": "£19.99",
+        "Paid in": "",
+        "Balance": "£67.61"
+      },
+      "currencyEvidence": "stated"
+    },
+    {
+      "externalId": "f3d63021e957d43186e3bd7f",
+      "bookingDate": "2026-09-01T00:00:00.000Z",
+      "amount": "-725.00",
+      "balance": "87.60",
+      "currency": "GBP",
+      "description": "QUARZWAY LETTINGS RENT PAYMENT",
+      "counterparty": null,
+      "raw": {
+        "Date": "01 Sep 2026",
+        "Transaction type": "Standing order",
+        "Description": "QUARZWAY LETTINGS RENT PAYMENT",
+        "Paid out": "£725.00",
+        "Paid in": "",
+        "Balance": "£87.60"
+      },
+      "currencyEvidence": "stated"
+    }
+  ],
+  "skipped": 0,
+  "layout": {
+    "version": 1,
+    "separator": ",",
+    "header": [
+      "Date",
+      "Transaction type",
+      "Description",
+      "Paid out",
+      "Paid in",
+      "Balance"
+    ],
+    "dateFormat": "DD MMM YYYY",
+    "numberFormat": "en",
+    "columns": {
+      "date": 0,
+      "debit": 3,
+      "credit": 4,
+      "text": [
+        2
+      ],
+      "kind": 1,
+      "balance": 5
+    }
+  },
+  "tables": [
+    {
+      "header": [
+        "Date",
+        "Transaction type",
+        "Description",
+        "Paid out",
+        "Paid in",
+        "Balance"
+      ],
+      "separator": ","
+    }
+  ],
+  "currencyCheck": {
+    "votes": {
+      "GBP": 15
+    },
+    "fileCurrency": "GBP",
+    "proposed": "GBP",
+    "proposedFrom": "file",
+    "proposedRows": 0
+  },
+  "encoding": "windows-1252"
+}

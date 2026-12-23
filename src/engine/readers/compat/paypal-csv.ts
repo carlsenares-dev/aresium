@@ -5,7 +5,7 @@
 // nothing double-counts. Bank-funding rows are kept but land in the excluded
 // "Transfer" category (they mirror the "PAYPAL EUROPE" debits on the bank side).
 import { parse } from "csv-parse/sync";
-import { currencyCode, parseAmount, parseDateFlexible, pick, slashDateOrder } from "./util.js";
+import { currencyCode, fileDateOrder, parseAmount, parseDateFlexible, pick, type DateReading, type SlashOrder } from "./util.js";
 import type { NormalizedTxn, ParsedFile } from "./types.js";
 import { ImportFileError } from "./errors.js";
 
@@ -30,10 +30,34 @@ const SKIP_TYPES = new Set([
   "Reserve Release",
 ]);
 
+// The holds PayPal publishes (T1500 to T1503) and the release that ends them (T1105), in lower case: no money moves, so they
+// are left out together, with reader options only. https://developer.paypal.com/reports/reference/t-codes
+const ENGLISH_HOLDS = new Set([
+  "general account hold", "account hold for open authorization", "account hold for ach deposit",
+  "hold on available balance", "temporary hold on available balance",
+  "reversal of general account hold",
+]);
+
 // Top-ups from the bank account that fund a purchase (they mirror the bank-side debit).
 const FUNDING_TYPE = /bankgutschrift auf paypal|bank deposit to pp account/i;
 
-export function parsePaypalCsv(content: string): ParsedFile {
+export const parsePaypalCsv = (content: string): ParsedFile => readPaypalRows(content).file;
+
+/**
+ * PayPal's payments, each with its position among the rows below the header, the rows left out for want of a transaction
+ * code, and how the file's dates are read.
+ */
+export type PaypalRows = {
+  file: ParsedFile;
+  positions: number[];
+  withoutId: Record<string, string>[];
+  dates: DateReading;
+};
+
+/** The caller's reader options. `answer`: which way round the person says the dates are, for a file that doesn't show it. */
+export type PaypalRowOptions = { answer?: SlashOrder };
+
+export function readPaypalRows(content: string, options?: PaypalRowOptions): PaypalRows {
   const rows = parse(content, {
     columns: true,
     skip_empty_lines: true,
@@ -42,7 +66,7 @@ export function parsePaypalCsv(content: string): ParsedFile {
   }) as Record<string, string>[];
 
   if (rows.length === 0) {
-    return { source: "paypal", account: { name: "PayPal", currency: "EUR" }, transactions: [] };
+    return { file: { source: "paypal", account: { name: "PayPal", currency: "EUR" }, transactions: [] }, positions: [], withoutId: [], dates: { order: null } };
   }
 
   const headers = Object.keys(rows[0]);
@@ -53,25 +77,25 @@ export function parsePaypalCsv(content: string): ParsedFile {
   }
 
   // Slash dates are day-first or month-first by the file's own dates (./util.ts).
-  const slashOrder = slashDateOrder(rows.map((row) => pick(row, COLS.date) ?? ""));
+  const dates = fileDateOrder(rows.map((row) => pick(row, COLS.date) ?? ""), options?.answer);
   let currency = "EUR";
-  const transactions: NormalizedTxn[] = [];
-  for (const row of rows) {
-    const id = pick(row, COLS.id);
-    if (!id) continue;
-
+  const transactions: NormalizedTxn[] = [], positions: number[] = [], withoutId: Record<string, string>[] = [];
+  for (const [position, row] of rows.entries()) {
     const impact = pick(row, COLS.impact) ?? "";
     const type = pick(row, COLS.type) || "PayPal";
     // Memo rows (authorisations, money requests) never moved the balance; holds net to zero.
     if (impact === "Memo" || impact === "Memo Item") continue;
-    if (SKIP_TYPES.has(type)) continue;
+    if (SKIP_TYPES.has(type) || (options && ENGLISH_HOLDS.has(type.toLowerCase()))) continue;
+    const id = pick(row, COLS.id);
+    if (!id) { withoutId.push(row); continue; }
 
     const ccy = currencyCode(pick(row, COLS.currency)) ?? "EUR";
     currency = ccy;
     const name = pick(row, COLS.name) || "";
+    positions.push(position);
     transactions.push({
       externalId: id,
-      bookingDate: parseDateFlexible(pick(row, COLS.date) ?? "", slashOrder),
+      bookingDate: parseDateFlexible(pick(row, COLS.date) ?? "", dates.order),
       amount: parseAmount(pick(row, COLS.net) ?? pick(row, COLS.gross) ?? "0"),
       currency: ccy,
       // Merchant name drives categorisation; fall back to the PayPal type. Bank-funding rows
@@ -83,5 +107,5 @@ export function parsePaypalCsv(content: string): ParsedFile {
     });
   }
 
-  return { source: "paypal", account: { name: "PayPal", currency }, transactions };
+  return { file: { source: "paypal", account: { name: "PayPal", currency }, transactions }, positions, withoutId, dates };
 }

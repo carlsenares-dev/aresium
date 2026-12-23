@@ -1,0 +1,322 @@
+{
+  "format": "csv",
+  "account": {
+    "name": "Bank",
+    "currency": "USD"
+  },
+  "transactions": [
+    {
+      "externalId": "bf7a29adcb73a62d358cedc9",
+      "bookingDate": "2026-10-24T00:00:00.000Z",
+      "valueDate": "2026-10-26T00:00:00.000Z",
+      "amount": "-98.00",
+      "currency": "USD",
+      "description": "PG&E WEBRECURRING",
+      "counterparty": null,
+      "raw": {
+        "Transaction Date": "10/24/2026",
+        "Post Date": "10/26/2026",
+        "Description": "PG&E WEBRECURRING",
+        "Category": "Bills & Utilities",
+        "Type": "Sale",
+        "Amount": "-98.00",
+        "Memo": ""
+      },
+      "currencyEvidence": "proposed"
+    },
+    {
+      "externalId": "573c3a9e7c4acb74ff2d62e6",
+      "bookingDate": "2026-10-21T00:00:00.000Z",
+      "valueDate": "2026-10-22T00:00:00.000Z",
+      "amount": "-5.25",
+      "currency": "USD",
+      "description": "STARBUCKS STORE 12345",
+      "counterparty": null,
+      "raw": {
+        "Transaction Date": "10/21/2026",
+        "Post Date": "10/22/2026",
+        "Description": "STARBUCKS STORE 12345",
+        "Category": "Food & Drink",
+        "Type": "Sale",
+        "Amount": "-5.25",
+        "Memo": ""
+      },
+      "currencyEvidence": "proposed"
+    },
+    {
+      "externalId": "738ca6f45dedf20725f48349",
+      "bookingDate": "2026-10-21T00:00:00.000Z",
+      "valueDate": "2026-10-22T00:00:00.000Z",
+      "amount": "-5.25",
+      "currency": "USD",
+      "description": "STARBUCKS STORE 12345",
+      "counterparty": null,
+      "raw": {
+        "Transaction Date": "10/21/2026",
+        "Post Date": "10/22/2026",
+        "Description": "STARBUCKS STORE 12345",
+        "Category": "Food & Drink",
+        "Type": "Sale",
+        "Amount": "-5.25",
+        "Memo": ""
+      },
+      "currencyEvidence": "proposed"
+    },
+    {
+      "externalId": "9fd3ebee4fc2c59763b2f317",
+      "bookingDate": "2026-10-19T00:00:00.000Z",
+      "valueDate": "2026-10-19T00:00:00.000Z",
+      "amount": "310.25",
+      "currency": "USD",
+      "description": "Payment Thank You-Mobile",
+      "counterparty": null,
+      "raw": {
+        "Transaction Date": "10/19/2026",
+        "Post Date": "10/19/2026",
+        "Description": "Payment Thank You-Mobile",
+        "Category": "",
+        "Type": "Payment",
+        "Amount": "310.25",
+        "Memo": ""
+      },
+      "currencyEvidence": "proposed"
+    },
+    {
+      "externalId": "20c6083299bcbe3170d0b32e",
+      "bookingDate": "2026-10-14T00:00:00.000Z",
+      "valueDate": "2026-10-15T00:00:00.000Z",
+      "amount": "20.00",
+      "currency": "USD",
+      "description": "TARGET 00012345",
+      "counterparty": null,
+      "raw": {
+        "Transaction Date": "10/14/2026",
+        "Post Date": "10/15/2026",
+        "Description": "TARGET 00012345",
+        "Category": "Shopping",
+        "Type": "Return",
+        "Amount": "20.00",
+        "Memo": ""
+      },
+      "currencyEvidence": "proposed"
+    },
+    {
+      "externalId": "1c9eca4b9aef823387dab0a7",
+      "bookingDate": "2026-10-10T00:00:00.000Z",
+      "valueDate": "2026-10-12T00:00:00.000Z",
+      "amount": "-109.50",
+      "currency": "USD",
+      "description": "HOTEL QUARZBLICK QUARZSTADT",
+      "counterparty": null,
+      "raw": {
+        "Transaction Date": "10/10/2026",
+        "Post Date": "10/12/2026",
+        "Description": "HOTEL QUARZBLICK QUARZSTADT",
+        "Category": "Travel",
+        "Type": "Sale",
+        "Amount": "-109.50",
+        "Memo": ""
+      },
+      "currencyEvidence": "proposed"
+    },
+    {
+      "externalId": "54049c7844daea8987dfe30f",
+      "bookingDate": "2026-10-08T00:00:00.000Z",
+      "valueDate": "2026-10-09T00:00:00.000Z",
+      "amount": "-3.99",
+      "currency": "USD",
+      "description": "PAYPAL *QUARZCLOUD",
+      "counterparty": null,
+      "raw": {
+        "Transaction Date": "10/08/2026",
+        "Post Date": "10/09/2026",
+        "Description": "PAYPAL *QUARZCLOUD",
+        "Category": "Shopping",
+        "Type": "Sale",
+        "Amount": "-3.99",
+        "Memo": ""
+      },
+      "currencyEvidence": "proposed"
+    },
+    {
+      "externalId": "4e86a74108d8ed101f8fbb6f",
+      "bookingDate": "2026-10-03T00:00:00.000Z",
+      "valueDate": "2026-10-05T00:00:00.000Z",
+      "amount": "-47.30",
+      "currency": "USD",
+      "description": "KROGER #123",
+      "counterparty": null,
+      "raw": {
+        "Transaction Date": "10/03/2026",
+        "Post Date": "10/05/2026",
+        "Description": "KROGER #123",
+        "Category": "Groceries",
+        "Type": "Sale",
+        "Amount": "-47.30",
+        "Memo": ""
+      },
+      "currencyEvidence": "proposed"
+    },
+    {
+      "externalId": "63d7f67e598460af71a91cc2",
+      "bookingDate": "2026-09-20T00:00:00.000Z",
+      "valueDate": "2026-09-22T00:00:00.000Z",
+      "amount": "-1180.00",
+      "currency": "USD",
+      "description": "PAYPAL *QUARTZ BIKES",
+      "counterparty": null,
+      "raw": {
+        "Transaction Date": "09/20/2026",
+        "Post Date": "09/22/2026",
+        "Description": "PAYPAL *QUARTZ BIKES",
+        "Category": "Shopping",
+        "Type": "Sale",
+        "Amount": "-1180.00",
+        "Memo": ""
+      },
+      "currencyEvidence": "proposed"
+    },
+    {
+      "externalId": "7cbe0c1e56485dbfbdd1f94f",
+      "bookingDate": "2026-09-18T00:00:00.000Z",
+      "valueDate": "2026-09-18T00:00:00.000Z",
+      "amount": "420.00",
+      "currency": "USD",
+      "description": "Payment Thank You-Mobile",
+      "counterparty": null,
+      "raw": {
+        "Transaction Date": "09/18/2026",
+        "Post Date": "09/18/2026",
+        "Description": "Payment Thank You-Mobile",
+        "Category": "",
+        "Type": "Payment",
+        "Amount": "420.00",
+        "Memo": ""
+      },
+      "currencyEvidence": "proposed"
+    },
+    {
+      "externalId": "d8e2c59accfe096b5ebf8354",
+      "bookingDate": "2026-09-16T00:00:00.000Z",
+      "valueDate": "2026-09-17T00:00:00.000Z",
+      "amount": "-72.40",
+      "currency": "USD",
+      "description": "WM SUPERCENTER #1234",
+      "counterparty": null,
+      "raw": {
+        "Transaction Date": "09/16/2026",
+        "Post Date": "09/17/2026",
+        "Description": "WM SUPERCENTER #1234",
+        "Category": "Groceries",
+        "Type": "Sale",
+        "Amount": "-72.40",
+        "Memo": ""
+      },
+      "currencyEvidence": "proposed"
+    },
+    {
+      "externalId": "d10d409099ea2e7b5297a299",
+      "bookingDate": "2026-09-12T00:00:00.000Z",
+      "valueDate": "2026-09-14T00:00:00.000Z",
+      "amount": "-151.75",
+      "currency": "USD",
+      "description": "COSTCO WHSE #0123",
+      "counterparty": null,
+      "raw": {
+        "Transaction Date": "09/12/2026",
+        "Post Date": "09/14/2026",
+        "Description": "COSTCO WHSE #0123",
+        "Category": "Groceries",
+        "Type": "Sale",
+        "Amount": "-151.75",
+        "Memo": ""
+      },
+      "currencyEvidence": "proposed"
+    },
+    {
+      "externalId": "007681c5fb7625e824bbe717",
+      "bookingDate": "2026-09-08T00:00:00.000Z",
+      "valueDate": "2026-09-09T00:00:00.000Z",
+      "amount": "-3.99",
+      "currency": "USD",
+      "description": "PAYPAL *QUARZCLOUD",
+      "counterparty": null,
+      "raw": {
+        "Transaction Date": "09/08/2026",
+        "Post Date": "09/09/2026",
+        "Description": "PAYPAL *QUARZCLOUD",
+        "Category": "Shopping",
+        "Type": "Sale",
+        "Amount": "-3.99",
+        "Memo": ""
+      },
+      "currencyEvidence": "proposed"
+    },
+    {
+      "externalId": "3fb60fa65a6d1551200a4028",
+      "bookingDate": "2026-09-02T00:00:00.000Z",
+      "valueDate": "2026-09-03T00:00:00.000Z",
+      "amount": "-45.10",
+      "currency": "USD",
+      "description": "TARGET 00012345",
+      "counterparty": null,
+      "raw": {
+        "Transaction Date": "09/02/2026",
+        "Post Date": "09/03/2026",
+        "Description": "TARGET 00012345",
+        "Category": "Shopping",
+        "Type": "Sale",
+        "Amount": "-45.10",
+        "Memo": ""
+      },
+      "currencyEvidence": "proposed"
+    }
+  ],
+  "skipped": 0,
+  "layout": {
+    "version": 1,
+    "separator": ",",
+    "header": [
+      "Transaction Date",
+      "Post Date",
+      "Description",
+      "Category",
+      "Type",
+      "Amount",
+      "Memo"
+    ],
+    "dateFormat": "MM/DD/YYYY",
+    "numberFormat": "en",
+    "columns": {
+      "date": 0,
+      "valueDate": 1,
+      "amount": 5,
+      "text": [
+        2
+      ],
+      "kind": 4
+    }
+  },
+  "tables": [
+    {
+      "header": [
+        "Transaction Date",
+        "Post Date",
+        "Description",
+        "Category",
+        "Type",
+        "Amount",
+        "Memo"
+      ],
+      "separator": ","
+    }
+  ],
+  "currencyCheck": {
+    "votes": {},
+    "fileCurrency": null,
+    "proposed": "USD",
+    "proposedFrom": "default",
+    "proposedRows": 14
+  },
+  "encoding": "utf-8"
+}

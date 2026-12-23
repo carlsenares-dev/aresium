@@ -7,7 +7,7 @@
 //
 // The changes the guess itself is unsure of come first (LayoutGuess.unsure); then the ones it has no proof against
 // (a credit card that lists purchases as positive amounts, say), so a confident wrong guess can still be corrected.
-import { PREVIEW_PAYMENTS, previewOf, readCandidate, type CompletedReading } from "./candidate.js";
+import { inNumberFormat, offeredLayout, PREVIEW_PAYMENTS, previewOf, readCandidate, readInFormats, type CompletedReading } from "./candidate.js";
 import { currencyCandidates, type CurrencyMap } from "./bindings.js";
 import { analyseCsv, analyseCsvTable, balanceFits, complementary, type AnalysedColumn } from "./guess.js";
 import { bankTableInput, dateConfirmation, detectBankFile, locateBankTable } from "./read.js";
@@ -28,6 +28,7 @@ import type { BankFile, BankTxn, CsvLayout, LayoutGuess } from "./types.js";
 // - counterparty: another text column is the other party
 // - valueDate: the booking date and the value date the other way round
 // - currency: another column labels the selected amount
+// - numberFormat: the amounts' commas and points the other way round (2,100 is 2100 or 2.10)
 export type ReadingReason = "dateFormat" | "debitCredit" | "amount" | "sign" | "invertSign" | "counterpartyText"
   | "counterparty" | "valueDate" | "currency" | "numberFormat";
 
@@ -45,7 +46,7 @@ export { PREVIEW_PAYMENTS } from "./candidate.js";
 
 // The order in which changes are offered, among the doubted ones and then among the rest.
 const ORDER: readonly ReadingReason[] = ["dateFormat", "debitCredit", "amount", "sign", "invertSign", "counterpartyText",
-  "counterparty", "valueDate"];
+  "counterparty", "valueDate", "numberFormat"];
 
 const OTHER_DAY_ORDER: Partial<Record<DateFormat, DateFormat>> = { "DD/MM/YYYY": "MM/DD/YYYY", "MM/DD/YYYY": "DD/MM/YYYY" };
 
@@ -65,7 +66,7 @@ function withColumns(layout: CsvLayout, change: Partial<CsvLayout["columns"]>): 
 
 // The other layouts worth showing for this guess, each with one change.
 function alternatives(
-  guess: LayoutGuess & { layout: CsvLayout }, columns: AnalysedColumn[], guessed: BankTxn[], options?: ReaderOptions, labelsOnly = false,
+  guess: LayoutGuess & { layout: CsvLayout }, columns: AnalysedColumn[], guessed: BankTxn[], options?: ReaderOptions, labelsOnly = false, otherLayout?: CsvLayout,
 ): Candidate[] {
   const layout = guess.layout, c = layout.columns;
   const unsure = new Set(guess.unsure);
@@ -127,6 +128,8 @@ function alternatives(
 
   if (c.valueDate !== undefined) offer("valueDate", withColumns(layout, { date: c.valueDate, valueDate: c.date }), unsure.has("date"));
 
+  if (otherLayout) offer("numberFormat", otherLayout, true);
+
   const rank = (x: Candidate) => (x.doubted ? 0 : ORDER.length) + ORDER.indexOf(x.reason);
   return out.map((x, i) => ({ x, i })).sort((a, b) => rank(a.x) - rank(b.x) || a.i - b.i).map(({ x }) => x);
 }
@@ -140,17 +143,25 @@ const average = (col: AnalysedColumn) => col.values.reduce((n, v) => n + v.lengt
 // What the person sees of a payment: its day, the other party, the text and the amount.
 const shown = (preview: BankTxn[]) => JSON.stringify(preview.map((t) => [t.bookingDate.slice(0, 10), t.counterparty ?? "", t.description, t.amount]));
 
-type Evaluated = { layout: CsvLayout; reason: ReadingReason | null; file: BankFile; currencyChoice?: boolean };
+type Evaluated = { layout: CsvLayout; reason: ReadingReason | null; file: BankFile; damagedAmounts?: number; currencyChoice?: boolean;
+  changed?: ReadonlySet<BankTxn> }; // the payments with another amount in the other number format, where the file leaves it open
 
 function offerReadings(candidates: Evaluated[], options?: ReaderOptions, inBookingOrder = false): FileReading[] {
-  // A candidate that loses rows another reads cannot read the whole file.
-  const most = Math.max(0, ...candidates.map(({ file }) => file.transactions.length));
+  // A candidate that loses rows another reads cannot read the whole file. A damaged amount is no such row: the column is
+  // right, and the reader counts the booking as unread. Nor, with reader options, is a damaged date that the value date
+  // would stand in for: the reading by value date must not push the others out.
+  const reads = ({ file, damagedAmounts = 0 }: Evaluated) => file.transactions.length + damagedAmounts;
+  const most = Math.max(0, ...candidates.filter(({ reason }) => !options || reason !== "valueDate")
+    .map(({ file }) => file.transactions.length));
   const offered: FileReading[] = [];
   const seen = new Set<string>();
-  for (const { layout, reason, file, currencyChoice } of candidates) {
+  for (const [i, candidate] of candidates.entries()) {
+    const { layout, reason, file, currencyChoice, changed } = candidate;
+    // The other number format keeps a place among the readings: only its amounts show a wrong thousandfold.
+    const places = MAX_READINGS - (candidates.slice(i + 1).some((later) => later.reason === "numberFormat") ? 1 : 0);
     if (!file.transactions.length || (!currencyChoice && reason !== "numberFormat" &&
-      (file.transactions.length < most || offered.length >= MAX_READINGS))) continue;
-    const presentation = previewOf(file, inBookingOrder);
+      (reads(candidate) < most || offered.length >= places))) continue;
+    const presentation = previewOf(file, inBookingOrder, changed);
     const key = options ? JSON.stringify([layout.columns.currency ?? null, layout.currencyByAmount, currencyChoice ? layout.columns.amount : null, file.transactions.map((t) =>
       [t.bookingDate, t.counterparty, t.description, t.amount, t.currency, t.currencyEvidence])]) : shown(presentation.preview);
     if (seen.has(key)) continue;
@@ -206,6 +217,10 @@ function readingsWithOptions(
     return evaluated.get(key);
   };
   const start = detected.headerRow;
+  // The columns the first reading takes its amounts from: what they contradict is on offer with it. A reading with another
+  // amount column is asked about when it is chosen.
+  let offered: string | undefined, formatOpen = false;
+  const amountColumns = ({ amount, debit, credit }: CsvLayout["columns"]) => [amount, debit, credit].sort().join();
   const bind = (layout: CsvLayout, confirmed = false) => layoutCurrencyMap(rows, start, layout, options, confirmed);
   const make = (layout: CsvLayout, reason: ReadingReason | null, map: CurrencyMap) =>
     currencyCandidates(layout, map).flatMap((candidate, i): Evaluated[] => {
@@ -215,24 +230,9 @@ function readingsWithOptions(
         const original = read({ ...candidate.layout, invertSign: false }, candidate.map);
         if (original && balanceFitsDirection(candidate.layout, original.file.transactions, original.balancesForInference())) return [];
       }
-      const main = { layout: candidate.layout, reason: i > 0 && reason === null ? "currency" as const : reason,
-        file: reading.file, currencyChoice: map.unsure };
-      if (!reading.numberAmbiguous) return [main];
-      main.layout = { ...main.layout, commaGrouping: "currency" };
-      if (reason !== null && reason !== "currency") return [main];
-      const otherFormat = candidate.layout.numberFormat === "de" ? "en" : "de";
-      for (const choice of [
-        { numberFormat: otherFormat, commaGrouping: "format" },
-        { numberFormat: candidate.layout.numberFormat, commaGrouping: "decimal" },
-      ] as const) {
-        const alternative: CsvLayout = { ...candidate.layout, ...choice,
-          idNumberFormat: candidate.layout.idNumberFormat ?? candidate.layout.numberFormat };
-        const other = read(alternative, candidate.map);
-        if (other?.file.transactions.length !== reading.file.transactions.length ||
-          other.file.transactions.every((row, i) => row.amount === reading.file.transactions[i].amount)) continue;
-        return [main, { layout: alternative, reason: "numberFormat", file: other.file, currencyChoice: map.unsure }];
-      }
-      return [main];
+      return [{ layout: offered === amountColumns(candidate.layout.columns) ? offeredLayout(candidate.layout, reading) : candidate.layout, reason: i > 0 && reason === null ? "currency" : reason,
+        file: reading.file, damagedAmounts: reading.damagedAmounts, currencyChoice: map.unsure,
+        ...(formatOpen && (reason === null || reason === "numberFormat") ? { changed: reading.numbers.changed } : {}) }];
     });
 
   if (detected.layout) {
@@ -240,19 +240,28 @@ function readingsWithOptions(
     const layout = detected.profile && detected.layout.profile === "volksbank" && start === 0
       ? { ...detected.layout, idStyle: "vrbank" as const } : detected.layout;
     const otherDate = detected.dateAmbiguous && OTHER_DAY_ORDER[layout.dateFormat];
-    const candidates = make(layout, null, map);
-    if (!map.unsure && !detected.dateAmbiguous && !candidates.some(({ layout }) => layout.commaGrouping !== detected.layout?.commaGrouping)) return [];
-    if (otherDate) {
-      const other = { ...layout, dateFormat: otherDate };
-      candidates.push(...make(other, "dateFormat", map));
-    }
+    const candidates = currencyCandidates(layout, map).flatMap((candidate, i): Evaluated[] => {
+      try {
+        const { asks, readings } = readInFormats(candidate.layout, (at) => readTableEvidence(rows, start, at, options, candidate.map), options);
+        formatOpen ||= asks;
+        return readings.map((read, n) => {
+          const reading = read.reading();
+          return { layout: offeredLayout(read.layout, reading), reason: n > 0 ? "numberFormat" : i > 0 ? "currency" : null, file: reading.file,
+            damagedAmounts: reading.damagedAmounts, currencyChoice: map.unsure, ...(asks ? { changed: reading.numbers.changed } : {}) };
+        });
+      } catch (error) { if (!(error instanceof BankFileError)) throw error; return []; }
+    });
+    if (!map.unsure && !detected.dateAmbiguous && !formatOpen) return [];
+    if (otherDate) candidates.push(...make({ ...inNumberFormat(layout, candidates[0]?.layout.numberFormat ?? layout.numberFormat), dateFormat: otherDate }, "dateFormat", map));
     return offerReadings(candidates, options, inBookingOrder);
   }
 
-  const { guess, columns, payments, reading, bindings, unbound, labelsOnly } = analyseCsvTable(table, options);
+  const { guess, columns, payments, reading, bindings, unbound, labelsOnly, otherLayout, readWith } = analyseCsvTable(table, options);
   if (!guess.layout || !reading || !bindings || !unbound) return [];
   const primary = guess.layout;
-  evaluated.set(JSON.stringify(primary), reading);
+  formatOpen = otherLayout !== undefined;
+  offered = amountColumns(primary.columns);
+  evaluated.set(JSON.stringify(readWith), reading);
   const primaryReadings = make(unbound, null, bindings);
   const amountChanges = columns.filter((col) => col.kind === "amount" && !usedColumns(primary).has(col.index))
     .map((col) => withColumns(unbound, { amount: col.index, debit: undefined, credit: undefined }))
@@ -260,7 +269,7 @@ function readingsWithOptions(
       const bound = bind(layout);
       return bound.scopedColumns.has(layout.columns.amount!) ? make(layout, "amount", bound) : [];
     });
-  const extra = alternatives({ ...guess, layout: unbound }, columns, payments, options, labelsOnly)
+  const extra = alternatives({ ...guess, layout: unbound }, columns, payments, options, labelsOnly, otherLayout)
     .flatMap(({ layout, reason }) => make(layout, reason, bind(layout)));
   return offerReadings([...primaryReadings, ...amountChanges, ...extra],
     options, inBookingOrder);

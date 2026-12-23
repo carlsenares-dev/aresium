@@ -24,6 +24,7 @@ import { homeCents } from "./phone-ledger.js";
 // https://developer.paypal.com/docs/transaction-search/transaction-event-codes/
 const ENGLISH_FUNDING = new Set([
   "bank deposit to pp account",
+  "bank deposit to pp account (obselete)", // PayPal's spelling (hledger's rules for its 2018 download)
   "general card deposit",
   "general credit card deposit",
   "bank deposit to paypal account",
@@ -49,14 +50,17 @@ export function isPaypalBankFunding(t: { description: string; raw?: unknown }): 
 // https://developer.paypal.com/docs/transaction-search/transaction-event-codes/.
 // Activity exports also call the latter "User Initiated Withdrawal". T0401 auto-sweep and T0402 Hyperwallet
 // are not user-initiated bank withdrawals; neither are ATM/card withdrawals or withdrawal fees.
+// PayPal writes T0400 with a dash or a colon ("General withdrawal: bank account"), and in downloads also as "General
+// Withdrawal" alone. A withdrawal to anything else says so after those words.
 const BANK_WITHDRAWALS = new Set([
   "von nutzer eingeleitete abbuchung", "user initiated withdrawal", "manual withdrawal", "general withdrawal bank account",
+  "general withdrawal",
 ]);
 
 /** Money moving from PayPal to the person's bank, regardless of the export's status or amount sign. */
 export function isPaypalBankWithdrawal(t: { description: string; raw?: unknown }): boolean {
-  return [t.description, field(t.raw, ["Typ", "Type", "Beschreibung"])].some((value) =>
-    BANK_WITHDRAWALS.has(plain(value).replace(/[–—]/gu, "-").replace(/\s*-\s*/gu, " ")));
+  return [t.description, field(t.raw, ["Typ", "Type", "Beschreibung", "Description"])].some((value) =>
+    BANK_WITHDRAWALS.has(plain(value).replace(/[–—:]/gu, "-").replace(/\s*-\s*/gu, " ")));
 }
 
 const CONVERSION_TYPES = new Set(["Allgemeine Währungsumrechnung", "General Currency Conversion"]);
@@ -80,18 +84,19 @@ function field(raw: unknown, keys: string[]): string | undefined {
   return undefined;
 }
 
-const isConversion = (row: ConversionRow) => CONVERSION_TYPES.has(field(row.raw, TYPE_KEYS) ?? "");
+/** One of the two rows by which PayPal pays a purchase in another currency. */
+export const isPaypalConversion = (row: { raw?: unknown }): boolean => CONVERSION_TYPES.has(field(row.raw, TYPE_KEYS) ?? "");
 
 /** The purchase a currency conversion row names (its related transaction code); undefined for any other row. */
 export const conversionReference = (row: { raw?: unknown }): string | undefined =>
-  isConversion(row) ? field(row.raw, RELATED_KEYS) : undefined;
+  isPaypalConversion(row) ? field(row.raw, RELATED_KEYS) : undefined;
 
 function conversionPlan<T extends ConversionRow>(rows: readonly T[], scope: (row: T) => string = () => "") {
   const key = (row: T, id: string) => JSON.stringify([scope(row), id]);
   const eurLegByPurchase = new Map<string, T>();
   const conversionsByPurchase = new Map<string, T[]>();
   for (const row of rows) {
-    if (!isConversion(row)) continue;
+    if (!isPaypalConversion(row)) continue;
     const reference = field(row.raw, RELATED_KEYS);
     if (!reference) continue;
     const purchase = key(row, reference);
@@ -104,7 +109,7 @@ function conversionPlan<T extends ConversionRow>(rows: readonly T[], scope: (row
   const sets = new Map<T, { eurLeg: T; legs: T[] }>();
   const unmatched: string[] = [];
   for (const row of rows) {
-    if (isEuro(row.currency) || isConversion(row) || !row.externalId) continue;
+    if (isEuro(row.currency) || isPaypalConversion(row) || !row.externalId) continue;
     const purchase = key(row, row.externalId);
     const eurLeg = eurLegByPurchase.get(purchase);
     if (!eurLeg) { unmatched.push(row.externalId); continue; }

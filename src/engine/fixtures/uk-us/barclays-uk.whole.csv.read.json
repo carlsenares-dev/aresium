@@ -1,0 +1,341 @@
+{
+  "format": "csv",
+  "account": {
+    "name": "Bank",
+    "currency": "GBP"
+  },
+  "transactions": [
+    {
+      "externalId": "a345c5170a68ce3fd373c31f",
+      "bookingDate": "2026-10-30T00:00:00.000Z",
+      "amount": "-17.25",
+      "currency": "GBP",
+      "description": "SAINSBURYS S/MKTS ON 29 OCT BCC",
+      "counterparty": null,
+      "raw": {
+        "Number": "0",
+        "Date": "30/10/2026",
+        "Account": "20-00-00 12345678",
+        "Amount": "-17.25",
+        "Subcategory": "Card Purchase",
+        "Memo": "SAINSBURYS S/MKTS     \tON 29 OCT BCC"
+      },
+      "currencyEvidence": "proposed"
+    },
+    {
+      "externalId": "1aec90046232771c8f641639",
+      "bookingDate": "2026-10-28T00:00:00.000Z",
+      "amount": "1380.00",
+      "currency": "GBP",
+      "description": "QUARZLINE LTD SALARY BGC",
+      "counterparty": null,
+      "raw": {
+        "Number": "0",
+        "Date": "28/10/2026",
+        "Account": "20-00-00 12345678",
+        "Amount": "1380",
+        "Subcategory": "Counter Credit",
+        "Memo": "QUARZLINE LTD         \tSALARY BGC"
+      },
+      "currencyEvidence": "proposed"
+    },
+    {
+      "externalId": "ec82875c5bca65ff8b375ac2",
+      "bookingDate": "2026-10-20T00:00:00.000Z",
+      "amount": "-75.00",
+      "currency": "GBP",
+      "description": "ALEX EXAMPLE TICKETS FT",
+      "counterparty": null,
+      "raw": {
+        "Number": "0",
+        "Date": "20/10/2026",
+        "Account": "20-00-00 12345678",
+        "Amount": "-75",
+        "Subcategory": "Funds Transfer",
+        "Memo": "ALEX EXAMPLE          \tTICKETS FT"
+      },
+      "currencyEvidence": "proposed"
+    },
+    {
+      "externalId": "2d04f60cb75ad44ecb6dd4f7",
+      "bookingDate": "2026-10-15T00:00:00.000Z",
+      "amount": "-32.50",
+      "currency": "GBP",
+      "description": "THAMES WATER TW0000123456 DDR",
+      "counterparty": null,
+      "raw": {
+        "Number": "0",
+        "Date": "15/10/2026",
+        "Account": "20-00-00 12345678",
+        "Amount": "-32.5",
+        "Subcategory": "Direct Debit",
+        "Memo": "THAMES WATER          \tTW0000123456 DDR"
+      },
+      "currencyEvidence": "proposed"
+    },
+    {
+      "externalId": "617f5e0aeaa7859c968c3cb7",
+      "bookingDate": "2026-10-13T00:00:00.000Z",
+      "amount": "-2.80",
+      "currency": "GBP",
+      "description": "TFL TRAVEL CH ON 12 OCT CPM",
+      "counterparty": null,
+      "raw": {
+        "Number": "0",
+        "Date": "13/10/2026",
+        "Account": "20-00-00 12345678",
+        "Amount": "-2.8",
+        "Subcategory": "Contactless Card Purchase",
+        "Memo": "TFL TRAVEL CH         \tON 12 OCT CPM"
+      },
+      "currencyEvidence": "proposed"
+    },
+    {
+      "externalId": "7867059f326108448b9a0282",
+      "bookingDate": "2026-10-13T00:00:00.000Z",
+      "amount": "-2.80",
+      "currency": "GBP",
+      "description": "TFL TRAVEL CH ON 12 OCT CPM",
+      "counterparty": null,
+      "raw": {
+        "Number": "0",
+        "Date": "13/10/2026",
+        "Account": "20-00-00 12345678",
+        "Amount": "-2.8",
+        "Subcategory": "Contactless Card Purchase",
+        "Memo": "TFL TRAVEL CH         \tON 12 OCT CPM"
+      },
+      "currencyEvidence": "proposed"
+    },
+    {
+      "externalId": "d9c7461200c91210cf8e588d",
+      "bookingDate": "2026-10-08T00:00:00.000Z",
+      "amount": "-4.49",
+      "currency": "GBP",
+      "description": "PAYPAL PAYMENT 4QUARZFICT0001 DDR",
+      "counterparty": null,
+      "raw": {
+        "Number": "0",
+        "Date": "08/10/2026",
+        "Account": "20-00-00 12345678",
+        "Amount": "-4.49",
+        "Subcategory": "Direct Debit",
+        "Memo": "PAYPAL PAYMENT        \t4QUARZFICT0001 DDR"
+      },
+      "currencyEvidence": "proposed"
+    },
+    {
+      "externalId": "178fb39594e02293ad3346e7",
+      "bookingDate": "2026-10-06T00:00:00.000Z",
+      "amount": "20.00",
+      "currency": "GBP",
+      "description": "NEXT RETAIL LTD ON 05 OCT BCC",
+      "counterparty": null,
+      "raw": {
+        "Number": "0",
+        "Date": "06/10/2026",
+        "Account": "20-00-00 12345678",
+        "Amount": "20",
+        "Subcategory": "Counter Credit",
+        "Memo": "NEXT RETAIL LTD       \tON 05 OCT BCC"
+      },
+      "currencyEvidence": "proposed"
+    },
+    {
+      "externalId": "3b80130f2c4ebca60870cbdb",
+      "bookingDate": "2026-10-01T00:00:00.000Z",
+      "amount": "-600.00",
+      "currency": "GBP",
+      "description": "QUARZWAY LETTINGS MONTHLY RENT STO",
+      "counterparty": null,
+      "raw": {
+        "Number": "0",
+        "Date": "01/10/2026",
+        "Account": "20-00-00 12345678",
+        "Amount": "-600",
+        "Subcategory": "Funds Transfer",
+        "Memo": "QUARZWAY LETTINGS     \tMONTHLY RENT STO"
+      },
+      "currencyEvidence": "proposed"
+    },
+    {
+      "externalId": "b06e7da01f19148a73adf313",
+      "bookingDate": "2026-09-28T00:00:00.000Z",
+      "amount": "1380.00",
+      "currency": "GBP",
+      "description": "QUARZLINE LTD SALARY BGC",
+      "counterparty": null,
+      "raw": {
+        "Number": "0",
+        "Date": "28/09/2026",
+        "Account": "20-00-00 12345678",
+        "Amount": "1380",
+        "Subcategory": "Counter Credit",
+        "Memo": "QUARZLINE LTD         \tSALARY BGC"
+      },
+      "currencyEvidence": "proposed"
+    },
+    {
+      "externalId": "4ad905f72c13be24e46862fc",
+      "bookingDate": "2026-09-23T00:00:00.000Z",
+      "amount": "-25.86",
+      "currency": "GBP",
+      "description": "QUARZBAHN QUARZSTADT EUR 30.00 ON 21 SEP BCC",
+      "counterparty": null,
+      "raw": {
+        "Number": "0",
+        "Date": "23/09/2026",
+        "Account": "20-00-00 12345678",
+        "Amount": "-25.86",
+        "Subcategory": "Card Purchase",
+        "Memo": "QUARZBAHN QUARZSTADT  \tEUR 30.00 ON 21 SEP BCC"
+      },
+      "currencyEvidence": "proposed"
+    },
+    {
+      "externalId": "43ca5aca73ee620708d7e113",
+      "bookingDate": "2026-09-18T00:00:00.000Z",
+      "amount": "-50.00",
+      "currency": "GBP",
+      "description": "NEXT RETAIL LTD ON 17 SEP BCC",
+      "counterparty": null,
+      "raw": {
+        "Number": "0",
+        "Date": "18/09/2026",
+        "Account": "20-00-00 12345678",
+        "Amount": "-50",
+        "Subcategory": "Card Purchase",
+        "Memo": "NEXT RETAIL LTD       \tON 17 SEP BCC"
+      },
+      "currencyEvidence": "proposed"
+    },
+    {
+      "externalId": "81155d01223b4b3e1f0b696b",
+      "bookingDate": "2026-09-15T00:00:00.000Z",
+      "amount": "-32.50",
+      "currency": "GBP",
+      "description": "THAMES WATER TW0000123456 DDR",
+      "counterparty": null,
+      "raw": {
+        "Number": "0",
+        "Date": "15/09/2026",
+        "Account": "20-00-00 12345678",
+        "Amount": "-32.5",
+        "Subcategory": "Direct Debit",
+        "Memo": "THAMES WATER          \tTW0000123456 DDR"
+      },
+      "currencyEvidence": "proposed"
+    },
+    {
+      "externalId": "4c3fef477bc58d2904981a46",
+      "bookingDate": "2026-09-09T00:00:00.000Z",
+      "amount": "-4.49",
+      "currency": "GBP",
+      "description": "PAYPAL PAYMENT 4QUARZFICT0001 DDR",
+      "counterparty": null,
+      "raw": {
+        "Number": "0",
+        "Date": "09/09/2026",
+        "Account": "20-00-00 12345678",
+        "Amount": "-4.49",
+        "Subcategory": "Direct Debit",
+        "Memo": "PAYPAL PAYMENT        \t4QUARZFICT0001 DDR"
+      },
+      "currencyEvidence": "proposed"
+    },
+    {
+      "externalId": "054513c1813a80ee7a72608c",
+      "bookingDate": "2026-09-07T00:00:00.000Z",
+      "amount": "-2.90",
+      "currency": "GBP",
+      "description": "GREGGS PLC ON 05 SEP CPM",
+      "counterparty": null,
+      "raw": {
+        "Number": "0",
+        "Date": "07/09/2026",
+        "Account": "20-00-00 12345678",
+        "Amount": "-2.9",
+        "Subcategory": "Contactless Card Purchase",
+        "Memo": "GREGGS PLC            \tON 05 SEP CPM"
+      },
+      "currencyEvidence": "proposed"
+    },
+    {
+      "externalId": "a408d0d385959d04896dd97c",
+      "bookingDate": "2026-09-03T00:00:00.000Z",
+      "amount": "-28.40",
+      "currency": "GBP",
+      "description": "WAITROSE 123 ON 02 SEP BCC",
+      "counterparty": null,
+      "raw": {
+        "Number": "0",
+        "Date": "03/09/2026",
+        "Account": "20-00-00 12345678",
+        "Amount": "-28.4",
+        "Subcategory": "Card Purchase",
+        "Memo": "WAITROSE 123          \tON 02 SEP BCC"
+      },
+      "currencyEvidence": "proposed"
+    },
+    {
+      "externalId": "e7e8e22a88268e222a433882",
+      "bookingDate": "2026-09-01T00:00:00.000Z",
+      "amount": "-600.00",
+      "currency": "GBP",
+      "description": "QUARZWAY LETTINGS MONTHLY RENT STO",
+      "counterparty": null,
+      "raw": {
+        "Number": "0",
+        "Date": "01/09/2026",
+        "Account": "20-00-00 12345678",
+        "Amount": "-600",
+        "Subcategory": "Funds Transfer",
+        "Memo": "QUARZWAY LETTINGS     \tMONTHLY RENT STO"
+      },
+      "currencyEvidence": "proposed"
+    }
+  ],
+  "skipped": 0,
+  "layout": {
+    "version": 1,
+    "separator": ",",
+    "header": [
+      "Number",
+      "Date",
+      "Account",
+      "Amount",
+      "Subcategory",
+      "Memo"
+    ],
+    "dateFormat": "DD/MM/YYYY",
+    "numberFormat": "en",
+    "columns": {
+      "date": 1,
+      "amount": 3,
+      "text": [
+        5
+      ]
+    }
+  },
+  "tables": [
+    {
+      "header": [
+        "Number",
+        "Date",
+        "Account",
+        "Amount",
+        "Subcategory",
+        "Memo"
+      ],
+      "separator": ","
+    }
+  ],
+  "currencyCheck": {
+    "votes": {},
+    "fileCurrency": null,
+    "proposed": "GBP",
+    "proposedFrom": "default",
+    "proposedRows": 17
+  },
+  "encoding": "utf-8"
+}

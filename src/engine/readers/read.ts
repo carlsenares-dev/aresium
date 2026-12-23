@@ -1,12 +1,13 @@
 // One entry for any bank file: decode the bytes, find the format, read it.
 // Order: CAMT (XML), MT940, PayPal CSV, a layout the person confirmed before, a known bank layout, and last an
 // unknown CSV, whose guessed layout comes back for the person to confirm (nothing is imported until then).
-import { firstReadableBinding, previewOf, readCandidate, type CompletedReading } from "./candidate.js";
+import { firstReadableBinding, offeredLayout, previewOf, readCandidate, readInFormats } from "./candidate.js";
 import { currencyCandidates, type CurrencyMap } from "./bindings.js";
 import { archiveBankMembers, archiveBankTexts, readArchive, readArchiveEvidence } from "./archive.js";
 import { isZip, unzipBankEntries, unzipBankFile } from "./zip.js";
 import { isXlsx, xlsxTableText } from "./xlsx.js";
-import { parsePaypalCsv } from "./paypal.js";
+import { readPaypalCsv } from "./paypal.js";
+import { unplacedRows, type UnplacedRows } from "./paypal-rows.js";
 import { COLS as VR_COLUMNS, parseVrBankCsv } from "./compat/vrbank-csv.js";
 import { COLS as PAYPAL_COLUMNS } from "./compat/paypal-csv.js";
 import { pick } from "./compat/util.js";
@@ -20,7 +21,7 @@ import { analyseCsvTable, findTableStart, guessCsvLayout } from "./guess.js";
 import { withOccurrences } from "./ids.js";
 import { readMt940, readMt940Evidence } from "./mt940.js";
 import { BANK_PROFILES, findProfile, profileCurrencyMap, profileDateAmbiguous, profileLayout, type BankProfile } from "./profiles.js";
-import { accountName, BankFileError, checkedCsvRows, findTable, layoutCurrencyMap, readTable, readTableEvidence, withoutBom, type CheckedTable } from "./table.js";
+import { accountName, BankFileError, bankTable, checkedCsvRows, findTable, layoutCurrencyMap, readTable, readTableEvidence, withoutBom, type CheckedTable } from "./table.js";
 import {
   decodeCurrencyCell, headerKey, isNegative, negate, normalizeIban, parseAmountStrict, parseDate,
 } from "./values.js";
@@ -34,11 +35,21 @@ export type Detection =
   | { format: "csv"; separator: Separator; headerRow: number; layout?: CsvLayout; profile?: { id: string; bank: string }; dateAmbiguous?: boolean }
   | { format: "unknown"; reason: "empty" | "zip" | "xml" | "noTable" };
 
-const isPaypalHeader = (row: string[]) => {
+const isPaypalHeader = (row: readonly string[]) => {
   const keys = new Set(row.map(headerKey));
   return (keys.has("transaktionscode") || keys.has("transactionid"))
     && ["netto", "net", "brutto", "gross"].some((k) => keys.has(k));
 };
+
+// The ten columns that PayPal's short downloads have in common. Neither has both a transaction code and a gross or net
+// amount, so a payment has no id and its deposits can't be told from its purchases.
+const PAYPAL_SHORT_COLUMNS = ["date", "time", "timezone", "name", "type", "status", "currency", "amount", "receiptid", "balance"];
+
+/** Whether a header row is one of PayPal's short layouts, which reader options refuse: all their columns together. */
+export function isPaypalShortLayout(header: readonly string[]): boolean {
+  const keys = new Set(header.map(headerKey));
+  return PAYPAL_SHORT_COLUMNS.every((key) => keys.has(key)) && !isPaypalHeader(header);
+}
 
 // A saved layout fits when one of the first lines equals its header row (or, for a layout without a header row,
 // when the first row has its width and a date in its date column). Layouts with a header row are tried first.
@@ -89,6 +100,8 @@ function sniffBankText(head: string): Detection | undefined {
 }
 
 type LocatedBankTable =
+  // One of PayPal's short layouts: found like a table, and refused where it would be read.
+  | { detected: { format: "paypalShort" }; table?: undefined; bindings?: undefined }
   | { detected: Exclude<Detection, { format: "csv" | "paypal" }>; table?: undefined; bindings?: undefined }
   | { detected: Extract<Detection, { format: "csv" | "paypal" }>; table: CheckedTable; bindings?: CurrencyMap };
 
@@ -113,8 +126,10 @@ export function locateBankTable(text: string, saved: readonly CsvLayout[], optio
     return { detected, table: { rows, separator: detected.separator } };
   };
   const rows = rowsFor(separator).rows;
-  const paypalRow = rows.slice(0, 60).findIndex(isPaypalHeader);
+  const top = rows.slice(0, 60);
+  const paypalRow = top.findIndex(isPaypalHeader);
   if (paypalRow >= 0) return located({ format: "paypal", separator, headerRow: paypalRow });
+  if (top.some(isPaypalShortLayout)) return { detected: { format: "paypalShort" } };
   for (const layout of [...saved].sort((a, b) => Number(a.header.length === 0) - Number(b.header.length === 0))) {
     const headerRow = findTable(rowsFor(layout.separator).rows, layout, options);
     if (headerRow !== null) return located({ format: "csv", separator: layout.separator, headerRow, layout });
@@ -145,26 +160,28 @@ function isoTransactions(file: ParsedFile): BankTxn[] {
 const findKnown = (id: string) => BANK_PROFILES.find((p) => p.id === id);
 const bankName = (profile: BankProfile) => (profile.variant ? `${profile.bank} (${profile.variant})` : profile.bank);
 
-// A known bank with rewritten ambiguous dates keeps all its column and status rules in the confirmation.
+// A known bank with rewritten ambiguous dates, or with payments written in the other number format than its layout's, keeps
+// all its column and status rules in the confirmation.
 // Guessing the columns afresh could lose fees, currency, purpose text or pending-row rules.
 export function dateConfirmation(
-  rows: string[][], headerRow: number, layout: CsvLayout, options?: ReaderOptions, unsure = ["dateFormat"], inBookingOrder = false, bindings?: CurrencyMap, completed?: CompletedReading,
+  rows: string[][], headerRow: number, layout: CsvLayout, options?: ReaderOptions, unsure = ["dateFormat"], inBookingOrder = false, bindings?: CurrencyMap,
 ): LayoutGuess {
   const checked = readerOptions(options);
   if (layout.profile === "volksbank" && headerRow === 0) layout = { ...layout, idStyle: "vrbank" };
-  let file: BankFile;
+  let file: BankFile, changed: ReadonlySet<BankTxn> | undefined;
   if (checked) {
     const map = bindings ?? layoutCurrencyMap(rows, headerRow, layout, checked);
     if (map.unsure && !unsure.includes("currency")) unsure = [...unsure, "currency"];
-    const candidates = currencyCandidates(layout, map);
-    const chosen = completed ? { layout: candidates[0].layout, reading: completed } : firstReadableBinding(candidates,
-      (candidate) => readCandidate(() => readTableEvidence(rows, headerRow, candidate.layout, checked, candidate.map), checked));
-    layout = chosen.layout;
-    if (chosen.reading.numberAmbiguous) {
-      if (!unsure.includes("numberFormat")) unsure = [...unsure, "numberFormat"];
-      layout = { ...layout, commaGrouping: "currency" };
-    }
-    file = chosen.reading.file;
+    const { asks, readings: [first] } = firstReadableBinding(currencyCandidates(layout, map), (candidate) => {
+      const inFormats = readInFormats(candidate.layout, (at) => readTableEvidence(rows, headerRow, at, checked, candidate.map), checked);
+      inFormats.readings[0].reading(); // a refusal is this binding's
+      return inFormats;
+    }).reading;
+    const reading = first.reading();
+    if (asks && !unsure.includes("numberFormat")) unsure = [...unsure, "numberFormat"];
+    layout = offeredLayout(first.layout, reading);
+    if (asks) changed = reading.numbers.changed;
+    file = reading.file;
   } else {
     file = readTable(rows, headerRow, layout);
   }
@@ -179,7 +196,7 @@ export function dateConfirmation(
     ...(index === layout.columns.date ? { dateFormat: layout.dateFormat } : {}),
   }));
   return { layout, confidence: 0.7, unsure, missing: [], separator: layout.separator,
-    header: layout.header, headerRow, columns, ...previewOf(file, inBookingOrder) };
+    header: layout.header, headerRow, columns, ...previewOf(file, inBookingOrder, changed) };
 }
 
 // The other party's IBAN in a CSV row kept as a record (column name → cell), from the profile's IBAN column.
@@ -237,20 +254,27 @@ function readVrBank(text: string, profile: BankProfile, bank: string, layout: Pi
   };
 }
 
-function readPaypalTable(rows: string[][]): BankFile {
-  const data = rows.slice(1).filter((r) => r.some((v) => v.trim() !== ""));
+// PayPal's table with its header at `headerRow`, and the rows it can't place. With options the file says how its dates were
+// read, and a refusal names the row and column.
+function readPaypalTable({ rows, separator }: CheckedTable, headerRow: number, options?: ReaderOptions): { file: BankFile; unplaced: UnplacedRows } {
+  const header = rows[headerRow];
+  const lines = rows.flatMap((r, i) => (i > headerRow && r.some((v) => v.trim() !== "") ? [i] : []));
+  const data = lines.map((i) => rows[i]);
   if (data.length === 0) throw new BankFileError("noTable", "No readable booked payments were found in this file.");
-  const width = Math.min(rows[0].length, data.reduce((n, row) => Math.max(n, row.length), 0));
+  const width = Math.min(header.length, data.reduce((n, row) => Math.max(n, row.length), 0));
   if (data.some((r) => r.length < width)) throw new BankFileError("unknown", "A payment row is cut off or has missing columns. Download the file again.");
-  // PayPal transaction codes identify the rows. Skip any preamble.
-  const table = rows.map((row) => row.map((v) => `"${v.replace(/"/g, '""')}"`).join(",")).join("\n");
-  const parsed = parsePaypalCsv(table);
-  return {
+  // PayPal transaction codes identify the rows. Skip any preamble. Without reader options blank lines stay in: one right
+  // below the header refuses the file, as it always has.
+  const table = [header, ...(options ? data : rows.slice(headerRow + 1))].map((row) => row.map((v) => `"${v.replace(/"/g, '""')}"`).join(",")).join("\n");
+  const { file: parsed, withoutId, ...dates } = readPaypalCsv(table, options && { answer: options.answeredDateOrder, lines });
+  const file: BankFile = {
     format: "paypal",
     bank: { id: "paypal", name: "PayPal" },
     account: { name: parsed.account.name, currency: parsed.account.currency },
     transactions: isoTransactions(parsed),
+    ...(options ? { ...dates, tables: [bankTable(rows, headerRow, separator)] } : {}),
   };
+  return { file, unplaced: unplacedRows(file.transactions, withoutId) };
 }
 
 // Converted purchases and conversion rows in the purchase's currency are left out of the vote.
@@ -331,8 +355,13 @@ function readBankFileWithOptions(bytes: ArrayLike<number>, savedLayouts: readonl
         return isBankText(text);
       }
     });
+    const kinds = members.map((member) => {
+      const table = located.get(member.text);
+      const readable = table && !(table instanceof BankFileError) && table.detected.format !== "paypalShort";
+      return { ...member, ...(readable ? { paypal: table.detected.format === "paypal" } : {}) };
+    });
     // A ZIP votes once per booking. Each overlap is checked using the final currency of that booking.
-    return readCandidate(() => readArchiveEvidence(members, (text) => {
+    return readCandidate(() => readArchiveEvidence(kinds, (text) => {
       const table = located.get(text);
       if (table instanceof BankFileError) throw table;
       return readBankTextEvidence(text, savedLayouts, checked, table, members.length === 1);
@@ -354,14 +383,15 @@ function isBankTextWithOptions(text: string, saved: readonly CsvLayout[], option
 function xlsxText(files: Map<string, Uint8Array>, saved: readonly CsvLayout[], options?: ReaderOptions): string {
   const hasTable = (text: string, layouts: readonly CsvLayout[]) => {
     const format = options ? locateBankTable(text, layouts, options).detected.format : detectBankFile(text, layouts).format;
-    return format === "csv" || format === "paypal";
+    return format === "csv" || format === "paypal" || format === "paypalShort";
   };
   if (!options) return xlsxTableText(files, (text) => hasTable(text, saved));
+  // A second table is refused, never left out unseen. A saved layout only counts when no sheet has a table of its own.
   try {
-    return xlsxTableText(files, (text) => hasTable(text, []));
+    return xlsxTableText(files, (text) => hasTable(text, []), true);
   } catch (error) {
     if (!(error instanceof BankFileError) || error.code !== "zip" || !saved.length) throw error;
-    return xlsxTableText(files, (text) => hasTable(text, saved));
+    return xlsxTableText(files, (text) => hasTable(text, saved), true);
   }
 }
 
@@ -388,7 +418,7 @@ function readBankTextWithoutOptions(text: string, savedLayouts: readonly CsvLayo
   switch (detected.format) {
     case "camt": return readCamt(text);
     case "mt940": return readMt940(text);
-    case "paypal": return readPaypalTable(checkedCsvRows(text, detected.separator).slice(detected.headerRow));
+    case "paypal": return readPaypalTable({ rows: checkedCsvRows(text, detected.separator), separator: detected.separator }, detected.headerRow).file;
     case "csv": {
       const rows = checkedCsvRows(text, detected.separator);
       const { layout, profile } = detected;
@@ -438,12 +468,16 @@ function readBankTextEvidence(
   switch (detected.format) {
     case "camt": return readCamtEvidence(text, true);
     case "mt940": return readMt940Evidence(text, true);
+    case "paypalShort":
+      throw new BankFileError("unknown", "This PayPal file has no transaction codes or no gross and net amounts. Download the complete activity as CSV from PayPal.",
+        { reason: "paypalShortLayout" });
     case "paypal": {
-      const rows = table!.rows.slice(detected.headerRow);
-      if (rows.slice(1).some(isPaypalHeader)) {
+      const { rows } = table!;
+      if (rows.slice(detected.headerRow + 1).some(isPaypalHeader)) {
         throw new BankFileError("unknown", "This file contains several payment tables or accounts. Export each account separately.");
       }
-      return paypalEvidence(readPaypalTable(rows));
+      const { file, unplaced } = readPaypalTable(table!, detected.headerRow, options);
+      return { ...paypalEvidence(file), unplaced };
     }
     case "csv": {
       const rows = table!.rows;
@@ -460,13 +494,11 @@ function readBankTextEvidence(
         const vr = known?.reader === "vrbank" && headerRow === 0;
         const bound = vr ? { ...layout, idStyle: "vrbank" as const } : layout;
         const [candidate] = currencyCandidates(bound, bindings);
-        const read = readTableEvidence(rows, headerRow, candidate.layout, options, candidate.map);
-        if (read.commaGroups?.size) {
-          const reading = readCandidate(() => read, options);
-          if (reading.numberAmbiguous) {
-            return statesNothing({ format: "csv", transactions: [],
-              needsLayout: dateConfirmation(rows, headerRow, bound, options, ["numberFormat"], inBookingOrder, bindings, reading) });
-          }
+        const { asks, readings: [{ evidence: read }] } = readInFormats(candidate.layout,
+          (at) => readTableEvidence(rows, headerRow, at, options, candidate.map), options);
+        if (asks) {
+          return statesNothing({ format: "csv", transactions: [],
+            needsLayout: dateConfirmation(rows, headerRow, bound, options, ["numberFormat"], inBookingOrder, bindings) });
         }
         if (!known) return read;
         const bank = { id: known.id, name: bankName(known) };

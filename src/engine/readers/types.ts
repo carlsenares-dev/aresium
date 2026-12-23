@@ -2,7 +2,8 @@
 import type { NormalizedTxn } from "./compat/types.js";
 import type { DateFormat, NumberFormat } from "./values.js";
 import type { Separator } from "./csv.js";
-import type { CurrencyCheck, CurrencyEvidence } from "./currency.js";
+import type { PaypalRowReport } from "./paypal-rows.js";
+import type { CurrencyCheck, CurrencyEvidence, DateOrder } from "./currency.js";
 
 // NormalizedTxn with its dates as ISO strings (midnight UTC for a date without a time).
 export type BankTxn = Omit<NormalizedTxn, "bookingDate" | "valueDate"> & {
@@ -37,7 +38,9 @@ export type CsvLayout = {
   numberFormat: NumberFormat;
   // The format used for booking ids when currency evidence changes the amount reading.
   idNumberFormat?: NumberFormat;
-  // A confirmed reading of ambiguous comma groups.
+  // How the format was settled. "format": apart from the booking ids, which keep `idNumberFormat`. "currency": the person
+  // confirmed it although a payment is written as in the other format, and is asked again only when a file proves that one. "decimal": a comma is always
+  // the decimal mark, in layouts saved before (a currency without decimals reads its groups as whole otherwise).
   commaGrouping?: "currency" | "format" | "decimal";
   columns: {
     date: number; // booking date
@@ -86,6 +89,9 @@ export type LayoutGuess = {
   unsure: string[]; // found only weakly: "date", "dateFormat", "numberFormat", "amount", "currency", "sign", "text", "counterparty"
   missing: string[]; // required and not found: "date", "amount"; the person picks them from `columns`
   separator: Separator; // with `header`, what the app needs to build a layout the person picked by hand
+  // With reader options, only when `layout` is null: the number format a found layout would start from, for the one the
+  // person builds by hand.
+  numberFormat?: NumberFormat;
   header: string[];
   headerRow: number; // the header's line in the file, counted from 0
   columns: ColumnInfo[];
@@ -105,16 +111,33 @@ export type StatementProblem = {
   currencies?: string[];
 };
 
+/** A table that payments were read from. `header` is its heading row as the file writes it, not trimmed. */
+export type BankTable = {
+  header: string[];
+  separator: Separator; // in an Excel file the one its sheets are read with, as in their layouts
+  columns?: number; // the rows' number of cells, only for a table without headings (`header` is empty then)
+};
+
 export type BankFile = {
   format: BankFormat;
   bank?: { id: string; name: string }; // the known layout or bank, when recognised
   account?: BankAccount;
   transactions: BankTxn[];
   skipped?: number; // all skipped rows, including pending payments and notices
-  skippedBookedCount?: number; // unreadable booked entries omitted from CAMT or MT940 transactions
+  skippedBookedCount?: number; // unreadable booked entries left out: CAMT, MT940, and CSV with reader options
   statementProblems?: StatementProblem[];
   layout?: CsvLayout; // the CSV layout used, for the app to save or show
   encoding?: string;
   needsLayout?: LayoutGuess; // an unknown CSV: confirm a layout, then read again with it
   currencyCheck?: CurrencyCheck; // with currency options, unless the file needs a layout
+  // PayPal's file, with reader options: which way round its dates were read, and why: its own dates show it, the person
+  // answered (ReaderOptions.answeredDateOrder), or neither: then the month came first and the person has to be asked.
+  // Both are missing where every date has its year first.
+  dateOrder?: DateOrder;
+  dateOrderFrom?: "file" | "answer" | "default";
+  // PayPal's file, with reader options: the rows it can't place, when there are any (./paypal-rows.ts).
+  paypalRows?: PaypalRowReport;
+  // With reader options: the CSV, Excel and PayPal tables the file was read from, equal ones once; in a ZIP in the order of
+  // the members' names. Missing without any (CAMT, MT940) and while the file needs a layout.
+  tables?: BankTable[];
 };

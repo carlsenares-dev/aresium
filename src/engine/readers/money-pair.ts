@@ -12,13 +12,14 @@ type Column = ColumnInfo & { values: readonly string[] };
 const SIDES: readonly Side[] = ["debit", "credit"];
 const isZero = (amount: string | null) => amount !== null && /^-?0\.0+$/.test(amount);
 
-export function clearMoneyPair({ columns, booked, read, hasDecimals, ordinary, wholeUnits }: {
+export function clearMoneyPair({ columns, booked, read, hasDecimals, ordinary, wholeUnits, wholeAmounts }: {
   columns: readonly Column[];
   booked: readonly string[][]; // the rows that count as payments
   read: (cell: string) => string | null; // an amount cell in the file's number format, null for anything else
   hasDecimals: (cell: string) => boolean;
   ordinary: number | undefined; // the column the ordinary guess would take as the amount
   wholeUnits: boolean; // the currency of the reader options has no decimals
+  wholeAmounts: boolean; // a home whose banks write some amounts without decimals ("500" beside "250.00")
 }): Record<Side, number> | null {
   const cell = (row: string[], j: number) => (row[j] ?? "").trim();
   const labels = columns.map((col) => pairLabel(monetaryHeading(col.header)));
@@ -32,24 +33,34 @@ export function clearMoneyPair({ columns, booked, read, hasDecimals, ordinary, w
   if (ordinary !== undefined && ordinary !== pair.debit && ordinary !== pair.credit) return null;
 
   // Each side is a column of amounts, or blank or zero throughout. In a currency with decimals half of its amounts show
-  // some, a bare "0" being none: "1.500" is 1.50 or 1500, whatever currency the label names.
-  const holdsMoney = ({ kind, values }: Column) => {
-    const filled = values.filter((v) => v !== "" && !isZero(read(v)));
-    return wholeUnits && filled.length > 0 ? kind === "amount" || kind === "number" : filled.filter(hasDecimals).length >= filled.length / 2;
+  // some, a bare "0" being none: "1.500" is 1.50 or 1500, whatever currency the label names. With `wholeAmounts` one amount
+  // with decimals on either side is enough for both.
+  const amountCells = ({ values }: Column) => values.filter((v) => v !== "" && !isZero(read(v)));
+  const holdsMoney = (column: Column) => {
+    const filled = amountCells(column);
+    return wholeUnits && filled.length > 0 ? column.kind === "amount" || column.kind === "number" : filled.filter(hasDecimals).length >= filled.length / 2;
   };
-  if (!SIDES.every((side) => holdsMoney(columns[pair[side]]))) return null;
+  const someDecimals = () => SIDES.some((side) => amountCells(columns[pair[side]]).some((v) => read(v) !== null && hasDecimals(v)));
+  if (!SIDES.every((side) => holdsMoney(columns[pair[side]])) && !(wholeAmounts && someDecimals())) return null;
 
-  // The amount in each booked row, null where the cell is blank or zero. The two are never both filled.
+  // The amount in each booked row, null where the cell is blank or zero. The two are never both filled. A cell that is no
+  // amount speaks against the pair; with `wholeAmounts` a single one, or up to a tenth of the rows, is a damaged booking,
+  // which the reader leaves out and counts.
   const amounts = { debit: [] as (string | null)[], credit: [] as (string | null)[] };
+  let damaged = 0;
   for (const row of booked) {
+    let filled = 0, unreadable = 0;
     for (const side of SIDES) {
       const value = cell(row, pair[side]);
       const amount = value === "" ? null : read(value);
-      if (value !== "" && amount === null) return null;
+      if (value !== "" && amount === null) unreadable++;
       amounts[side].push(isZero(amount) ? null : amount);
+      if (value !== "" && !isZero(amount)) filled++;
     }
-    if (amounts.debit.at(-1) && amounts.credit.at(-1)) return null;
+    if (filled > 1 || (unreadable && !wholeAmounts)) return null;
+    damaged += unreadable;
   }
+  if (damaged > Math.max(1, booked.length / 10)) return null;
   const filled = (side: Side) => booked.filter((_, i) => amounts[side][i] !== null);
   if (SIDES.every((side) => filled(side).length === 0)) return null;
 

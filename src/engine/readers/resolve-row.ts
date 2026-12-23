@@ -1,28 +1,43 @@
 import type { CurrencyMap } from "./bindings.js";
 import { BankFileError } from "./errors.js";
 import {
-  absolute, amountInCurrency, decodeCurrencyCell, negate, readMonetaryCell, type MonetaryCell, type NumberFormat,
+  absolute, amountInCurrency, decodeCurrencyCell, negate, otherFormat, readMonetaryCell, type MonetaryCell, type NumberFormat,
 } from "./values.js";
 import type { CsvLayout } from "./types.js";
 
 export type BoundMoney = MonetaryCell & { column: number | undefined };
-export type RowMoney = { payment: BoundMoney; balance: MonetaryCell };
+// `damaged`: an amount cell of the row holds something that is no amount, whatever the other side of a debit and credit pair
+// says; `payment` is then what the rest of the row gives. A signed amount that reads is the whole booking: a debit or credit
+// cell beside it says nothing.
+export type RowMoney = { payment: BoundMoney; balance: MonetaryCell; damaged: boolean };
 export type RowCurrency = { payment?: string; balance?: string | null };
+
+// A cell without an amount: blank, dashes, "n/a" or a currency on its own.
+const saysNoAmount = (value: string) => /^(?:[-−–—]*|n\/a)$/i.test(value) || decodeCurrencyCell(value).kind === "valid" || value === "$";
 
 const emptyMoney: MonetaryCell = { amount: null, unit: { kind: "absent" } };
 
 export function readRowMoney(row: string[], columns: CsvLayout["columns"], format: NumberFormat, decimalCommaGroup = false): RowMoney {
   const read = (at: number | undefined) => at === undefined ? emptyMoney : readMonetaryCell(row[at] ?? "", format, decimalCommaGroup);
   const balance = read(columns.balance);
-  if (columns.amount !== undefined) return { payment: { ...read(columns.amount), column: columns.amount }, balance };
+  const signed = read(columns.amount);
+  const damaged = !signed.amount && [columns.amount, columns.debit, columns.credit]
+    .some((at) => at !== undefined && !read(at).amount && !saysNoAmount((row[at] ?? "").trim()));
+  if (columns.amount !== undefined) return { payment: { ...signed, column: columns.amount }, balance, damaged };
   const debit = read(columns.debit), credit = read(columns.credit);
   if (debit.amount && !/^0\.0+$/.test(debit.amount)) {
     return { payment: { ...debit, amount: negate(absolute(debit.amount)), column: columns.debit,
-      ...(debit.commaGrouped ? { commaGrouped: negate(absolute(debit.commaGrouped)) } : {}) }, balance };
+      ...(debit.grouped ? { grouped: negate(absolute(debit.grouped)) } : {}) }, balance, damaged };
   }
   if (credit.amount) return { payment: { ...credit, amount: absolute(credit.amount), column: columns.credit,
-    ...(credit.commaGrouped ? { commaGrouped: absolute(credit.commaGrouped) } : {}) }, balance };
-  return { payment: { ...debit, column: columns.debit }, balance };
+    ...(credit.grouped ? { grouped: absolute(credit.grouped) } : {}) }, balance, damaged };
+  return { payment: { ...debit, column: columns.debit }, balance, damaged };
+}
+
+/** The cell a payment's amount is read from, in this number format or else in the other one. None for a zero: it is no payment. */
+export function paymentCell(row: string[], columns: CsvLayout["columns"], format: NumberFormat, money = readRowMoney(row, columns, format)): string | undefined {
+  const read = [money, readRowMoney(row, columns, otherFormat(format))].find(({ payment, damaged }) => payment.amount && !damaged)?.payment;
+  return read?.column === undefined || /^-?0\.0+$/.test(read.amount!) ? undefined : (row[read.column] ?? "").trim();
 }
 
 // Only retained rows update either currency column’s carry.

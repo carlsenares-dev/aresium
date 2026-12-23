@@ -206,7 +206,7 @@ export function currencyDuplicateCase(code: string, reference = true) {
   const make = (header: string[], data: string[]) => `IBAN,DE02120300000000202051\n${header.join(",")}\n${data.join(",")}`;
   return {
     entries: [["a.csv", make(base, row)], ["b.csv", make(named, [...row, code])]] as const,
-    saved: [{ ...csvLayout(base.join(","), columns), name: "Quarzkonto", numberFormat: "de" as const },
+    saved: [{ ...csvLayout(base.join(","), columns), name: "Quarzkonto", numberFormat: "de" as const, commaGrouping: "currency" as const },
       { ...csvLayout(named.join(","), columns), name: "Kieselkonto" }],
   };
 }

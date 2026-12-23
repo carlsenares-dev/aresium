@@ -81,13 +81,15 @@ const MADE_UP = {
 } as const;
 const ACCOUNT_IBAN = "DE53300209000000556677"; // made up, with valid check digits
 
+// Formats a shared layout can have (month names are not among them).
 function writeDate([y, m, d]: readonly number[], format: DateFormat): string {
   const dd = String(d).padStart(2, "0"), mm = String(m).padStart(2, "0"), yyyy = String(y);
-  const written: Record<DateFormat, string> = {
+  const written: Record<Exclude<DateFormat, "DD MMM YYYY">, string> = {
     "DD.MM.YYYY": `${dd}.${mm}.${yyyy}`, "DD.MM.YY": `${dd}.${mm}.${yyyy.slice(2)}`, "YYYY-MM-DD": `${yyyy}-${mm}-${dd}`,
     "DD/MM/YYYY": `${dd}/${mm}/${yyyy}`, "MM/DD/YYYY": `${mm}/${dd}/${yyyy}`, "DD-MM-YYYY": `${dd}-${mm}-${yyyy}`,
     "YYYYMMDD": `${yyyy}${mm}${dd}`,
   };
+  if (format === "DD MMM YYYY") throw new Error("A shared layout has no dates with month names");
   return written[format];
 }
 

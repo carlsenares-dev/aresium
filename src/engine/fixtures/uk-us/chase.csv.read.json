@@ -1,0 +1,531 @@
+{
+  "format": "csv",
+  "account": {
+    "name": "Bank",
+    "currency": "USD"
+  },
+  "transactions": [
+    {
+      "externalId": "a7f4e21710595ec0557f9d06",
+      "bookingDate": "2026-10-30T00:00:00.000Z",
+      "amount": "-12.00",
+      "balance": "7390.63",
+      "currency": "USD",
+      "description": "MONTHLY SERVICE FEE",
+      "counterparty": null,
+      "raw": {
+        "Details": "DEBIT",
+        "Posting Date": "10/30/2026",
+        "Description": "MONTHLY SERVICE FEE",
+        "Amount": "-12.00",
+        "Type": "FEE_TRANSACTION",
+        "Balance": "7390.63",
+        "Check or Slip #": ""
+      },
+      "currencyEvidence": "proposed"
+    },
+    {
+      "externalId": "7498400c6524258e76cd8d04",
+      "bookingDate": "2026-10-30T00:00:00.000Z",
+      "amount": "2450.00",
+      "balance": "7402.63",
+      "currency": "USD",
+      "description": "QUARTZLINE INC PAYROLL PPD ID: 9000000001",
+      "counterparty": null,
+      "raw": {
+        "Details": "CREDIT",
+        "Posting Date": "10/30/2026",
+        "Description": "QUARTZLINE INC PAYROLL PPD ID: 9000000001",
+        "Amount": "2450.00",
+        "Type": "ACH_CREDIT",
+        "Balance": "7402.63",
+        "Check or Slip #": ""
+      },
+      "currencyEvidence": "proposed"
+    },
+    {
+      "externalId": "3aecfcafd925819cf3bec93f",
+      "bookingDate": "2026-10-23T00:00:00.000Z",
+      "amount": "-61.20",
+      "balance": "4952.63",
+      "currency": "USD",
+      "description": "WHOLEFDS MKT #10234 LUMENVILLE CA 10/22",
+      "counterparty": null,
+      "raw": {
+        "Details": "DEBIT",
+        "Posting Date": "10/23/2026",
+        "Description": "WHOLEFDS MKT #10234 LUMENVILLE CA          10/22",
+        "Amount": "-61.20",
+        "Type": "DEBIT_CARD",
+        "Balance": "4952.63",
+        "Check or Slip #": ""
+      },
+      "currencyEvidence": "proposed"
+    },
+    {
+      "externalId": "c319b0a55912767e32e7c307",
+      "bookingDate": "2026-10-21T00:00:00.000Z",
+      "amount": "-6.45",
+      "balance": "5013.83",
+      "currency": "USD",
+      "description": "STARBUCKS STORE 12345 LUMENVILLE CA 10/20",
+      "counterparty": null,
+      "raw": {
+        "Details": "DEBIT",
+        "Posting Date": "10/21/2026",
+        "Description": "STARBUCKS STORE 12345 LUMENVILLE CA        10/20",
+        "Amount": "-6.45",
+        "Type": "DEBIT_CARD",
+        "Balance": "5013.83",
+        "Check or Slip #": ""
+      },
+      "currencyEvidence": "proposed"
+    },
+    {
+      "externalId": "142d623aecec2a44af7bc52d",
+      "bookingDate": "2026-10-21T00:00:00.000Z",
+      "amount": "-6.45",
+      "balance": "5020.28",
+      "currency": "USD",
+      "description": "STARBUCKS STORE 12345 LUMENVILLE CA 10/20",
+      "counterparty": null,
+      "raw": {
+        "Details": "DEBIT",
+        "Posting Date": "10/21/2026",
+        "Description": "STARBUCKS STORE 12345 LUMENVILLE CA        10/20",
+        "Amount": "-6.45",
+        "Type": "DEBIT_CARD",
+        "Balance": "5020.28",
+        "Check or Slip #": ""
+      },
+      "currencyEvidence": "proposed"
+    },
+    {
+      "externalId": "45727ccbffec185878e1be00",
+      "bookingDate": "2026-10-19T00:00:00.000Z",
+      "amount": "-310.25",
+      "balance": "5026.73",
+      "currency": "USD",
+      "description": "Payment to Chase card ending in 0000 10/19",
+      "counterparty": null,
+      "raw": {
+        "Details": "DEBIT",
+        "Posting Date": "10/19/2026",
+        "Description": "Payment to Chase card ending in 0000 10/19",
+        "Amount": "-310.25",
+        "Type": "ACCT_XFER",
+        "Balance": "5026.73",
+        "Check or Slip #": ""
+      },
+      "currencyEvidence": "proposed"
+    },
+    {
+      "externalId": "7ec4d90f9ca6df72a333e864",
+      "bookingDate": "2026-10-16T00:00:00.000Z",
+      "amount": "2450.00",
+      "balance": "5336.98",
+      "currency": "USD",
+      "description": "QUARTZLINE INC PAYROLL PPD ID: 9000000001",
+      "counterparty": null,
+      "raw": {
+        "Details": "CREDIT",
+        "Posting Date": "10/16/2026",
+        "Description": "QUARTZLINE INC PAYROLL PPD ID: 9000000001",
+        "Amount": "2450.00",
+        "Type": "ACH_CREDIT",
+        "Balance": "5336.98",
+        "Check or Slip #": ""
+      },
+      "currencyEvidence": "proposed"
+    },
+    {
+      "externalId": "0a6764cb8f1c187370185d85",
+      "bookingDate": "2026-10-14T00:00:00.000Z",
+      "amount": "-300.00",
+      "balance": "2886.98",
+      "currency": "USD",
+      "description": "Online Transfer to BofA ...0000 transaction#: 1000000002 10/14",
+      "counterparty": null,
+      "raw": {
+        "Details": "DEBIT",
+        "Posting Date": "10/14/2026",
+        "Description": "Online Transfer to BofA ...0000 transaction#: 1000000002 10/14",
+        "Amount": "-300.00",
+        "Type": "ACCT_XFER",
+        "Balance": "2886.98",
+        "Check or Slip #": ""
+      },
+      "currencyEvidence": "proposed"
+    },
+    {
+      "externalId": "a33a8f2ad0861ed9689c3217",
+      "bookingDate": "2026-10-13T00:00:00.000Z",
+      "amount": "19.50",
+      "balance": "3186.98",
+      "currency": "USD",
+      "description": "TARGET 00012345 LUMENVILLE CA 10/12",
+      "counterparty": null,
+      "raw": {
+        "Details": "CREDIT",
+        "Posting Date": "10/13/2026",
+        "Description": "TARGET 00012345 LUMENVILLE CA              10/12",
+        "Amount": "19.50",
+        "Type": "DEBIT_CARD",
+        "Balance": "3186.98",
+        "Check or Slip #": ""
+      },
+      "currencyEvidence": "proposed"
+    },
+    {
+      "externalId": "c736d1971f523c81b90d52ef",
+      "bookingDate": "2026-10-09T00:00:00.000Z",
+      "amount": "-89.99",
+      "balance": "3167.48",
+      "currency": "USD",
+      "description": "COMCAST CABLE COMM WEB ID: 9000000021",
+      "counterparty": null,
+      "raw": {
+        "Details": "DEBIT",
+        "Posting Date": "10/09/2026",
+        "Description": "COMCAST CABLE COMM WEB ID: 9000000021",
+        "Amount": "-89.99",
+        "Type": "ACH_DEBIT",
+        "Balance": "3167.48",
+        "Check or Slip #": ""
+      },
+      "currencyEvidence": "proposed"
+    },
+    {
+      "externalId": "89bc82f7a4153dd8ce87a212",
+      "bookingDate": "2026-10-08T00:00:00.000Z",
+      "amount": "-11.99",
+      "balance": "3257.47",
+      "currency": "USD",
+      "description": "PAYPAL INST XFER QUARZFILM WEB ID: PAYPALSI77",
+      "counterparty": null,
+      "raw": {
+        "Details": "DEBIT",
+        "Posting Date": "10/08/2026",
+        "Description": "PAYPAL INST XFER QUARZFILM WEB ID: PAYPALSI77",
+        "Amount": "-11.99",
+        "Type": "ACH_DEBIT",
+        "Balance": "3257.47",
+        "Check or Slip #": ""
+      },
+      "currencyEvidence": "proposed"
+    },
+    {
+      "externalId": "8020b3b669faec5884cdd10d",
+      "bookingDate": "2026-10-06T00:00:00.000Z",
+      "amount": "-45.10",
+      "balance": "3269.46",
+      "currency": "USD",
+      "description": "TARGET 00012345 LUMENVILLE CA 10/05",
+      "counterparty": null,
+      "raw": {
+        "Details": "DEBIT",
+        "Posting Date": "10/06/2026",
+        "Description": "TARGET 00012345 LUMENVILLE CA              10/05",
+        "Amount": "-45.10",
+        "Type": "DEBIT_CARD",
+        "Balance": "3269.46",
+        "Check or Slip #": ""
+      },
+      "currencyEvidence": "proposed"
+    },
+    {
+      "externalId": "c44fed634704cc9f202db237",
+      "bookingDate": "2026-10-02T00:00:00.000Z",
+      "amount": "2450.00",
+      "balance": "3314.56",
+      "currency": "USD",
+      "description": "QUARTZLINE INC PAYROLL PPD ID: 9000000001",
+      "counterparty": null,
+      "raw": {
+        "Details": "CREDIT",
+        "Posting Date": "10/02/2026",
+        "Description": "QUARTZLINE INC PAYROLL PPD ID: 9000000001",
+        "Amount": "2450.00",
+        "Type": "ACH_CREDIT",
+        "Balance": "3314.56",
+        "Check or Slip #": ""
+      },
+      "currencyEvidence": "proposed"
+    },
+    {
+      "externalId": "5675dfb541112f200a94369b",
+      "bookingDate": "2026-10-01T00:00:00.000Z",
+      "amount": "-1650.00",
+      "balance": "864.56",
+      "currency": "USD",
+      "description": "LUMEN PARK APTS RENT PAYMENT WEB ID: 9000000005",
+      "counterparty": null,
+      "raw": {
+        "Details": "DEBIT",
+        "Posting Date": "10/01/2026",
+        "Description": "LUMEN PARK APTS RENT PAYMENT WEB ID: 9000000005",
+        "Amount": "-1650.00",
+        "Type": "ACH_DEBIT",
+        "Balance": "864.56",
+        "Check or Slip #": ""
+      },
+      "currencyEvidence": "proposed"
+    },
+    {
+      "externalId": "9e432708370a3b8e59a9240d",
+      "bookingDate": "2026-09-25T00:00:00.000Z",
+      "amount": "120.00",
+      "balance": "2514.56",
+      "currency": "USD",
+      "description": "DEPOSIT ID NUMBER 100001",
+      "counterparty": null,
+      "raw": {
+        "Details": "DSLIP",
+        "Posting Date": "09/25/2026",
+        "Description": "DEPOSIT  ID NUMBER 100001",
+        "Amount": "120.00",
+        "Type": "CHECK_DEPOSIT",
+        "Balance": "2514.56",
+        "Check or Slip #": "100001"
+      },
+      "currencyEvidence": "proposed"
+    },
+    {
+      "externalId": "7549b73b9669a1602aed7e96",
+      "bookingDate": "2026-09-22T00:00:00.000Z",
+      "amount": "-0.66",
+      "balance": "2394.56",
+      "currency": "USD",
+      "description": "FOREIGN EXCHANGE RATE ADJUSTMENT FEE 09/21",
+      "counterparty": null,
+      "raw": {
+        "Details": "DEBIT",
+        "Posting Date": "09/22/2026",
+        "Description": "FOREIGN EXCHANGE RATE ADJUSTMENT FEE 09/21",
+        "Amount": "-0.66",
+        "Type": "FEE_TRANSACTION",
+        "Balance": "2394.56",
+        "Check or Slip #": ""
+      },
+      "currencyEvidence": "proposed"
+    },
+    {
+      "externalId": "8392c7c7939c14d53d2feee2",
+      "bookingDate": "2026-09-22T00:00:00.000Z",
+      "amount": "-21.90",
+      "balance": "2395.22",
+      "currency": "USD",
+      "description": "QUARZBUCH QUARZSTADT 09/21 EURO 20.00 X 1.0950 (EXCHG RTE)",
+      "counterparty": null,
+      "raw": {
+        "Details": "DEBIT",
+        "Posting Date": "09/22/2026",
+        "Description": "QUARZBUCH QUARZSTADT 09/21 EURO 20.00 X 1.0950 (EXCHG RTE)",
+        "Amount": "-21.90",
+        "Type": "DEBIT_CARD",
+        "Balance": "2395.22",
+        "Check or Slip #": ""
+      },
+      "currencyEvidence": "proposed"
+    },
+    {
+      "externalId": "7b4bc9c81d8f0d4742b5bd0a",
+      "bookingDate": "2026-09-18T00:00:00.000Z",
+      "amount": "-420.00",
+      "balance": "2417.12",
+      "currency": "USD",
+      "description": "Payment to Chase card ending in 0000 09/18",
+      "counterparty": null,
+      "raw": {
+        "Details": "DEBIT",
+        "Posting Date": "09/18/2026",
+        "Description": "Payment to Chase card ending in 0000 09/18",
+        "Amount": "-420.00",
+        "Type": "ACCT_XFER",
+        "Balance": "2417.12",
+        "Check or Slip #": ""
+      },
+      "currencyEvidence": "proposed"
+    },
+    {
+      "externalId": "c02d14a89553113b837da1ca",
+      "bookingDate": "2026-09-17T00:00:00.000Z",
+      "amount": "-75.00",
+      "balance": "2837.12",
+      "currency": "USD",
+      "description": "CHECK 1041",
+      "counterparty": null,
+      "raw": {
+        "Details": "CHECK",
+        "Posting Date": "09/17/2026",
+        "Description": "CHECK 1041",
+        "Amount": "-75.00",
+        "Type": "CHECK_PAID",
+        "Balance": "2837.12",
+        "Check or Slip #": "1041"
+      },
+      "currencyEvidence": "proposed"
+    },
+    {
+      "externalId": "04edc516b2bf251cd5c0887d",
+      "bookingDate": "2026-09-15T00:00:00.000Z",
+      "amount": "2450.00",
+      "balance": "2912.12",
+      "currency": "USD",
+      "description": "QUARTZLINE INC PAYROLL PPD ID: 9000000001",
+      "counterparty": null,
+      "raw": {
+        "Details": "CREDIT",
+        "Posting Date": "09/15/2026",
+        "Description": "QUARTZLINE INC PAYROLL PPD ID: 9000000001",
+        "Amount": "2450.00",
+        "Type": "ACH_CREDIT",
+        "Balance": "2912.12",
+        "Check or Slip #": ""
+      },
+      "currencyEvidence": "proposed"
+    },
+    {
+      "externalId": "1d60f17ea19a0083271ca347",
+      "bookingDate": "2026-09-14T00:00:00.000Z",
+      "amount": "-42.00",
+      "balance": "462.12",
+      "currency": "USD",
+      "description": "PAYPAL INST XFER ZELVORN WEB ID: PAYPALSI77",
+      "counterparty": null,
+      "raw": {
+        "Details": "DEBIT",
+        "Posting Date": "09/14/2026",
+        "Description": "PAYPAL INST XFER ZELVORN WEB ID: PAYPALSI77",
+        "Amount": "-42.00",
+        "Type": "ACH_DEBIT",
+        "Balance": "462.12",
+        "Check or Slip #": ""
+      },
+      "currencyEvidence": "proposed"
+    },
+    {
+      "externalId": "90457f2e2f9dd1a3123aa838",
+      "bookingDate": "2026-09-09T00:00:00.000Z",
+      "amount": "-89.99",
+      "balance": "504.12",
+      "currency": "USD",
+      "description": "COMCAST CABLE COMM WEB ID: 9000000021",
+      "counterparty": null,
+      "raw": {
+        "Details": "DEBIT",
+        "Posting Date": "09/09/2026",
+        "Description": "COMCAST CABLE COMM WEB ID: 9000000021",
+        "Amount": "-89.99",
+        "Type": "ACH_DEBIT",
+        "Balance": "504.12",
+        "Check or Slip #": ""
+      },
+      "currencyEvidence": "proposed"
+    },
+    {
+      "externalId": "3e7acc77a416f9ffa1a3a78f",
+      "bookingDate": "2026-09-08T00:00:00.000Z",
+      "amount": "-11.99",
+      "balance": "594.11",
+      "currency": "USD",
+      "description": "PAYPAL INST XFER QUARZFILM WEB ID: PAYPALSI77",
+      "counterparty": null,
+      "raw": {
+        "Details": "DEBIT",
+        "Posting Date": "09/08/2026",
+        "Description": "PAYPAL INST XFER QUARZFILM WEB ID: PAYPALSI77",
+        "Amount": "-11.99",
+        "Type": "ACH_DEBIT",
+        "Balance": "594.11",
+        "Check or Slip #": ""
+      },
+      "currencyEvidence": "proposed"
+    },
+    {
+      "externalId": "cb3939f97b42267afa019364",
+      "bookingDate": "2026-09-03T00:00:00.000Z",
+      "amount": "-54.30",
+      "balance": "606.10",
+      "currency": "USD",
+      "description": "TRADER JOE S #130 LUMENVILLE CA 09/02",
+      "counterparty": null,
+      "raw": {
+        "Details": "DEBIT",
+        "Posting Date": "09/03/2026",
+        "Description": "TRADER JOE S #130 LUMENVILLE CA            09/02",
+        "Amount": "-54.30",
+        "Type": "DEBIT_CARD",
+        "Balance": "606.10",
+        "Check or Slip #": ""
+      },
+      "currencyEvidence": "proposed"
+    },
+    {
+      "externalId": "a1ff1b2789b73faec97bae19",
+      "bookingDate": "2026-09-01T00:00:00.000Z",
+      "amount": "-1650.00",
+      "balance": "660.40",
+      "currency": "USD",
+      "description": "LUMEN PARK APTS RENT PAYMENT WEB ID: 9000000005",
+      "counterparty": null,
+      "raw": {
+        "Details": "DEBIT",
+        "Posting Date": "09/01/2026",
+        "Description": "LUMEN PARK APTS RENT PAYMENT WEB ID: 9000000005",
+        "Amount": "-1650.00",
+        "Type": "ACH_DEBIT",
+        "Balance": "660.40",
+        "Check or Slip #": ""
+      },
+      "currencyEvidence": "proposed"
+    }
+  ],
+  "skipped": 0,
+  "layout": {
+    "version": 1,
+    "separator": ",",
+    "header": [
+      "Details",
+      "Posting Date",
+      "Description",
+      "Amount",
+      "Type",
+      "Balance",
+      "Check or Slip #"
+    ],
+    "dateFormat": "MM/DD/YYYY",
+    "numberFormat": "en",
+    "columns": {
+      "date": 1,
+      "amount": 3,
+      "text": [
+        2
+      ],
+      "kind": 4,
+      "balance": 5
+    }
+  },
+  "tables": [
+    {
+      "header": [
+        "Details",
+        "Posting Date",
+        "Description",
+        "Amount",
+        "Type",
+        "Balance",
+        "Check or Slip #"
+      ],
+      "separator": ","
+    }
+  ],
+  "currencyCheck": {
+    "votes": {},
+    "fileCurrency": null,
+    "proposed": "USD",
+    "proposedFrom": "default",
+    "proposedRows": 25
+  },
+  "encoding": "utf-8"
+}

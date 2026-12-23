@@ -79,7 +79,11 @@ test("a EUR default gives every bank fixture its codes, every row stated; an ass
     assert.ok(read.transactions.every((t) => t.currencyEvidence === "stated"), name);
     assert.equal(read.account?.currency, plain.account?.currency, name);
     const stripRows = (rows: BankFile["transactions"]) => rows.map((t) => ({ ...t, currencyEvidence: undefined }));
-    const strip = (file: BankFile) => json({ ...file, currencyCheck: undefined, transactions: stripRows(file.transactions),
+    // PayPal's file also says how its dates were read (paypal-files.test.ts).
+    assert.equal(read.dateOrderFrom !== undefined, read.format === "paypal", name);
+    // And every table that was read says so (file-tables.test.ts).
+    assert.equal(read.tables?.length, ["csv", "paypal"].includes(read.format) && !read.needsLayout ? 1 : undefined, name);
+    const strip = (file: BankFile) => json({ ...file, dateOrder: undefined, dateOrderFrom: undefined, tables: undefined, currencyCheck: undefined, transactions: stripRows(file.transactions),
       ...(file.needsLayout ? { needsLayout: { ...file.needsLayout, currencyCheck: undefined, preview: stripRows(file.needsLayout.preview) } } : {}) });
     assert.deepEqual(strip(read), json(plain), name);
     assert.deepEqual(json(readBankFile(bytes, [], { assumedCurrency: "GBP" }).transactions), json(read.transactions), name);

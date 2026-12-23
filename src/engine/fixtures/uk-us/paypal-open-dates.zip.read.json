@@ -1,0 +1,10 @@
+{
+  "error": {
+    "code": "zipLayout",
+    "message": "The dates of a PayPal file inside this ZIP can be read in two ways. Import that file on its own.",
+    "details": {
+      "reason": "paypalDateInArchive",
+      "member": "paypal-activity-en.csv"
+    }
+  }
+}

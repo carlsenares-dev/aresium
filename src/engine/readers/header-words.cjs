@@ -28,6 +28,7 @@ const WORDS = {
 // Header names compared without case, umlauts, punctuation or spacing: "Betrag (€)" and "Betrag (EUR)" are both
 // "betrageur", "Zahlungspflichtige*r" is "zahlungspflichtiger".
 function headerKey(name) {
+  if (name.trim() === "") return ""; // most cells of a wide sheet
   return name.normalize("NFC").toLowerCase()
     .replace(/ä/g, "ae").replace(/ö/g, "oe").replace(/ü/g, "ue").replace(/ß/g, "ss").replace(/€/g, "eur")
     .replace(/[^a-z0-9]/g, "");

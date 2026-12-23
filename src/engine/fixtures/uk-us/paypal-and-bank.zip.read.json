@@ -1,0 +1,9 @@
+{
+  "error": {
+    "code": "zipAccounts",
+    "message": "The ZIP archive contains a PayPal file and a bank file. Import them separately.",
+    "details": {
+      "reason": "mixedArchive"
+    }
+  }
+}

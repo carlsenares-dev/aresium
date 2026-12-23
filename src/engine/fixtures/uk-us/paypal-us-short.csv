@@ -1,0 +1,5 @@
+﻿"Date","Time","TimeZone","Name","Type","Status","Currency","Amount","Receipt ID","Balance"
+"09/12/2026","14:00:00","PDT","Zelvorn Shipping","Express Checkout Payment","Completed","USD","-42.00","","-42.00"
+"09/12/2026","14:00:00","PDT","","Bank Deposit to PP Account","Completed","USD","42.00","","0.00"
+"09/16/2026","12:00:00","PDT","Alex Example","General Payment","Completed","USD","1,080.00","","1,080.00"
+"10/05/2026","18:20:00","PDT","Quarzkeramik","Express Checkout Payment","Completed","USD","-16.50","","1,063.50"

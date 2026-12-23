@@ -44,12 +44,18 @@ const DE_AMOUNTS: [string, Expect][] = [
   ["999.999.999,99", "999999999.99"], ["1.000.000.000,00", { code: "amountLimit" }], ["-1.000.000.000,00", { code: "amountLimit" }],
   ["123456789012345678901234,00", { code: "amountLimit" }], ["1.234,56", "1234.56"], ["123,45-", "-123.45"],
   ["(12,34)", "-12.34"], ["+12,34", "12.34"], ["12,34 €", "12.34"], ["€12,34", "12.34"], ["EUR -12,34", "-12.34"],
-  ["1 234,56", "1234.56"], ["12,345", "12.345"], ["12,3456", { code: "amountDecimals" }], ["NaN", "skipped"],
+  ["1 234,56", "1234.56"], ["12,3456", { code: "amountDecimals" }], ["NaN", "skipped"],
   ["Infinity", "skipped"], ["1e9", "skipped"], ["", "skipped"], ["-", "skipped"], ["+", "skipped"], ["1.234.56", "skipped"],
 ];
 for (const [amount, expected] of DE_AMOUNTS) {
   test(`CSV amount ${JSON.stringify(amount)} (decimal comma): ${JSON.stringify(expected)}`, () => expectAmount(csvWith({ amount }), expected));
 }
+test("CSV amount \"12,345\" (decimal comma): with reader options it asks which mark the comma is", () => {
+  const [asked, read] = readers.map((run) => run(csvWith({ amount: "12,345" })));
+  assert.deepEqual([asked.transactions, asked.needsLayout?.unsure, asked.needsLayout?.preview[0].amount], [[], ["numberFormat"], "12.345"]);
+  assert.equal(readers[0](csvWith({ amount: "12,345" }), [asked.needsLayout!.layout!]).transactions[0].amount, "12.345");
+  assert.equal(read.transactions[0].amount, "12.345");
+});
 for (const [amount, expected] of [["1,234.56", "1234.56"], ["9,999,999.99", "9999999.99"], ["-50,000,000.00", "-50000000.00"],
   ["1,000,000,000.00", { code: "amountLimit" }], ["(12.34)", "-12.34"], ["12.34-", "-12.34"]] as [string, Expect][]) {
   test(`CSV amount ${JSON.stringify(amount)} (decimal point): ${JSON.stringify(expected)}`, () =>

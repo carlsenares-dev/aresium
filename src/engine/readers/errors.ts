@@ -4,7 +4,16 @@ export type BankFileErrorCode = "empty" | "noTable" | "headerMismatch" | "camt" 
   // A payment's amount is at or beyond AMOUNT_LIMIT, or has more than three decimals (./finish.ts).
   | "amountLimit" | "amountDecimals";
 export type RefusalDetails = {
-  reason: "mixedHeader" | "conflictingUnit" | "componentCurrency" | "componentAmount" | "accountCurrency" | "duplicateBooking";
+  reason: "mixedHeader" | "conflictingUnit" | "componentCurrency" | "componentAmount" | "accountCurrency" | "duplicateBooking"
+    // PayPal's 10- or 15-column download, without a transaction code or without gross and net (isPaypalShortLayout).
+    | "paypalShortLayout"
+    // A PayPal payment's date or amount that can't be read. For dates in both orders, `row` is the first that contradicts
+    // an earlier one.
+    | "paypalDate" | "paypalAmount"
+    // A ZIP with PayPal's file beside a bank's, and one whose PayPal file (`member`) has dates that read both ways.
+    | "mixedArchive" | "paypalDateInArchive"
+    // An Excel file with payment tables on several sheets.
+    | "severalSheets";
   column?: string;
   row?: number;
   component?: "fee" | "addAmount";

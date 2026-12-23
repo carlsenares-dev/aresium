@@ -5,8 +5,15 @@ import { FIRST_YEAR, LAST_YEAR } from "../dates.js";
 // Reading single cells: dates and amounts in a stated format, IBANs, and header names for comparison.
 // Strict on purpose: the layout guesser decides what a column holds by which of these accept its values.
 
-export type DateFormat = "DD.MM.YYYY" | "DD.MM.YY" | "YYYY-MM-DD" | "DD/MM/YYYY" | "MM/DD/YYYY" | "DD-MM-YYYY" | "YYYYMMDD";
+export type DateFormat = "DD.MM.YYYY" | "DD.MM.YY" | "YYYY-MM-DD" | "DD/MM/YYYY" | "MM/DD/YYYY" | "DD-MM-YYYY" | "YYYYMMDD" | "DD MMM YYYY";
 export const DATE_FORMATS: readonly DateFormat[] = ["DD.MM.YYYY", "DD.MM.YY", "YYYY-MM-DD", "DD/MM/YYYY", "MM/DD/YYYY", "DD-MM-YYYY", "YYYYMMDD"];
+// With reader options also English month names ("13 Nov 2026"), tried last. Such a layout can't be shared (./share.ts).
+export const ALL_DATE_FORMATS: readonly DateFormat[] = [...DATE_FORMATS, "DD MMM YYYY"];
+
+const MONTHS = ["january", "february", "march", "april", "may", "june", "july", "august", "september", "october", "november", "december"];
+// A month's number from its digits, its English name, the name's first three letters or "Sept"; 0 for any other word.
+const monthNumber = (month: string): number => /^\d/.test(month) ? +month
+  : MONTHS.findIndex((name) => [name, name.slice(0, 3), ...(name === "september" ? ["sept"] : [])].includes(month.toLowerCase())) + 1;
 
 // "de": 1.234,56 (decimal comma); "en": 1,234.56 (decimal point).
 export type NumberFormat = "de" | "en";
@@ -20,6 +27,7 @@ const DATE_PATTERNS: Record<DateFormat, { re: RegExp; order: [number, number, nu
   "MM/DD/YYYY": { re: /^(\d{1,2})\/(\d{1,2})\/(\d{4})(?:$|[\sT,])/, order: [3, 1, 2] },
   "DD-MM-YYYY": { re: /^(\d{1,2})-(\d{1,2})-(\d{4})(?:$|[\sT,])/, order: [3, 2, 1] },
   "YYYYMMDD": { re: /^(\d{4})(\d{2})(\d{2})$/, order: [1, 2, 3] },
+  "DD MMM YYYY": { re: /^(\d{1,2})[ -]([a-z]{3,9})[ -](\d{4})(?:$|[\sT,])/i, order: [3, 2, 1] },
 };
 
 // "YYYY-MM-DD" when the cell is a real calendar date in that format, else null.
@@ -29,7 +37,7 @@ export function parseDate(value: string, format: DateFormat): string | null {
   if (!m) return null;
   let year = +m[order[0]];
   if (m[order[0]].length === 2) year += 2000;
-  const month = +m[order[1]], day = +m[order[2]];
+  const month = monthNumber(m[order[1]]), day = +m[order[2]];
   if (year < FIRST_YEAR || year > LAST_YEAR || month < 1 || month > 12 || day < 1) return null;
   if (day > new Date(Date.UTC(year, month, 0)).getUTCDate()) return null;
   return `${year}-${String(month).padStart(2, "0")}-${String(day).padStart(2, "0")}`;
@@ -86,7 +94,7 @@ function parseDecimal(value: string, format: NumberFormat): string | null {
 export type MonetaryCell = {
   amount: string | null;
   unit: CurrencyCell | { kind: "conflicting" };
-  commaGrouped?: string;
+  grouped?: string; // of a number with one group ("2,100", "2.100"): the whole number
 };
 
 function monetaryParts(value: string) {
@@ -106,31 +114,39 @@ function monetaryParts(value: string) {
   return { number, unit };
 }
 
-const singleCommaGroup = /^\(?[+\-−–]?\d{1,3},\d{3}[-−+]?\)?$/;
+const SINGLE_GROUP = /^\(?[+\-−–]?(\d{1,3})([.,])\d{3}[-−+]?\)?$/;
 
 // Read a number and any units attached to that number as a single cell.
 export function readMonetaryCell(value: string, format: NumberFormat, decimalCommaGroup = false): MonetaryCell {
   const { number, unit } = monetaryParts(value);
-  const group = singleCommaGroup.test(number);
-  const amount = parseDecimal(number, group && decimalCommaGroup ? "de" : format);
-  const commaGrouped = group ? parseDecimal(number, "en") : null;
-  return { amount, unit, ...(commaGrouped ? { commaGrouped } : {}) };
+  const mark = SINGLE_GROUP.exec(number)?.[2];
+  const amount = parseDecimal(number, mark === "," && decimalCommaGroup ? "de" : format);
+  const grouped = mark ? parseDecimal(number, mark === "," ? "en" : "de") : null;
+  return { amount, unit, ...(grouped ? { grouped } : {}) };
 }
 
-export function amountInCurrency(money: Pick<MonetaryCell, "amount" | "commaGrouped">, code: string | null | undefined): string | null {
-  return money.commaGrouped && hasWholeCurrencyUnits(code ?? undefined) ? money.commaGrouped : money.amount;
+// A currency without decimals reads "2,100" and "2.100" as 2100 in either number format.
+export function amountInCurrency(money: Pick<MonetaryCell, "amount" | "grouped">, code: string | null | undefined): string | null {
+  return money.grouped && hasWholeCurrencyUnits(code ?? undefined) ? money.grouped : money.amount;
 }
 
-export function monetaryFormatVote(value: string, code?: string, includeGrouping = true): NumberFormat | undefined {
-  const { number, unit } = monetaryParts(value);
+// The one number format an amount reads in ("-12,50", "1,234,567", "0,500"): proof of how its column is written. None for an
+// amount that reads in both ("40", "2,100") or in neither.
+export function provenFormat(value: string): NumberFormat | undefined {
+  const { number } = monetaryParts(value);
+  const [, digits, mark] = SINGLE_GROUP.exec(number) ?? [];
+  if (digits?.startsWith("0")) return mark === "," ? "de" : "en"; // no thousands behind a zero
   const en = parseDecimal(number, "en") !== null, de = parseDecimal(number, "de") !== null;
-  if (en !== de) return en ? "en" : "de";
-  if (!en) return undefined;
-  if (/\d,\d{1,2}(?!\d)/.test(number) || /\d(?:\.\d{3}){2}/.test(number)) return "de";
-  if (/\d\.\d{1,2}(?!\d)/.test(number) || /\d(?:,\d{3}){2}/.test(number) ||
-    (includeGrouping && singleCommaGroup.test(number) && hasWholeCurrencyUnits(code ?? (unit.kind === "valid" ? unit.code : undefined)))) return "en";
-  return undefined;
+  return en === de ? undefined : en ? "en" : "de";
 }
+
+// The format in which a single mark before exactly three last digits separates thousands: "2,100" is English, "2.100" German.
+export function thousandsFormat(value: string): NumberFormat | undefined {
+  const [, digits, mark] = SINGLE_GROUP.exec(monetaryParts(value).number) ?? [];
+  return !mark || digits.startsWith("0") ? undefined : mark === "," ? "en" : "de";
+}
+
+export const otherFormat = (format: NumberFormat): NumberFormat => (format === "en" ? "de" : "en");
 
 // "€" and "£" as codes; a code in capitals.
 export const signCurrency = (sign: string) => (sign === "€" ? "EUR" : sign === "£" ? "GBP" : sign.toUpperCase());

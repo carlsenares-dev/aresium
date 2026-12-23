@@ -7,8 +7,9 @@ import { COLS as VR_COLUMNS } from "./compat/vrbank-csv.js";
 import { currencyMap } from "./bindings.js";
 import type { ReaderOptions } from "./currency.js";
 import type { Separator } from "./csv.js";
-import { findHeaderRow, trimRow, uniqueHeader } from "./table.js";
-import { columnDateFormats, DATE_FORMATS, headerKey, monetaryHeading, normalizeIban, parseAmountStrict, parseDate, readMonetaryCell, type DateFormat, type NumberFormat } from "./values.js";
+import { paymentCell, readRowMoney } from "./resolve-row.js";
+import { excludedByStatus, findHeaderRow, trimRow, uniqueHeader } from "./table.js";
+import { absolute, addAmounts, columnDateFormats, DATE_FORMATS, headerKey, monetaryHeading, negate, normalizeIban, parseAmountStrict, parseDate, readMonetaryCell, sameAmount, type DateFormat, type NumberFormat } from "./values.js";
 import type { CsvLayout } from "./types.js";
 import { BANK_PROFILES } from "./bank-profiles.js";
 
@@ -112,6 +113,15 @@ function fileNumberFormat(rows: string[][], columns: number[], preferred: Number
   return en === de ? preferred : en > de ? "en" : "de";
 }
 
+// Whether a fee or an add-on takes the row's whole amount: no money moved.
+function netsToZero(row: string[], { fees = [], addAmounts: extras = [], ...columns }: CsvLayout["columns"]): boolean {
+  return (["de", "en"] as const).some((format) => {
+    const amount = readRowMoney(row, columns, format).payment.amount, read = (j: number) => readMonetaryCell(row[j] ?? "", format).amount ?? "0.00";
+    const parts = [...fees.map((j) => negate(absolute(read(j)))), ...extras.map(read)];
+    return amount !== null && parts.length > 0 && sameAmount(parts.reduce(addAmounts, amount), "0.00");
+  });
+}
+
 // A documented slash format remains the bank's contract. If another format was rewritten to slash dates,
 // and no value in the whole booking column settles their order, ask the person instead of importing it.
 export function profileDateAmbiguous(profile: BankProfile, rows: string[][], headerRow: number, layout: CsvLayout): boolean {
@@ -179,7 +189,10 @@ export function profileLayout(profile: BankProfile, rows: string[][], headerRow:
   const data = rows.slice(headerRow + 1).filter((r) => r.some((v) => v.trim() !== ""));
   const dateFormat = columnDateFormats(data.map((r) => r[columns.date] ?? ""), formats(profile))[0] ?? formats(profile)[0];
   const preferred = profile.numberFormat === "either" ? "de" : profile.numberFormat;
-  const numberFormat = fileNumberFormat(data, amountColumns, preferred, options);
+  // With reader options only the cells of rows that become payments say how the file writes its amounts.
+  const booked = (row: string[]) => parseDate(row[columns.date] ?? "", dateFormat) !== null && !excludedByStatus(row, columns.status, profile) && !netsToZero(row, columns);
+  const numberFormat = options ? fileNumberFormat(data.filter(booked).map((row) => [paymentCell(row, columns, preferred) ?? ""]), [0], preferred, options)
+    : fileNumberFormat(data, amountColumns, preferred);
   const idNumberFormat = options && fileNumberFormat(data, amountColumns, preferred);
   const layout: CsvLayout = {
     version: 1,

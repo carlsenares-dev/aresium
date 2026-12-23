@@ -1,0 +1,15 @@
+Transaction ID,Date,Time,Type,Name,Emoji,Category,Amount,Currency,Local amount,Local currency,Notes and #tags,Address,Receipt,Description,Category split,Money Out,Money In
+tx_0000FictMonzo000000018,18/10/2026,11:20:45,Card payment,Sainsbury's,🛒,Groceries,-31.10,GBP,-31.10,GBP,,"1 Quarz Lane, Quarzford",,SAINSBURYS S/MKTS      QUARZFORD     GBR,,-31.10,
+tx_0000FictMonzo000000019,19/10/2026,09:12:00,Faster payment,Sam Example,,Transfers,-200.00,GBP,-200.00,GBP,,,,TO LLOYDS,,-200.00,
+tx_0000FictMonzo000000020,20/10/2026,18:00:00,Pot transfer,Holiday,,Savings,50.00,GBP,50.00,GBP,,,,pot_0000FictHoliday02,,,50.00
+tx_0000FictMonzo000000021,22/10/2026,15:41:12,Card payment,Tavrix Books,📚,Shopping,-19.75,GBP,-25.00,USD,,,,TAVRIX BOOKS           LUMENVILLE    USA,,-19.75,
+tx_0000FictMonzo000000022,24/10/2026,08:11:05,Card payment,Transport for London,🚇,Transport,-2.80,GBP,-2.80,GBP,,,,TFL TRAVEL CH          TFL.GOV.UK/CP GBR,,-2.80,
+tx_0000FictMonzo000000023,24/10/2026,17:52:49,Card payment,Transport for London,🚇,Transport,-2.80,GBP,-2.80,GBP,,,,TFL TRAVEL CH          TFL.GOV.UK/CP GBR,,-2.80,
+tx_0000FictMonzo000000024,27/10/2026,06:30:00,Faster payment,Quarz Cafe Ltd,,Income,1240.50,GBP,1240.50,GBP,,,,SALARY OCT,,,1240.50
+tx_0000FictMonzo000000025,30/10/2026,10:02:33,Card payment,Tesco,🛒,Groceries,4.20,GBP,4.20,GBP,,"1 Quarz Lane, Quarzford",,TESCO STORES 3297      QUARZFORD     GBR,,,4.20
+tx_0000FictMonzo000000026,01/11/2026,08:05:14,Faster payment,Quarzway Lettings Ltd,,Bills,-450.00,GBP,-450.00,GBP,,,,MONTHLY RENT ROOM 2,,-450.00,
+tx_0000FictMonzo000000027,03/11/2026,18:09:26,Card payment,Sainsbury's,🛒,Groceries,-27.65,GBP,-27.65,GBP,,"1 Quarz Lane, Quarzford",,SAINSBURYS S/MKTS      QUARZFORD     GBR,,-27.65,
+tx_0000FictMonzo000000028,08/11/2026,04:12:31,Card payment,PayPal,,Entertainment,-9.99,GBP,-9.99,GBP,,,,PAYPAL *QUARZFILM      35300000001   GBR,,-9.99,
+tx_0000FictMonzo000000029,10/11/2026,02:15:00,Direct Debit,Octopus Energy,⚡,Bills,-88.40,GBP,-88.40,GBP,,,,OCTOPUS ENERGY,,-88.40,
+tx_0000FictMonzo000000030,12/11/2026,12:58:44,Card payment,Pret A Manger,🥪,Eating out,-7.10,GBP,-7.10,GBP,,"1 Quarz Lane, Quarzford",,PRET A MANGER          QUARZFORD     GBR,,-7.10,
+tx_0000FictMonzo000000031,13/11/2026,16:33:20,Card payment,Boots,💊,Shopping,-12.49,GBP,-12.49,GBP,,"1 Quarz Lane, Quarzford",,BOOTS 1234             QUARZFORD     GBR,,-12.49,

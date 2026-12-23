@@ -75,6 +75,17 @@
       "balance": 3
     }
   },
+  "tables": [
+    {
+      "header": [
+        "Date",
+        "Description",
+        "Amount (£)",
+        "Balance (£)"
+      ],
+      "separator": ","
+    }
+  ],
   "currencyCheck": {
     "votes": {
       "GBP": 3
