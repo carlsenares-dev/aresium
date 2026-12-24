@@ -198,16 +198,15 @@ export function currencyDigitCase(code: string, source: "cell" | "header" | "def
     options: source === "default" ? { defaultCurrency: code } : source === "choice" ? { assumedCurrency: code } : {} };
 }
 
+/** One booking in two files of the same table: the first has no currency for it, the second names it. */
 export function currencyDuplicateCase(code: string, reference = true) {
-  const base = ["Date", "Description", "Amount", "Balance", ...(reference ? ["Reference"] : [])];
+  const header = ["Date", "Description", "Amount", "Balance", ...(reference ? ["Reference"] : []), "Currency"];
   const row = ["2026-03-02", "Quarzmarkt", '"-1,200"', '"2,000"', ...(reference ? ["QZ-1"] : [])];
-  const named = [...base, "Currency"];
   const columns = { date: 0, text: [1], amount: 2, balance: 3, ...(reference ? { reference: 4 } : {}) };
-  const make = (header: string[], data: string[]) => `IBAN,DE02120300000000202051\n${header.join(",")}\n${data.join(",")}`;
+  const make = (data: string[]) => `IBAN,DE02120300000000202051\n${header.join(",")}\n${data.join(",")}`;
   return {
-    entries: [["a.csv", make(base, row)], ["b.csv", make(named, [...row, code])]] as const,
-    saved: [{ ...csvLayout(base.join(","), columns), name: "Quarzkonto", numberFormat: "de" as const, commaGrouping: "currency" as const },
-      { ...csvLayout(named.join(","), columns), name: "Kieselkonto" }],
+    entries: [["a.csv", make([...row, ""])], ["b.csv", make([...row, code])]] as const,
+    saved: [{ ...csvLayout(header.join(","), columns), name: "Quarzkonto", numberFormat: "de" as const, commaGrouping: "currency" as const }],
   };
 }
 

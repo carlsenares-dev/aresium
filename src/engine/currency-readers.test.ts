@@ -793,19 +793,19 @@ test("ZIP keeps checked CAMT balances when another member has no balances", asyn
   allChecked(inBothOrders((await archiveInputs()).checked));
 });
 
-test("ZIP discards competing saved suggestions and uses the caller's default", async () => {
-  const file = inBothOrders((await archiveInputs()).suggestions, { defaultCurrency: "CHF" });
-  assert.deepEqual(codes(file), [["CHF", "proposed"], ["CHF", "proposed"]]);
-  assert.equal(file.currencyCheck?.proposedFrom, "default");
+test("ZIP uses the saved suggestion of its files' columns before the caller's default", async () => {
+  const file = inBothOrders((await archiveInputs()).suggestion, { defaultCurrency: "CHF" });
+  assert.deepEqual(codes(file), [["GBP", "proposed"], ["GBP", "proposed"]]);
+  assert.equal(file.currencyCheck?.proposedFrom, "layout");
 });
 
-test("ZIP uses a choice over competing saved suggestions", async () => {
-  const file = inBothOrders((await archiveInputs()).suggestions, { defaultCurrency: "CHF", assumedCurrency: "NZD" });
+test("ZIP uses a choice over a saved suggestion", async () => {
+  const file = inBothOrders((await archiveInputs()).suggestion, { defaultCurrency: "CHF", assumedCurrency: "NZD" });
   assert.deepEqual(codes(file), [["NZD", "proposed"], ["NZD", "proposed"]]);
   assert.equal(file.currencyCheck?.proposedFrom, "choice");
 });
 
-test("ZIP uses a surviving vote over competing saved suggestions", async () => {
+test("ZIP uses a surviving vote over a saved suggestion", async () => {
   const file = inBothOrders((await archiveInputs()).suggestionVote, { defaultCurrency: "CHF" });
   assert.deepEqual(codes(file), [["USD", "proposed"], ["USD", "stated"]]);
   assert.equal(file.currencyCheck?.proposedFrom, "file");
@@ -1159,10 +1159,14 @@ test("ZIP refuses duplicate CAMT bookings with conflicting counterparty IBANs", 
   });
 });
 
-for (const entries of [[["bad.csv", reviewCsvCases.inlineForeignFee]],
-  [["bad.csv", reviewCsvCases.inlineForeignFee], ["a.xml", camtMember([["QZ-1", "12", "EUR"]])]]] as const) {
+const feeCsv = (fee: string, reference: string) => `Date,Description,Amount,Fee,Currency,Account IBAN,Reference
+2026-03-01,Quarzmarkt,-10.00,${fee},GBP,DE02120300000000202051,${reference}`;
+const feeLayout: CsvLayout = { version: 1, header: feeCsv("", "").split("\n")[0].split(","), separator: ",", dateFormat: "YYYY-MM-DD", numberFormat: "en",
+  columns: { date: 0, text: [1], amount: 2, fees: [3], currency: 4, accountIban: 5, reference: 6 } };
+for (const entries of [[["bad.csv", feeCsv("2.00 EUR", "QZ-1")]],
+  [["bad.csv", feeCsv("2.00 EUR", "QZ-1")], ["a.csv", feeCsv("2.00", "QZ-2")]]] as [string, string][][]) {
   test(`ZIP settlement names the member of a component refusal among ${entries.length} files`, () => {
-    refusesInBothOrders({ entries }, {
+    refusesInBothOrders({ entries, saved: [feeLayout] }, {
       code: "unknown", details: { reason: "componentCurrency", member: "bad.csv", column: "Fee", row: 1, component: "fee" },
     });
   });

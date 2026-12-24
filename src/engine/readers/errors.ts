@@ -12,6 +12,8 @@ export type RefusalDetails = {
     | "paypalDate" | "paypalAmount"
     // A ZIP with PayPal's file beside a bank's, and one whose PayPal file (`member`) has dates that read both ways.
     | "mixedArchive" | "paypalDateInArchive"
+    // A ZIP with files in several formats: CAMT, MT940 or two tables with other headings, or an Excel file or a ZIP (`member`).
+    | "severalFormats"
     // An Excel file with payment tables on several sheets.
     | "severalSheets";
   column?: string;

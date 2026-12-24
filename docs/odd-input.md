@@ -44,8 +44,15 @@ line and a line of text. A missing count means none, and a ZIP adds up its membe
 
 **The tables a file was read from.** With reader options the file names in `tables` each CSV, Excel or PayPal table it was
 read from: the heading row as the file writes it (`header`), its `separator` and, for a table without headings, its number
-of `columns`. A ZIP names every member's table in the order of the members' names, also one that only repeats bookings of
-another member; equal ones are one entry. CAMT and MT940 have none, and a file that still needs a layout names none.
+of `columns`. A ZIP names its table once for each spelling of the headings, in the order of the members' names. CAMT and
+MT940 have none, and a file that still needs a layout names none.
+
+**A ZIP has one format.** With reader options a bank's ZIP is refused (`zipAccounts`, `severalFormats`) when its files have
+several: CAMT, MT940 or a table, or two tables whose separators or headings differ (however they are spelled). Two files
+of one account name some payments differently, so an app that imports one of them again has to know which format it had
+before. The files themselves decide, so one without a booking counts, and one that only repeats another file's bookings.
+A ZIP with an Excel file or another ZIP beside its files is refused for the same reason, with the `member`; without
+reader options these are left out. Several PayPal files may have different columns.
 
 **PayPal rows the reader can't place.** With reader options PayPal's file says in `paypalRows` what it is unsure about;
 it reads as without the report, and the field is missing when there is nothing to say:
