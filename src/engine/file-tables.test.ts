@@ -3,8 +3,9 @@ import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import { test } from "node:test";
 import { ukUsFolder } from "../../scripts/currency-fixtures.js";
-import { readBankFile, readBankText, readCsv, readingsOfUnknownFile, type BankFile, type BankTable, type CsvLayout, type ReaderOptions } from "./index.js";
+import { readBankFile, readBankText, readCsv, readingsOfUnknownFile, type BankTable, type CsvLayout, type ReaderOptions } from "./index.js";
 import { splitCsv } from "./readers/csv.js";
+import { BankFileError } from "./readers/errors.js";
 import { archiveCases, camtMember, sheetsWorkbook, zipOrders } from "./testing/archive-cases.js";
 import { zipOf } from "./testing/currency-cases.js";
 import { mtPage } from "./testing/statement-cases.js";
@@ -75,35 +76,66 @@ test("CAMT and MT940 have no table", () => {
   assert.ok(!("tables" in readBankFile(zipOf({ "a.xml": camt, "b.xml": camtMember([["QZ-2", "24.00", "EUR"]]) }), [], EUR)));
 });
 
-test("a ZIP names the tables of all its members, by the members' names", () => {
-  const { entries, saved } = archiveCases(camtMember([["QZ-1", "12.00", "EUR"]])).suggestions;
-  const table = (column: string) => ({ header: ["Date", "Description", column, "Account IBAN"], separator: "," });
-  const read = (members: [string, string][]): BankFile[] => zipOrders(members).map((zip) => readBankFile(zip, saved, EUR));
-  // Two tables of one account, in whichever order the ZIP stores them.
-  for (const file of read(entries as [string, string][])) {
-    assert.equal(file.transactions.length, 2);
-    assert.deepEqual(file.tables, [table("Amount"), table("Sum")]);
+test("a ZIP of one table names it once for each spelling of its headings, also for a member that only repeats bookings", () => {
+  const { entries, saved } = archiveCases(camtMember([["QZ-1", "12.00", "EUR"]])).suggestion;
+  const table = { header: ["Date", "Description", "Amount", "Account IBAN"], separator: "," };
+  const [[, first], [, second]] = entries, spelled = second.replace("Description", " DESCRIPTION ");
+  for (const members of [[["a.csv", first]], entries, [["a.csv", first], ["b.csv", first]]] as [string, string][][]) {
+    for (const zip of zipOrders(members)) assert.deepEqual(readBankFile(zip, saved, EUR).tables, [table]);
   }
-  // Beside a CAMT statement only the CSV has a table, before or after it.
-  const [[, amount]] = entries, camt = camtMember([["QZ-1", "12.00", "EUR"]]);
-  for (const [csvName, camtName] of [["a.csv", "b.xml"], ["b.csv", "a.xml"]]) for (const file of read([[csvName, amount], [camtName, camt]])) {
-    assert.equal(file.transactions.length, 2);
-    assert.deepEqual(file.tables, [table("Amount")]);
-  }
-  // A single member, and members with the same headings: one entry. Another separator is another table.
-  const later = `Date,Description,Amount,Account IBAN\n2026-03-05,Quarzmarkt 5,30.00,${IBAN}`;
-  for (const file of [...read([["a.csv", amount]]), ...read([["a.csv", amount], ["b.csv", later]])]) assert.deepEqual(file.tables, [table("Amount")]);
-  const semicolons: CsvLayout = { ...saved[0], separator: ";" };
-  assert.deepEqual(readBankFile(zipOf({ "a.csv": amount, "b.csv": later.replaceAll(",", ";") }), [...saved, semicolons], EUR).tables,
-    [table("Amount"), { ...table("Amount"), separator: ";" }]);
+  const both = readBankFile(zipOf({ "a.csv": first, "b.csv": spelled }), saved, EUR);
+  assert.equal(both.transactions.length, 2);
+  assert.deepEqual(both.tables, [table, { ...table, header: ["Date", " DESCRIPTION ", "Amount", "Account IBAN"] }]);
 });
 
-test("a member whose bookings another member has too still names its table", () => {
-  const row = (reference: string) => `2026-03-01,Quarzmarkt,-10.00,${IBAN},${reference}`;
-  const header = ["Date", "Description", "Amount", "Account IBAN", "Reference"], renamed = [...header.slice(0, 4), "Bank reference"];
-  const layout = (names: string[]): CsvLayout => ({ version: 1, header: names, separator: ",", dateFormat: "YYYY-MM-DD", numberFormat: "en",
-    columns: { date: 0, text: [1], amount: 2, accountIban: 3, reference: 4 } });
-  const file = readBankFile(zipOf({ "a.csv": `${header}\n${row("QZ-1")}`, "b.csv": `${renamed}\n${row("QZ-1")}` }), [layout(header), layout(renamed)], EUR);
+// --- a ZIP has one format ---
+const camtZip = (ref: string, amount = "12.00") => camtMember([[ref, amount, "EUR"]]);
+const row = (reference: string, day = 1) => `2026-03-0${day},Quarzmarkt,-10.00,${IBAN},${reference}`;
+const header = ["Date", "Description", "Amount", "Account IBAN", "Reference"], renamed = [...header.slice(0, 4), "Bank reference"];
+const layout = (names: string[], separator: "," | ";" = ","): CsvLayout => ({ version: 1, header: names, separator, dateFormat: "YYYY-MM-DD", numberFormat: "en",
+  columns: { date: 0, text: [1], amount: 2, accountIban: 3, reference: 4 }, ...(names.length ? {} : { columnCount: 5 }) });
+const layouts = [layout(header), layout(renamed), layout(header, ";"), layout([])];
+const table = (names: string[], ...rows: string[]) => [names.join(), ...rows].join("\n");
+
+const refusal = (members: Record<string, string | Uint8Array>): unknown => {
+  try { readBankFile(zipOf(members), layouts, EUR); }
+  catch (error) { return error instanceof BankFileError ? { code: error.code, ...error.details } : error; }
+  return null;
+};
+
+test("a ZIP with files in several formats is refused, whichever comes first", () => {
+  const one = table(header, row("QZ-1")), camt = camtZip("QZ-7"), empty = camtMember([]);
+  const others: Record<string, string> = {
+    "other headings": table(renamed, row("QZ-2", 2)),
+    "other headings, the same booking": table(renamed, row("QZ-1")),
+    "another separator": table(header, row("QZ-2", 2)).replaceAll(",", ";"),
+    "no headings": row("QZ-2", 2),
+    "a statement": camt,
+    "a statement with the same booking": camtMember([["QZ-1", "10.00", "EUR"]]).replace("Einkauf QZ-1", "Quarzmarkt"),
+    "a statement without a booking": empty,
+  };
+  for (const [name, other] of Object.entries(others)) {
+    for (const members of [{ "a.csv": one, "b.csv": other }, { "a.csv": other, "b.csv": one }]) {
+      assert.deepEqual(refusal(members), { code: "zipAccounts", reason: "severalFormats" }, name);
+    }
+  }
+  assert.equal(readBankFile(zipOf({ "a.csv": one, "b.csv": others["other headings"] }), layouts).transactions.length, 2, "without reader options as before");
+  const mt940 = mtPage(1, "EUR", "EUR").replace("12030000/0000202051", IBAN);
+  assert.deepEqual(refusal({ "a.xml": camt, "b.sta": mt940 }), { code: "zipAccounts", reason: "severalFormats" });
+});
+
+test("a table that needs its columns confirmed is named as such beside another table, not beside a statement", () => {
+  const unknown = `Tag;Wer;Euro;Konto\n02.03.2026;Quarzmarkt;-12,50;${IBAN}\n13.03.2026;Tavrix Hofladen;-8,00;${IBAN}`;
+  assert.deepEqual(refusal({ "a.csv": table(header, row("QZ-1")), "b.csv": unknown }), { code: "zipLayout" });
+  assert.deepEqual(refusal({ "a.xml": camtZip("QZ-1"), "b.csv": unknown }), { code: "zipAccounts", reason: "severalFormats" });
+});
+
+test("a workbook or a ZIP beside a bank file is refused, not left out; notes and hidden files don't matter", () => {
+  const one = table(header, row("QZ-1")), sheet = sheetsWorkbook([header, row("QZ-2", 2).split(",")]);
+  for (const [name, other] of [["b.xlsx", sheet], ["b.dat", sheet], ["b.zip", zipOf({ "c.csv": one })], ["b.xls", "old"]] as const) {
+    assert.deepEqual(refusal({ "a.csv": one, [name]: other }), { code: "zipAccounts", reason: "severalFormats", member: name });
+  }
+  const file = readBankFile(zipOf({ "a.csv": one, "notes.txt": "Notes", "__MACOSX/._b.xlsx": "x", ".c.xlsx": "x" }), layouts, EUR);
   assert.equal(file.transactions.length, 1);
-  assert.deepEqual(file.tables, [{ header, separator: "," }, { header: renamed, separator: "," }]);
+  assert.deepEqual(refusal({ "b.xlsx": sheet, "c.zip": zipOf({ "c.csv": one }) }), { code: "zipNoBankFile" });
 });

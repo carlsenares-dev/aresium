@@ -354,7 +354,7 @@ function readBankFileWithOptions(bytes: ArrayLike<number>, savedLayouts: readonl
         located.set(text, error);
         return isBankText(text);
       }
-    });
+    }, true);
     const kinds = members.map((member) => {
       const table = located.get(member.text);
       const readable = table && !(table instanceof BankFileError) && table.detected.format !== "paypalShort";
@@ -406,7 +406,7 @@ export function bankTableInput(bytes: ArrayLike<number>, saved: readonly CsvLayo
   } else {
     const { entries, workbook } = bankZipContents(bytes);
     if (workbook) return { text: xlsxText(workbook, saved, options), inBookingOrder: false };
-    const members = archiveBankMembers(entries, (text) => isBankTextWithOptions(text, saved, options));
+    const members = archiveBankMembers(entries, (text) => isBankTextWithOptions(text, saved, options), true);
     if (members.length === 1) return { text: members[0].text, inBookingOrder: true };
   }
   throw new BankFileError("zipLayout", "A bank file inside this ZIP needs its columns confirmed. Import that file separately first.");

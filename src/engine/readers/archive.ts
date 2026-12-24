@@ -5,7 +5,7 @@ import type { AccountDeclaration, Evidence, GroupedAmounts, MemberBooking, Monet
 import { differentDuplicate, type RefusalDetails } from "./errors.js";
 import { decodeBankFile } from "./decode.js";
 import { unplacedInArchive } from "./paypal-rows.js";
-import { BankFileError } from "./table.js";
+import { BankFileError, tableKey } from "./table.js";
 import type { BankFile, BankTxn } from "./types.js";
 import { sameAmount } from "./values.js";
 import { isZip, type ZipEntry } from "./zip.js";
@@ -16,23 +16,34 @@ const accounts = (source?: Omit<RefusalDetails, "reason">): never => {
   throw new BankFileError("zipAccounts", "The ZIP archive contains different accounts or its files cannot be confirmed as one account. Export one account at a time.",
     source === undefined ? undefined : { reason: "accountCurrency", ...source });
 };
+// An import has one format: somebody who imports a payment again is told by it whether it is the same one.
+const severalFormats = (member?: string): never => {
+  throw new BankFileError("zipAccounts", "The ZIP archive contains files in different formats. Unzip it and import them one by one.",
+    { reason: "severalFormats", ...(member === undefined ? {} : { member }) });
+};
 const layout = (): never => { throw new BankFileError("zipLayout", "A bank file inside this ZIP needs its columns confirmed. Import that file separately first."); };
 
 export function archiveBankTexts(files: Map<string, Uint8Array>, isBank: (text: string) => boolean): string[] {
   return archiveBankMembers([...files].map(([name, bytes]) => ({ name, bytes })), isBank).map(({ text }) => text);
 }
 
+/** `whole`: refuse a workbook or another ZIP beside the bank files, which would be left out unseen. */
 export function archiveBankMembers(
-  entries: readonly Pick<ZipEntry, "name" | "bytes">[], isBank: (text: string) => boolean,
+  entries: readonly Pick<ZipEntry, "name" | "bytes">[], isBank: (text: string) => boolean, whole = false,
 ): { name: string; text: string }[] {
   const members: { name: string; text: string }[] = [];
+  let unread: string | undefined;
   for (const { name, bytes } of entries) {
     // Never descend into another ZIP, including a workbook, even if it was renamed.
-    if (isZip(bytes) || /\.(zip|xlsx|xls)$/i.test(name)) continue;
+    if (isZip(bytes) || /\.(zip|xlsx|xls)$/i.test(name)) {
+      unread ??= name;
+      continue;
+    }
     const text = decodeBankFile(bytes);
     if (isBank(text) || /\.(csv|sta|mta|mt940)$/i.test(name)) members.push({ name, text });
   }
-  return members.length ? members : noBank();
+  if (!members.length) return noBank();
+  return whole && unread !== undefined ? severalFormats(unread) : members;
 }
 
 // A single CAMT/MT940 member can itself contain several statements. Check every account in it before the
@@ -148,9 +159,13 @@ export function readArchiveEvidence(members: readonly ArchiveMember[], read: (te
     const only = files[0].read;
     return { ...only, members: new Map(only.file.transactions.map((row) => [row, { name: files[0].name, position: 0 }])), file: { ...only.file, transactions: bookingOrder(only.file.transactions) } };
   }
-  if (files.some(({ read }) => read.file.needsLayout)) return layout();
-  // PayPal's files name no account: several of them count as one person's.
+  // PayPal's files name no account: several of them count as one person's, whichever columns they have.
   const paypal = files.every(({ read }) => read.file.format === "paypal");
+  // By the files themselves: one whose payments the others have too, or without any, leaves no trace in the payments.
+  const formats = new Set(files.map(({ read }) => read.file.format));
+  const tables = new Set(files.flatMap(({ read }) => read.file.tables ?? []).map(tableKey));
+  if (!paypal && (formats.size > 1 || tables.size > 1)) return severalFormats();
+  if (files.some(({ read }) => read.file.needsLayout)) return layout();
   if (!paypal && !declared.has("identity")) {
     const first = files[0];
     const booking = first.read.file.transactions[0]?.externalId;

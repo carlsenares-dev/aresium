@@ -137,8 +137,8 @@ export const OVERLAPPING_CSVS = [
 ];
 
 /** A ZIP of `files` (name → text). */
-export const zipOf = (files: Record<string, string>) =>
-  zipSync(Object.fromEntries(Object.entries(files).map(([name, text]) => [name, strToU8(text)])));
+export const zipOf = (files: Record<string, string | Uint8Array>) =>
+  zipSync(Object.fromEntries(Object.entries(files).map(([name, file]) => [name, typeof file === "string" ? strToU8(file) : file])));
 
 /** A PayPal activity export (English) of rows: [date, type, name, currency, amount, transaction id, reference]. */
 export function paypalCsv(rows: readonly (readonly [string, string, string, string, string, string, string])[]): string {

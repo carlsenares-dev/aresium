@@ -663,17 +663,14 @@ describe("bank files: one booking stays one across ZIP members and re-imports", 
       assert.deepEqual([ones[0].currency, ones[0].currencyEvidence, ones[0].amount], ["GBP", "stated", "-12.50"], `zip: reads ${shown(ones[0])}`);
       assert.equal(files[0].transactions.length, 3, "zip: three bookings in all");
     });
-    test(`a booking in a German and an English member is one booking, in either order (${home} home)`, () => {
+    test(`a German and an English member are two formats, which one ZIP doesn't have, in either order (${home} home)`, () => {
       const deHeader = ["Datum", "Beschreibung", "Betrag", "Währung", "Konto IBAN"];
       const de = [deHeader.join(";"), `2026-03-02;Quarzstadt Laden 1;-1.234,50;GBP;${iban}`, `2026-03-05;Quarzstadt Laden 4;-3,00;GBP;${iban}`].join("\n") + "\n";
       const en = [header.join(","), `2026-03-02,Quarzstadt Laden 1,"-1,234.50",GBP,${iban}`, `2026-03-06,Quarzstadt Laden 5,-4.00,GBP,${iban}`].join("\n") + "\n";
       const deLayout: CsvLayout = { ...layout, separator: ";", header: deHeader, numberFormat: "de" };
-      const files = [zipOf({ "de.csv": de, "en.csv": en }), zipOf({ "en.csv": en, "de.csv": de })]
-        .map((zip) => readBankFile(zip, [deLayout, layout], options(home)));
-      assert.equal(JSON.stringify(files[0]), JSON.stringify(files[1]), "zip: the member order changes the result");
-      const ones = files[0].transactions.filter((t) => t.description === "Quarzstadt Laden 1");
-      assert.equal(ones.length, 1, `zip: the shared booking is read ${ones.length} times`);
-      assert.deepEqual([ones[0].currency, ones[0].currencyEvidence, ones[0].amount], ["GBP", "stated", "-1234.50"], `zip: reads ${shown(ones[0])}`);
+      for (const zip of [zipOf({ "de.csv": de, "en.csv": en }), zipOf({ "en.csv": en, "de.csv": de })]) {
+        assert.throws(() => readBankFile(zip, [deLayout, layout], options(home)), { code: "zipAccounts", details: { reason: "severalFormats" } });
+      }
     });
     test(`a booking read with a GBP cell and with a blank cell keeps one id (${home} home)`, () => {
       const [withCell] = readBankText(a, [layout], options(home)).transactions;

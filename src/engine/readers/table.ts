@@ -43,6 +43,13 @@ export function bankTable(rows: readonly string[][], headerRow: number, separato
   return { header: [], separator, columns: rows.find((row) => row.some((cell) => cell.trim() !== ""))?.length ?? 0 };
 }
 
+/** What a table is recognised by, as `findTable` does: its separator and its headings, however they are spelled; without
+ * headings its width. */
+export function tableKey({ header, separator, columns }: BankTable): string {
+  const headings = trimRow(header).map(headerKey);
+  return JSON.stringify([separator, headings.length ? headings : columns]);
+}
+
 export const withoutBom = (text: string): string => text.replace(/^\uFEFF/, "");
 
 // Trailing empty cells (a separator at the end of the line) do not count.

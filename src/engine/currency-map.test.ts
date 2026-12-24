@@ -91,7 +91,7 @@ for (const defaultCurrency of ["EUR", "GBP", "USD"]) {
     }
   });
 
-  test(`${defaultCurrency} / a grouped hash overlaps a booking from a different number format`, () => {
+  test(`${defaultCurrency} / a grouped hash overlaps the booking whose file names the currency`, () => {
     const { entries, saved } = currencyDuplicateCase("JPY", false);
     const stated = readBankText(entries[1][1], saved, options).transactions[0];
     const open = readBankText(entries[0][1], saved, { ...options, assumedCurrency: "JPY" }).transactions[0];
