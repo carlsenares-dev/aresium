@@ -1,7 +1,8 @@
-# Contributing
+# Reporting problems and ideas
 
 Thank you for helping. The most useful things are a bank file the engine reads wrong, a payment it sorts wrong, and a
-bank it doesn't know yet.
+bank it doesn't know yet: please open an issue. Pull requests are open only to the maintainer, so describe the change you
+would like instead of sending code.
 
 ## Never post real bank data
 
@@ -12,28 +13,22 @@ Everything on GitHub is public, and edits and deleted comments can survive elsew
   line, the number and date formats, the separators, the encoding, odd spaces and cut-off words;
 - check that the invented file still shows the problem before you post it.
 
-If a problem can only be shown with real data, describe it in words instead.
+If a problem can only be shown with real data, describe it in words instead. Report a security or privacy problem
+[privately](SECURITY.md), not as an issue.
 
-## Code changes
+## Changing your own copy
 
-1. Open an issue first for anything bigger than a small fix, so we agree on the direction before you spend time on it.
-2. Use Node.js 24, then run what CI runs:
+The engine is under [AGPL-3.0-only](LICENSE).
+
+1. Use Node.js 24, then run what CI runs:
    ```sh
    npm ci
    npm run typecheck
    npm test -- --test-concurrency=1
    npm run engine
    ```
-3. Add a test that fails without your change. Test data is invented, like everything else here: use made-up towns such
-   as Quarzstadt and round amounts.
-4. If sorting changes, run `npm run eval:sorting` before and after, and put both results into the pull request. For
-   readers, do the same with `npm run eval:files`.
+2. If sorting changes, compare `npm run eval:sorting` before and after. For readers, do the same with
+   `npm run eval:files`.
 
-The engine stays free of network access and new dependencies unless there is a strong reason.
-
-## Licence of your contribution
-
-The engine is under [AGPL-3.0-only](LICENSE). The same code ships inside the Aresium app in the App Store, whose terms
-don't fit that licence for code by others. So by opening a pull request you confirm that the change is your own work,
-license it under AGPL-3.0-only, and also allow the Aresium maintainer to distribute it as part of the Aresium app under
-other terms.
+Test data is invented, like everything else here: made-up towns such as Quarzstadt and round amounts. The engine has no
+network access and few dependencies.

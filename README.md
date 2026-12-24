@@ -110,7 +110,7 @@ The shop builder writes both shop lists from the checked-in pinned Name Suggesti
 places builder can pack the checked-in nationwide snapshot or rebuild from the
 source extract described in the [places build metadata](data/local-places/build.json).
 
-## Contributing
+## Problems and ideas
 
 A bank file that isn't read right, a payment sorted wrong, a bank that is missing: please open an issue, with invented
 data instead of your own. [CONTRIBUTING.md](CONTRIBUTING.md) says how, [SECURITY.md](SECURITY.md) how to report
