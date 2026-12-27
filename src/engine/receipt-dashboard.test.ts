@@ -503,3 +503,28 @@ test("only the cash pool uses a hand-picked withdrawal category, including a ren
     categories: [...categories, { ...look("Wallet"), id: "cash" }] });
   assert.equal(source.transactions.find((t) => t.id === "bank")?.paidBack, 20);
 });
+
+test("a taught name's later withdrawals pay for cash when they read like one chosen by hand", () => {
+  const wallet = [...categories, { ...look("Wallet"), id: "cash" }];
+  const line = (id: string, date: string, amount: number, categorySource: string, description: string, counterparty: string | null = "Bank Quarz eG") =>
+    pay(date, amount, { id, description, counterparty, category: "Wallet", categorySource });
+  // The second entry comes more than three months after the first withdrawal, so only a later one can pay for it.
+  const board = (rows: ReturnType<typeof line>[]) => buildDashboard(buildDashboardSource({
+    today: "2028-08-30", transactions: rows, categories: wallet, receipts: [receipt("a", "2028-04-03", 30, "cash"), receipt("b", "2028-08-03", 30, "cash")],
+  }));
+  const spent = (rows: ReturnType<typeof line>[]) => board(rows).total.expense;
+  const first = line("first", "2028-04-02", -100, "manual", "Auszahlung girocard 02.04.2028/12:41");
+  const later = (description: string, categorySource = "learned", counterparty?: string | null) =>
+    line("later", "2028-08-02", -100, categorySource, description, counterparty);
+  assert.equal(spent([first, later("AUSZAHLUNG girocard 02.08.2028/09:07")]), 200);
+  assert.equal(spent([{ ...first, categorySource: "single" }, later("Auszahlung girocard 0042")]), 200);
+  // The same name on another line, a line that says nothing, no line chosen by hand, the list's choice: as before.
+  for (const text of ["Darlehen 0042 Rate 08/2028", "Servicepauschale", "0042", "", "(no description)"]) assert.equal(spent([first, later(text)]), 230, text);
+  for (const text of ["0042", "(no description)"]) assert.equal(spent([{ ...first, description: text }, later(text)]), 230, text);
+  assert.equal(spent([first, later("Auszahlung girocard 0042", "learned", "Quarz Anders eG")]), 230);
+  assert.equal(spent([{ ...first, categorySource: "learned" }, later("Auszahlung girocard 0042")]), 260);
+  assert.equal(spent([first, later("Auszahlung girocard 0042", "starter")]), 230);
+  // A shop the list knows stays a purchase, also after one was put under withdrawals by hand.
+  const shop = { ...first, description: "EDEKA MARKT 0042", counterparty: null };
+  assert.equal(spent([shop, later("EDEKA MARKT 0043", "learned", null)]), 230);
+});
