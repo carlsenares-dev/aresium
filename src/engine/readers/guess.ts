@@ -5,7 +5,7 @@
 // this way and confirms or changes a column once; the app saves the layout for the next file.
 import { currencyCandidates, currencyMap, type CurrencyMap } from "./bindings.js";
 import { balanceCanInform, createRowResolver, readInferenceBalance, readRowMoney, type InferenceBalance } from "./resolve-row.js";
-import { readerOptions, type DateOrder, type ReaderOptions } from "./currency.js";
+import { englishReader, readerOptions, type DateOrder, type ReaderOptions } from "./currency.js";
 import { firstReadableBinding, inNumberFormat, offeredLayout, previewOf, readCandidate, type CompletedReading } from "./candidate.js";
 import { findProfile } from "./profiles.js";
 import { declaredProfileCurrency } from "./bank-profiles.js";
@@ -29,27 +29,34 @@ const isPlainDate = isDateIn(DATE_FORMATS);
 const AMOUNT_ROLES = ["amount", "debit", "credit"] as const;
 const TEXT_ROLES = ["text", "counterparty", "kind", "reference", "status"] as const;
 const SKIP_STATUS = ["vorgemerkt", "pending", "offen", "reverted", "declined", "failed", "storniert"];
+const PARTNER_HEADER = /partner|empfaenger|zahlungsbeteiligter|auftraggeber(?!konto)|beguenstigter|gegenkonto|payee|counterparty|beneficiary/;
 const SIGN_VALUE = /^(s|h|soll|haben|d|c|db|cr|dbit|crdt|debit|credit|\+|-)$/i;
+
+// Keep these spellings local to new guesses. Known profiles and shared layouts use their own header vocabulary.
+function dateScore(name: string, options?: ReaderOptions): number {
+  return englishReader(options) && headerKey(name) === "transdate"
+    ? wordScore("Transaction Date", "date") : wordScore(name, "date");
+}
 
 // The header row: the first line, among the first 60, with three or more cells that are all words, followed by a
 // line with a date in it. Lines above it are the account details some banks put there.
-const hasDateAndAmountHeaders = (row: string[]): boolean =>
-  row.some((value) => wordScore(value, "date") > 0) &&
+const hasDateAndAmountHeaders = (row: string[], options?: ReaderOptions): boolean =>
+  row.some((value) => dateScore(value, options) > 0) &&
   row.some((value) => AMOUNT_ROLES.some((role) => wordScore(monetaryHeading(value), role) > 0));
 
-function findHeader(rows: string[][], preferRoles: boolean, isDateLike: (v: string) => boolean): number {
+function findHeader(rows: string[][], options: ReaderOptions | undefined, isDateLike: (v: string) => boolean): number {
   let first = -1;
   for (let i = 0; i < Math.min(rows.length, 60); i++) {
     const cells = trimRow(rows[i]);
     // Planning tables contain dates and amounts too, but they are not booked payments.
     if (cells.some((v) => /^(plannedamount|forecastamount|budgetamount)/.test(headerKey(v)))) continue;
     const filled = cells.filter(Boolean);
-    const recognised = preferRoles && hasDateAndAmountHeaders(cells);
+    const recognised = options && hasDateAndAmountHeaders(cells, options);
     if (filled.length < (recognised ? 2 : 3) || filled.length < cells.length * 0.6) continue;
     if (!filled.every((v) => hasLetter(v) && !isDateLike(v) && !DE_DECIMAL.test(v) && !EN_DECIMAL.test(v))) continue;
     const next = rows.slice(i + 1, i + 6).map(trimRow).filter((r) => r.length > 0);
     if (!next.some((r) => r.length >= cells.length - 2 && r.some(isDateLike))) continue;
-    if (!preferRoles || recognised) return i;
+    if (!options || recognised) return i;
     if (first < 0) first = i;
   }
   return first;
@@ -112,22 +119,22 @@ function outAndIn(out: (string | null)[], inn: (string | null)[]): (string | nul
 type TableStart = { headerRow: number; width: number; formats: readonly DateFormat[] };
 export function findTableStart(rows: string[][], options?: ReaderOptions): TableStart | null {
   const plain = tableStart(rows, DATE_FORMATS, options);
-  if (!options || dateUnderHeader(rows, plain)) return plain;
+  if (!options || dateUnderHeader(rows, plain, options)) return plain;
   const named = tableStart(rows, ALL_DATE_FORMATS, options);
-  return dateUnderHeader(rows, named) ? named : plain ?? named;
+  return dateUnderHeader(rows, named, options) ? named : plain ?? named;
 }
 
 // A header that names a date and an amount, with a date under a date's name in one of the next lines.
-function dateUnderHeader(rows: string[][], table: TableStart | null): boolean {
+function dateUnderHeader(rows: string[][], table: TableStart | null, options: ReaderOptions): boolean {
   const header = trimRow(rows[table?.headerRow ?? -1] ?? []);
-  if (!table || !hasDateAndAmountHeaders(header)) return false;
+  if (!table || !hasDateAndAmountHeaders(header, options)) return false;
   return rows.slice(table.headerRow + 1, table.headerRow + 6)
-    .some((row) => header.some((name, j) => wordScore(name, "date") > 0 && isDateIn(table.formats)(row[j] ?? "")));
+    .some((row) => header.some((name, j) => dateScore(name, options) > 0 && isDateIn(table.formats)(row[j] ?? "")));
 }
 
 function tableStart(rows: string[][], formats: readonly DateFormat[], options?: ReaderOptions): TableStart | null {
   const isDateLike = isDateIn(formats);
-  const headerRow = findHeader(rows, options !== undefined, isDateLike);
+  const headerRow = findHeader(rows, options, isDateLike);
   if (headerRow >= 0) return { headerRow, width: trimRow(rows[headerRow]).length, formats };
   const filled = rows.filter((r) => r.some((v) => v.trim() !== ""));
   const sample = filled.slice(0, 5);
@@ -173,7 +180,7 @@ export function analyseCsvTable(
 ): CsvAnalysis {
   const withCurrencies = options !== undefined;
   const wholeUnits = hasWholeCurrencyUnits(options?.assumedCurrency ?? options?.defaultCurrency);
-  const wholeAmounts = options?.defaultCurrency === "GBP" || options?.defaultCurrency === "USD";
+  const wholeAmounts = englishReader(options);
   const table = monthNames ? tableStart(rows, ALL_DATE_FORMATS, options) : findTableStart(rows, options);
   if (!table) throw new BankFileError("noTable", "No table with a header row and dates was found in this file.");
   const { headerRow, width, formats } = table;
@@ -185,7 +192,13 @@ export function analyseCsvTable(
   const column = (j: number) => data.map((r) => r[j] ?? "");
   const heading = (name: string, role: Role) => withCurrencies && (role === "amount" || role === "debit" || role === "credit" || role === "balance")
     ? monetaryHeading(name) : name;
-  const score = (name: string, role: Role) => wordScore(heading(name, role), role);
+  const score = (name: string, role: Role) => {
+    if (role === "date") return dateScore(name, options);
+    if (role === "valueDate" && englishReader(options) && /^(post|posting)date$/.test(headerKey(name))) {
+      return wordScore("Value Date", role);
+    }
+    return wordScore(heading(name, role), role);
+  };
 
   // Check balances against every plausible payment column before they can vote on the numeric format.
   const excluded = new Set<number>();
@@ -308,7 +321,7 @@ export function analyseCsvTable(
       else if (values.filter((v) => normalizeIban(v)).length / values.length >= 0.8) kind = "iban";
       else if (amounts >= 0.9 && (money >= 0.5 || labelledMoney)) kind = "amount";
       else if (withCurrencies && rolesMap?.labelColumns.has(j) && values.some((v) => decodeCurrencyCell(v).kind === "valid")) kind = "currency";
-      else if (values.every((v) => SIGN_VALUE.test(v)) && new Set(values.map((v) => v.toLowerCase())).size <= 4) kind = "sign";
+      else if (values.every((v) => SIGN_VALUE.test(v) || (englishReader(options) && /^dr$/i.test(v))) && new Set(values.map((v) => v.toLowerCase())).size <= 4) kind = "sign";
       else if ((!withCurrencies || rolesMap?.excludedColumns.has(j)) && codes.every(Boolean) && new Set(codes).size <= 3
         && !wordScore(names[j], "text") && !wordScore(names[j], "counterparty")
         && !wordScore(names[j], "kind") && !wordScore(names[j], "status")) kind = "currency";
@@ -332,12 +345,12 @@ export function analyseCsvTable(
     return analyseCsvTable({ separator, rows }, options, inBookingOrder, labelledPair, true);
   }
   const booking = [...dates].sort((a, b) =>
-    (wordScore(b.header, "date") - wordScore(b.header, "valueDate")) - (wordScore(a.header, "date") - wordScore(a.header, "valueDate"))
+    (score(b.header, "date") - score(b.header, "valueDate")) - (score(a.header, "date") - score(a.header, "valueDate"))
     || a.index - b.index)[0];
   if (booking) {
     take("date", booking.index);
-    if (wordScore(booking.header, "date") === 0) unsure.add("date");
-    const value = dates.find((col) => col !== booking && wordScore(col.header, "valueDate") > 0) ?? dates.find((col) => col !== booking);
+    if (score(booking.header, "date") === 0) unsure.add("date");
+    const value = dates.find((col) => col !== booking && score(col.header, "valueDate") > 0) ?? dates.find((col) => col !== booking);
     if (value) take("valueDate", value.index);
   }
 
@@ -440,6 +453,10 @@ export function analyseCsvTable(
   // An own-account header is explicit. Otherwise the same valid IBAN must appear in every row to infer ownership.
   // With a plain "IBAN" header, a blank row makes even the account's own IBAN look like the counterparty's.
   for (const col of columns.filter((c) => c.kind === "iban" && !taken.has(c.index))) {
+    if (PARTNER_HEADER.test(headerKey(col.header)) && !/eigen/.test(headerKey(col.header))) {
+      if (roles.iban === undefined) take("iban", col.index);
+      continue;
+    }
     const distinct = new Set(col.values.map(normalizeIban));
     if ((distinct.size === 1 && !distinct.has(null) && data.length > 1) || wordScore(col.header, "accountIban") > 0) {
       if (roles.accountIban === undefined) take("accountIban", col.index);

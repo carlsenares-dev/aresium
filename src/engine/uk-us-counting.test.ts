@@ -149,7 +149,8 @@ const US = ["chase.csv", "chase.2.csv", "chase-card.csv", "bofa.csv", "bofa.2.cs
 // US, November, after PayPal's last day: the banks' PayPal lines count. In: 2450 + 1875. Out: 1803.73 + 1296.94.
 const SETS = [
   { home: "GBP", files: UK, expected: { "2026-09": [5072.49, 4032.91], "2026-10": [5060.80, 3213.07], "2026-11": [0.42, 1669.01] } },
-  { home: "USD", files: US, expected: { "2026-09": [4865, 5382], "2026-10": [11762.05, 4208.66], "2026-11": [4325, 3100.67] } },
+  // Remove both sides of the card bill from the sums above, 420 in September and 310.25 in October.
+  { home: "USD", files: US, expected: { "2026-09": [4445, 4962], "2026-10": [11451.80, 3898.41], "2026-11": [4325, 3100.67] } },
 ] as const;
 
 for (const { home, files, expected } of SETS) {
@@ -528,7 +529,7 @@ test("known limit, late settlement: a purchase counts twice when the bank books 
   }
 });
 
-test("known limit, moves between own UK or US accounts: they count as spending and as income until the person sorts both sides", async () => {
+test("the card bill pairs automatically, ordinary bank moves still count until sorted by hand", async () => {
   const own = CASE_CATEGORIES.find((c) => c.id === OWN_TRANSFERS)!.name;
   for (const { home, files, moves, before, after } of [
     // 200.00 from Monzo to Lloyds on 18 September and 19 October.
@@ -537,14 +538,15 @@ test("known limit, moves between own UK or US accounts: they count as spending a
       after: { "2026-09": [3445.49, 3068.61], "2026-10": [3424.70, 2249.73] } },
     // 300.00 from Chase to Bank of America in October, and the card's bill: 420.00 in September, 310.25 in October.
     { home: "USD", files: ["chase.csv", "chase-card.csv", "bofa.csv"], moves: /Online Transfer to BofA|JPMORGAN CHASE DES:EXT TRNSFR|Payment to Chase card|Payment Thank You/,
-      before: { "2026-09": [4865, 5382], "2026-10": [11762.05, 4208.66] }, // the banks' sums above, their PayPal lines counted
-      after: { "2026-09": [4445, 4962], "2026-10": [11151.80, 3598.41] } }, // 610.25 less on both sides in October
+      // Both card payments already pair without any manual changes.
+      before: { "2026-09": [4445, 4962], "2026-10": [11451.80, 3898.41] },
+      after: { "2026-09": [4445, 4962], "2026-10": [11151.80, 3598.41] } }, // only the 300 bank transfer remains in October
   ] as { home: Home; files: string[]; moves: RegExp; before: object; after: object }[]) {
     const imports = await all(...files);
     const board = count(imports, { home });
     assert.deepEqual(months(board), before);
     assert.equal(counted(board).filter((t) => moves.test(t.place) || imports.some((one) => one.rows.some((r) => r.id === t.id && moves.test(r.description)))).length,
-      home === "GBP" ? 4 : 6);
+      home === "GBP" ? 4 : 2); // the four card rows are already out
     const edit = (payment: SourcePayment) => moves.test(payment.description) ? { ...payment, category: own, categorySource: "manual" } : payment;
     assert.deepEqual(months(count(imports, { home, edit })), after);
   }
@@ -627,4 +629,69 @@ test("a UK file in a German ledger is foreign there and changes no German paymen
     assert.equal(british.length, monzo.rows.length);
     assert.ok(british.every((t) => t.uncountedCurrency === "GBP"));
   }
+});
+
+test("stored card bills follow both exports as they are switched off and on", async () => {
+  const [bank, card] = await all("chase.csv", "chase-card.csv");
+  const home = "USD";
+  const bills = (board: Board) => counted(board).filter((t) => bank.rows.some((p) => p.id === t.id && /Payment to Chase card/.test(p.description)));
+  assert.equal(bills(count([bank], { home })).length, 2);
+  assert.equal(bills(count([bank, card], { home })).length, 0);
+  // The remaining file now counts exactly as it did before the other file was imported.
+  for (const [kept, omitted, text] of [[bank, card, /Payment to Chase card/], [card, bank, /Payment Thank You/]] as const) {
+    const off = count([bank, card], { home, off: [omitted] });
+    const changed = kept.rows.filter((p) => text.test(p.description)).map((p) => p.id).sort();
+    assert.equal(changed.length, 2);
+    assert.deepEqual(off.categoryChangedPaymentIds?.slice().sort(), changed);
+    assert.deepEqual(months(off), months(count([kept], { home })));
+    for (const id of changed) assert.equal(row(off, id)?.categoryName, "Uncategorised");
+  }
+  const edit = (p: SourcePayment) => /Payment to Chase card/.test(p.description) ? { ...p, category: null, categorySource: "manual" } : p;
+  assert.equal(bills(count([bank, card], { home, edit })).length, 2);
+});
+
+test("only admitted card partners support a stored pair, with other transfer rules preserved", () => {
+  const debit: CaseRow = { id: "bill", source: "bank", account: "bank", date: "2028-04-10",
+    amount: -80, currency: "GBP", homeAtImport: "GBP", description: "Barclaycard payment" };
+  const credit: CaseRow = { ...debit, id: "credit", account: "card", amount: 80, date: "2028-04-12", description: "Online payment" };
+  const today = "2028-04-15";
+  const stored = paypalInput([debit, credit], today, [], sortPayments);
+  const view = (excludedPaymentIds: string[], cutoff = today, transactions = stored.transactions,
+    transferContext = stored.phoneLedger!.transferContext) => buildDashboard(buildDashboardSource({
+    ...stored, today: cutoff, homeCurrency: "GBP", transactions,
+    phoneLedger: { ...stored.phoneLedger!, excludedPaymentIds, transferContext },
+  }));
+  for (const board of [view(["credit"]), view([], "2028-04-11")]) {
+    assert.deepEqual(totals(board), [0, 80]);
+    assert.deepEqual(board.categoryChangedPaymentIds, ["bill"]);
+  }
+  assert.deepEqual(totals(view(["bill"])), [80, 0]);
+  assert.deepEqual(totals(view([])), [0, 0]);
+  assert.deepEqual(view([]).categoryChangedPaymentIds, []);
+  // Only a second credit in the current view can make the stored pair ambiguous.
+  const extra = { ...credit, id: "extra", account: "other" };
+  const context = [debit, credit, extra];
+  const rows = [...stored.transactions, { ...stored.transactions[1], id: extra.id, externalId: extra.id, accountId: extra.account }];
+  assert.deepEqual(view([], today, rows, context).categoryChangedPaymentIds, ["bill", "credit", "extra"]);
+  assert.deepEqual(view(["extra"], today, rows, context).categoryChangedPaymentIds, []);
+  const iban = "DE09000000000000000001";
+  for (const evidence of [
+    [{ ...debit, counterpartyIban: iban }, { ...credit, accountIban: iban }],
+    [debit, credit].map((p) => ({ ...p, bookingText: "own account" })),
+  ]) {
+    for (const omitted of ["bill", "credit"]) {
+      const board = view([omitted], today, stored.transactions, evidence);
+      assert.deepEqual([totals(board), board.categoryChangedPaymentIds], [[0, 0], []]);
+    }
+  }
+  for (const protectedId of ["bill", "credit"]) {
+    const edited = stored.transactions.map((p) => p.id === protectedId ? { ...p, categorySource: "manual", category: SALARY } : p);
+    const board = view([], today, edited);
+    assert.equal(row(board, protectedId)?.categoryName, SALARY);
+    assert.deepEqual(board.categoryChangedPaymentIds, [protectedId === "bill" ? "credit" : "bill"]);
+  }
+  const linked = stored.transactions.map((p) => p.id === "credit" ? { ...p, paysBack: [{ payment: "bill", amount: 30 }] } : p);
+  const board = view([], today, linked);
+  assert.deepEqual(board.categoryChangedPaymentIds, ["bill", "credit"]);
+  assert.equal(row(board, "bill")?.paidBack, 30);
 });

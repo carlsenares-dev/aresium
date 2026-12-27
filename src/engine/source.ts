@@ -168,7 +168,8 @@ export function buildDashboardSource(input: DashboardSourceInput): DashboardSour
   const fromReceipts = input.receipts
     ? countReceipts(stored.filter((p) => foreignCurrency(p, home) === undefined), input.receipts,
       new Set((phone?.admitted ?? originals).map((p) => p.id)),
-      phone ? { today: cutoff, excludedPaymentIds: excluded } : undefined, home)
+      phone ? { today: cutoff, excludedPaymentIds: excluded } : undefined, home,
+      input.categories.find((category) => category.id === "cash")?.name)
     : null;
   const payments: ReceiptRow[] = fromReceipts?.rows.length ? withReceiptRows(stored, fromReceipts.rows) : stored;
 

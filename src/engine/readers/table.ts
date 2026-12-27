@@ -11,7 +11,7 @@ import { analyseCsvTable } from "./guess.js";
 import { createRowResolver, paymentCell, readRowMoney } from "./resolve-row.js";
 import { findProfile, profileComponentHeading, profileLayout, type BankProfile } from "./profiles.js";
 import { declaredProfileCurrency } from "./bank-profiles.js";
-import { evidenceOf, readerOptions, statedCode, type Evidence, type MonetaryComponent, type ReaderOptions } from "./currency.js";
+import { englishReader, evidenceOf, readerOptions, statedCode, type Evidence, type MonetaryComponent, type ReaderOptions } from "./currency.js";
 import {
   absolute, accountIdentity, addAmounts, ALL_DATE_FORMATS, amountInCurrency, cleanText, DATE_FORMATS, decodeCurrencyCell, headerCodes, headerCodesWithoutOptions, headerKey, negate, normalizeIban, readMonetaryCell,
   parseAmountStrict, parseDate, sameAmount, sepaPaymentText,
@@ -129,14 +129,14 @@ const CREDIT_MARK = /^(h|haben|c|cr|crdt|credit|gutschrift|\+)$/i;
 
 // What a sign column's cell says: money out (S, Soll, D, Debit, Lastschrift, -), money in (H, Haben, C, Credit,
 // Gutschrift, +), or neither (the amount keeps its own sign).
-export function signMark(value: string): "debit" | "credit" | null {
+export function signMark(value: string, english = false): "debit" | "credit" | null {
   const v = value.trim();
-  return DEBIT_MARK.test(v) ? "debit" : CREDIT_MARK.test(v) ? "credit" : null;
+  return DEBIT_MARK.test(v) || (english && /^dr$/i.test(v)) ? "debit" : CREDIT_MARK.test(v) ? "credit" : null;
 }
 
 // A column of nothing but marks, for money out and for money in.
-export function hasBothMarks(values: readonly string[]): boolean {
-  const marks = values.filter((v) => v.trim() !== "").map(signMark);
+export function hasBothMarks(values: readonly string[], english = false): boolean {
+  const marks = values.filter((v) => v.trim() !== "").map((v) => signMark(v, english));
   return marks.every(Boolean) && marks.includes("debit") && marks.includes("credit");
 }
 
@@ -334,7 +334,7 @@ export function readTableEvidence(
       continue;
     }
     const sign = cell(row, c.sign);
-    const mark = signMark(sign);
+    const mark = signMark(sign, !layout.profile && englishReader(options));
     const signedBooking = (value: string) => {
       if (c.amount !== undefined) {
         if (vr ? /^(s|d|soll)/i.test(sign) : mark === "debit") value = negate(absolute(value));

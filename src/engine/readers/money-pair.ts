@@ -91,8 +91,8 @@ export function clearMoneyPair({ columns, booked, read, hasDecimals, ordinary, w
   // A column of nothing but marks (S/H, Debit/Credit) that says the other side for a payment.
   for (const { index } of rest) {
     const cells = booked.map((row) => cell(row, index));
-    const marks = cells.map(signMark);
-    if (hasBothMarks(cells) && marks.some((mark, i) => (mark === "debit" && amounts.credit[i]) || (mark === "credit" && amounts.debit[i]))) return null;
+    const marks = cells.map((v) => signMark(v, wholeAmounts));
+    if (hasBothMarks(cells, wholeAmounts) && marks.some((mark, i) => (mark === "debit" && amounts.credit[i]) || (mark === "credit" && amounts.debit[i]))) return null;
   }
 
   // Currencies: where both sides name some, by their labels, their cells or a currency column of their own ("Debit

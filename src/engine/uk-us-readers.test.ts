@@ -664,7 +664,8 @@ test("the other number format keeps a place among four readings", () => {
   const { guess } = bothFormats(text, GBP);
   assert.deepEqual(["dateFormat", "sign", "counterparty", "numberFormat"].filter((doubt) => !guess.unsure.includes(doubt)), []);
   const readings = readingsOfUnknownFile(bytes(text), [], GBP);
-  assert.deepEqual(readings.map(({ reason }) => reason), [null, "dateFormat", "invertSign", "numberFormat"]);
+  // A thousandfold difference gets checked before the direction.
+  assert.deepEqual(readings.map(({ reason }) => reason), [null, "dateFormat", "numberFormat", "invertSign"]);
   const without = readingsOfUnknownFile(bytes(text.replace('"2,100"', "2100")), [], GBP);
   assert.deepEqual(without.map(({ reason }) => reason), [null, "dateFormat", "invertSign", "counterpartyText"]);
 });
@@ -958,4 +959,74 @@ test("no fixture is asked about its number format under any default currency", a
     }
   }
   assert.ok(read > 200, String(read));
+});
+
+test("DR and CR direct unsigned amounts only under GBP and USD, also after saving the reading", () => {
+  const csv = table("Date,Description,DR/CR,Amount,Balance", "2028-03-01,Quarz,DR,45.20,100.00",
+    "2028-03-02,Lumen,CR,80.00,180.00", "2028-03-03,Fjord,dr,10.00,170.00");
+  for (const options of [GBP, { defaultCurrency: "USD" }]) {
+    const [first, ...others] = readingsOfUnknownFile(bytes(csv), [], options);
+    assert.equal(first.layout.columns.sign, 2);
+    assert.deepEqual(amounts(first.preview), ["-45.20", "80.00", "-10.00"]);
+    assert.deepEqual(amounts(readCsv(csv, first.layout, options).transactions), amounts(first.preview));
+    assert.ok(!others.some((r) => r.reason === "invertSign"));
+    const signed = csv.replace(",45.20,", ",-45.20,");
+    const marked = readingsOfUnknownFile(bytes(signed), [], options).find((r) => r.reason === "sign");
+    assert.deepEqual(amounts(marked!.preview), ["-45.20", "80.00", "-10.00"]);
+  }
+  for (const options of [undefined, EUR, { ...EUR, assumedCurrency: "USD" }]) {
+    const guess = guessCsvLayout(csv, options);
+    assert.equal(guess.layout?.columns.sign, undefined);
+    assert.deepEqual(amounts(guess.preview), ["45.20", "80.00", "10.00"]);
+  }
+});
+
+test("positive card purchases can be reversed on the transaction date even with a refund and two dates", () => {
+  for (const options of [GBP, { defaultCurrency: "USD" }]) for (const posting of ["Post Date", "Posting Date"]) {
+    for (const first of [true, false]) {
+      const pair = (a: string, b: string) => first ? [a, b].join(",") : [b, a].join(",");
+      const text = table(pair("Trans. Date", posting) + ",Description,Amount,Category",
+        pair("03/04/2028", "04/05/2028") + ",Quarz,12.00,Food", pair("04/05/2028", "05/06/2028") + ",Lumen,-5.00,Refund");
+      const readings = readingsOfUnknownFile(bytes(text), [], options);
+      assert.deepEqual(readings.slice(0, 3).map((r) => r.reason), [null, "dateFormat", "invertSign"]);
+      assert.equal(readings[0].layout.columns.date, first ? 0 : 1);
+      assert.equal(readings[0].layout.columns.valueDate, first ? 1 : 0);
+      assert.deepEqual(amounts(readings[2].preview), ["-12.00", "5.00"]);
+      assert.deepEqual(days(readings[2].preview), days(readings[0].preview));
+      assert.ok(readings.length <= 4);
+      if (!first) assert.equal(guessCsvLayout(text, EUR).layout?.columns.date, 0);
+    }
+  }
+  const purchases = table("Trans. Date,Post Date,Description,Amount,Category",
+    "03/04/2028,04/05/2028,Quarz,12.00,Food", "04/05/2028,05/06/2028,Lumen,5.00,Fuel");
+  const reversed = readingsOfUnknownFile(bytes(purchases), [], { defaultCurrency: "USD" }).find((r) => r.reason === "invertSign");
+  assert.deepEqual(amounts(reversed!.preview), ["-12.00", "-5.00"]);
+  const short = table("Trans. Date,Amount", "2028-03-01,12.00", "2028-03-02,-5.00");
+  assert.equal(guessCsvLayout(short, GBP).layout?.columns.date, 0);
+  for (const csv of [
+    table("Date,Description,Amount,Balance", "2028-03-01,Quarz,12.00,40.00", "2028-03-02,Lumen,-5.00,35.00"),
+    table("Date,Description,Amount,Direction", "2028-03-01,Quarz,-12.00,DR", "2028-03-02,Lumen,5.00,CR"),
+    table("Date,Description,Debit,Credit", "2028-03-01,Quarz,12.00,", "2028-03-02,Lumen,,5.00"),
+  ]) assert.ok(!readingsOfUnknownFile(bytes(csv), [], GBP).some((r) => r.reason === "invertSign"), csv);
+});
+
+test("a repeated partner IBAN belongs to the other side on fresh guesses only", () => {
+  const iban = "DE04000000000000556677";
+  for (const heading of ["Partner IBAN", "IBAN Empfänger", "Zahlungsempfänger-IBAN", "IBAN Zahlungsbeteiligter",
+    "Auftraggeber IBAN", "IBAN Begünstigter", "IBAN Gegenkonto", "Payee IBAN", "IBAN Counterparty", "Beneficiary IBAN"]) {
+    const csv = table("Datum;Text;Betrag;" + heading, "13.02.2028;Quarz;200,00;" + iban, "14.03.2028;Lumen;200,00;" + iban);
+    const fresh = guessCsvLayout(csv, EUR).layout!;
+    assert.equal(fresh.columns.iban, 3, heading);
+    assert.equal(fresh.columns.accountIban, undefined);
+    const saved = { ...fresh, columns: { date: 0, text: [1], amount: 2, accountIban: 3 } };
+    const previous = readBankText(csv, [saved], EUR);
+    assert.equal(previous.account?.iban, iban);
+    const current = readCsv(csv, fresh, EUR);
+    assert.equal(current.transactions[0].counterpartyIban, iban);
+    // The partner IBAN enters the booking hash only on a fresh guess. Saved layouts retain their old ids.
+    assert.notEqual(current.transactions[0].externalId, previous.transactions[0].externalId);
+    for (const own of ["Eigene IBAN", "Eigene IBAN (Auftraggeber)", "IBAN Auftraggeberkonto"]) {
+      assert.equal(guessCsvLayout(csv.replace(heading, own), EUR).layout?.columns.accountIban, 3, own);
+    }
+  }
 });

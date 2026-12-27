@@ -22,10 +22,10 @@ export const COLS = {
 };
 
 // Rows that net to zero or never moved money — drop them entirely.
-const SKIP_TYPES = new Set([
+const HOLDS = new Set([
+  "Allgemeine Einbehaltung",
   "Einbehaltung für offene Autorisierung",
   "Rückbuchung allgemeiner Einbehaltung",
-  "General Authorization",
   "Reserve Hold",
   "Reserve Release",
 ]);
@@ -58,8 +58,13 @@ export type PaypalRows = {
 export type PaypalRowOptions = { answer?: SlashOrder };
 
 export function readPaypalRows(content: string, options?: PaypalRowOptions): PaypalRows {
+  let hasType = false;
   const rows = parse(content, {
-    columns: true,
+    columns: (header: string[]) => {
+      // A short first row may omit trailing cells, including the type.
+      hasType = COLS.type.some((c) => header.includes(c));
+      return header;
+    },
     skip_empty_lines: true,
     bom: true,
     relax_column_count: true,
@@ -85,7 +90,10 @@ export function readPaypalRows(content: string, options?: PaypalRowOptions): Pay
     const type = pick(row, COLS.type) || "PayPal";
     // Memo rows (authorisations, money requests) never moved the balance; holds net to zero.
     if (impact === "Memo" || impact === "Memo Item") continue;
-    if (SKIP_TYPES.has(type) || (options && ENGLISH_HOLDS.has(type.toLowerCase()))) continue;
+    // A statement puts holds in the description. A blank activity type still leaves that field free for notes.
+    const hold = hasType ? type : pick(row, ["Beschreibung", "Description"]) ?? "";
+    if (type === "General Authorization" || HOLDS.has(hold)) continue;
+    if (options && ENGLISH_HOLDS.has(hold.toLowerCase())) continue;
     const id = pick(row, COLS.id);
     if (!id) { withoutId.push(row); continue; }
 

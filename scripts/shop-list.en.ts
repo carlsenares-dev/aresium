@@ -123,7 +123,7 @@ export const SHOP_CATEGORIES: readonly string[] = [
  * PHARMACY").
  */
 export const MOVES: Readonly<Record<string, readonly string[]>> = {
-  "car-fuel": ["filling station", "fuel", "gas", "gasoline", "petrol", "pfs"],
+  "car-fuel": ["filling station", "fuel", "gas", "gasoline", "pay at pump", "petrol", "pfs"],
   "health": ["pharmacy", "rx"],
 };
 export const MOVES_FROM: readonly string[] = ["groceries", "shopping"];
@@ -285,7 +285,8 @@ export const RULES: readonly Block[] = [
     "affinity water": 10, "anglian water": 4, "british gas": 15, "comed": 34, "con ed": 27, "con edison": 26,
     "consolidated edison": 25, "consumers energy": 38, "dominion energy": 32, "dte energy": 37, "duke energy": 31,
     "dwr cymru": 12, "ecotricity": 23, "edf energy": 16, "eversource": 40, "georgia power": 35, "national grid": 33,
-    "northumbrian water": 9, "ovo energy": 17, "pacific gas and electric": 30, "pg&e": 28, "pgande": 29, "pseg": 36,
+    "northumbrian water": 9, "ovo energy": 17, "pacific gas and electric": 30, "pepco des": 42,
+    "pepco payment": 43, "pepco paymentus": 44, "pg&e": 28, "pgande": 29, "pseg": 36,
     "scottish power": 18, "scottish water": 14, "scottishpower": 19, "severn trent": 2, "shell energy": 20,
     "so energy": 21, "south east water": 11, "south west water": 7, "southern california edison": 39,
     "southern water": 6, "thames water": 1, "tv licensing": 24, "united utilities": 3, "utility warehouse": 22,
@@ -338,7 +339,8 @@ export const RULES: readonly Block[] = [
   block("eating-out", "out", { "doordash": 2, "grubhub": 3, "just eat": 1 }),
   block("taxi-sharing", "out", { "lyft": 1 }),
   block("bus-train", "both", {
-    "amtrak": 6, "avanti west coast": 5, "first bus": 11, "firstbus": 12, "lner": 4, "mbta": 8, "national rail": 3,
+    "amtrak": 6, "avanti west coast": 5, "first bus": 11, "firstbus": 12, "lner": 4, "mbta": 8, "mta nyct": 13,
+    "national rail": 3,
     "nj transit": 7, "septa": 9, "tfl": 1, "transport for london": 2, "wmata": 10,
   }),
   block("travel", "both", {
@@ -347,7 +349,8 @@ export const RULES: readonly Block[] = [
   }),
   block("insurance", "both", {
     "admiral insurance": 5, "allstate": 3, "aviva": 6, "blue cross blue shield": 11, "churchill insurance": 8,
-    "direct line": 7, "geico": 1, "hastings direct": 9, "liberty mutual": 10, "progressive insurance": 4,
+    "direct line": 7, "geico": 1, "hastings direct": 9, "humana inc": 12, "humana insurance": 13,
+    "liberty mutual": 10, "progressive insurance": 4,
     "state farm": 2,
   }),
   block("subscriptions", "both", { "hulu": 2, "sky digital": 1, "sling tv": 3 }),

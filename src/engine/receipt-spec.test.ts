@@ -322,10 +322,15 @@ describe("receipts: units on other prices give a preselected proposal, never a s
 
 describe("receipts: units on other prices never set the date order", () => {
   for (const home of HOMES) for (const units of [["USD 3.50", "USD 4.50"], ["$3.50", "$4.50"], ["3.50 CHF", "4.50 CHF"], ["£3.50", "£4.50"]]) {
-    test(`03/04/2026 reads the same with items ${units.join(", ")} as with bare prices (${home} home)`, () => {
+    // Under dollars a slip without any unit is read as American, month first. A foreign unit takes that away.
+    const foreign = home === "USD" && !units[0].includes("USD") && !units[0].includes("$");
+    const like = foreign ? "day first, not as the American slip with bare prices" : "the same as with bare prices";
+    test(`03/04/2026 with items ${units.join(", ")} reads ${like} (${home} home)`, () => {
       const withUnits = read(["03/04/2026", `APPLES ${units[0]}`, `BREAD ${units[1]}`, "TOTAL 8.00"], home);
       const bare = read(["03/04/2026", "APPLES 3.50", "BREAD 4.50", "TOTAL 8.00"], home);
-      assert.equal(withUnits.date, bare.date, `date order: units on items read ${withUnits.date}, bare prices ${bare.date}`);
+      assert.equal(bare.date, home === "USD" ? "2026-03-04" : "2026-04-03");
+      assert.equal(withUnits.date, foreign ? "2026-04-03" : bare.date);
+      assert.equal(withUnits.sure.date, false);
     });
   }
 });

@@ -462,3 +462,44 @@ test("phone cutoff leaves future receipts out of Cash and keeps an active receip
       /Receipt bad-date: the date is not an ISO date/);
   }
 });
+
+test("a machine payee cannot hide a fee in the memo or fund cash purchases", () => {
+  const fee = pay("2028-04-02", -5, { counterparty: "Geldautomat", description: "Kontoführungsentgelt inkl. Geldautomat" });
+  assert.equal(starterCategory(fee, DEFAULT_CATEGORIES), "fees");
+  assert.equal(starterCategory({ ...fee, description: "", bookingText: fee.description }, DEFAULT_CATEGORIES), "fees");
+  const { dashboard } = both([fee], [receipt("cash", "2028-04-03", 8, "cash")], "2028-04-30");
+  assert.equal(dashboard.total.expense, 13);
+  assert.equal(dashboard.cash!.movements.some((m) => m.kind === "withdrawal"), false);
+  assert.equal(starterCategory({ counterparty: "Fee", description: "ATM withdrawal", amount: -80 }, DEFAULT_CATEGORIES), "cash");
+});
+
+test("only the cash pool uses a hand-picked withdrawal category, including a renamed one", () => {
+  const count = (description: string, categorySource: string, amount = -100, category = "Wallet", id = "cash") => {
+    const row = pay("2028-04-02", amount, { id: "bank", description, counterparty: null, category, categorySource });
+    return buildDashboard(buildDashboardSource({ today: "2028-04-30", transactions: [row],
+      categories: [...categories, { ...look("Wallet"), id }], receipts: [receipt("cash", "2028-04-03", 30, "cash")] }));
+  };
+  for (const description of ["Bargeldauszahlung EDEKA MARKT", "Geldautomat EDEKA", "ATM WITHDRAWAL SHELL",
+    "LNK TESCO EXPRESS", "GA NR123 BLZ12345678", "ATM WITHDRAWAL FEE FREE BANK"]) {
+    assert.equal(count(description, "starter", -100, "Groceries").total.expense, 100, description);
+  }
+  for (const source of ["manual", "single"]) {
+    assert.equal(count("Auszahlung girocard", source).total.expense, 100);
+    assert.equal(count("Auszahlung girocard", source, -100, "Wallet", "other").total.expense, 130);
+    assert.equal(count("Auszahlung girocard", source, 100).cash!.unaccounted, 0);
+    for (const text of ["ATM FEE", "LIDL cash back", "LIDL davon Bargeldauszahlung 50,00"]) {
+      assert.equal(count(text, source).total.expense, 130, text);
+    }
+    for (const text of ["ATM withdrawal Shell", "LNK TESCO EXPRESS", "GA NR123 BLZ12345678", "ATM", "Abhebung"]) {
+      assert.equal(count(text, source, -100, "Groceries").total.expense, 100, text);
+    }
+  }
+  for (const source of ["learned", "starter", "rule", "receipt", "structural", ""]) {
+    assert.equal(count("Auszahlung girocard", source).total.expense, 130);
+  }
+  const debit = pay("2028-04-02", -100, { id: "bank", category: "Wallet", categorySource: "manual" });
+  const credit = pay("2028-04-04", 20, { paysBack: [{ payment: "bank", amount: 20 }] });
+  const source = buildDashboardSource({ today: "2028-04-30", transactions: [debit, credit], receipts: [],
+    categories: [...categories, { ...look("Wallet"), id: "cash" }] });
+  assert.equal(source.transactions.find((t) => t.id === "bank")?.paidBack, 20);
+});

@@ -6,6 +6,7 @@ import { test } from "node:test";
 import { bankWorkbook, type ExcelCell } from "../../eval/files/make-containers.js";
 import { buildDashboard, buildDashboardSource, decodeBankFile, isPaypalShortLayout, readBankFile, readBankText, readingsOfUnknownFile, sortPayments, type BankFile, type CsvLayout, type ReaderOptions } from "./index.js";
 import { SEPARATORS, splitCsv } from "./readers/csv.js";
+import { readPaypalRows } from "./readers/compat/paypal-csv.js";
 import type { BankFileError } from "./readers/errors.js";
 import { listedWorkbook, sheetsWorkbook, workbookRows } from "./testing/archive-cases.js";
 import { CASE_CATEGORIES, zipOf, type CaseRow } from "./testing/currency-cases.js";
@@ -376,10 +377,10 @@ test("every English hold that PayPal publishes is left out together with its rel
     }
     assert.deepEqual(readBankText(held).transactions.slice(-2).map((t) => t.amount), ["-16.50", "16.50"], `${type} without reader options`);
   }
-  // A German general hold still counts, while its release is left out: a known limit, and the report names the hold.
+  // Both halves of a German general hold are temporary, so neither counts or appears in the report.
   const german = readBankText(await withRows({ Type: "Allgemeine Einbehaltung" }, { Type: "Rückbuchung allgemeiner Einbehaltung", Net: "16.50" }), [], GBP);
-  assert.equal(german.transactions.length, without.transactions.length + 1);
-  assert.deepEqual(german.paypalRows?.unknownTypes, [{ type: "Allgemeine Einbehaltung", currency: "GBP", count: 1, total: "-16.50" }]);
+  assert.deepEqual(german.transactions, without.transactions);
+  assert.equal(german.paypalRows, undefined);
 });
 
 test("only PayPal's payments settle its number format, and one that stays open is refused", () => {
@@ -665,4 +666,43 @@ test("the sheets of a workbook share one budget for the cells they write, and fo
   assert.deepEqual(within(20, () => refusal(() => readBankFile(book(...many(farSheet("XFD", 60, true), 300), bank), [], GBP))), tooLarge);
   // Empty cells count as written, on any sheet: a million on each of three.
   assert.deepEqual(within(60, () => refusal(() => readBankFile(book(...many(sheetOf("<c/>".repeat(1000), 1000), 3), bank), [], GBP))), tooLarge);
+});
+
+test("statement descriptions identify holds only when the file has no type heading", () => {
+  for (const heading of ["Beschreibung", "Description"]) {
+    const file = [
+      "Date," + heading + ",Currency,Gross,Fee,Net,Balance,Transaction ID,Name",
+      "13/03/2028,Allgemeine Einbehaltung,EUR,-20.00,0.00,-20.00,0.00,QH,Quarz",
+      "13/03/2028,Rückbuchung allgemeiner Einbehaltung,EUR,20.00,0.00,20.00,0.00,QR,Quarz",
+      "13/03/2028,PayPal Express-Zahlung,USD,-20.00,0.00,-20.00,0.00,QP,Quarz",
+      "13/03/2028,Rückzahlung,USD,20.00,0.00,20.00,0.00,QF,Quarz",
+      "13/03/2028,Allgemeine Währungsumrechnung,USD,20.00,0.00,20.00,0.00,QC,",
+      "13/03/2028,Allgemeine Währungsumrechnung,EUR,-18.00,0.00,-18.00,0.00,QD,",
+    ];
+    for (const options of [undefined, EUR]) {
+      const rows = readBankText(file.join("\n"), [], options).transactions;
+      assert.deepEqual(rows.map((p) => p.externalId), ["QP", "QF", "QC", "QD"]);
+      const unnamed = heading === "Beschreibung" ? "Allgemeine Währungsumrechnung" : "PayPal";
+      assert.deepEqual(rows.map((p) => p.description), ["Quarz", "Quarz", unnamed, unnamed]);
+      for (const type of ["Type", "Typ"]) {
+        const notes = file.map((line, i) => line + "," + (i ? "" : type)).join("\n").replace("Allgemeine Einbehaltung", "Reserve Hold");
+        assert.equal(readBankText(notes, [], options).transactions.length, 6);
+      }
+    }
+  }
+});
+
+test("a missing trailing type cell still leaves the type heading visible to the PayPal parser", () => {
+  for (const type of ["Type", "Typ"]) {
+    const short = [
+      "Date,Description,Currency,Gross,Fee,Net,Balance,Transaction ID,Name," + type,
+      "13/03/2028,Reserve Hold,EUR,-20.00,0.00,-20.00,0.00,QH,Quarz",
+      "13/03/2028,Reserve Release,EUR,20.00,0.00,20.00,0.00,QR,Quarz,",
+    ].join("\n");
+    // The public reader checks the width first. The underlying parser accepts the short row.
+    assert.throws(() => readBankText(short, [], EUR), { code: "unknown", message: /missing columns/ });
+    for (const options of [undefined, {}]) {
+      assert.deepEqual(readPaypalRows(short, options).file.transactions.map((p) => p.externalId), ["QH", "QR"]);
+    }
+  }
 });

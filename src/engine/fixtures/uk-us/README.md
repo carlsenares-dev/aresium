@@ -22,7 +22,7 @@ they have only their answers here.
 | `lloyds.csv`, `lloyds.2.csv` | Header with a last comma ([a test file's header](https://github.com/Metasaura/ofxstatement-lloyds/blob/main/tests/sample-statement.csv)), sort code after an apostrophe, debit and credit both positive, newest first, the type codes and card, faster-payment and foreign-purchase texts: [ofxstatement-lloyds](https://github.com/Metasaura/ofxstatement-lloyds/blob/main/src/ofxstatement_lloyds/plugin.py), [lloyds](https://github.com/ggirtsou/lloyds/blob/master/main.go), [full-fledged-hledger](https://github.com/adept/full-fledged-hledger/blob/master/02-getting-data-in/import/lloyds/lloyds.rules) | That the rows have no last comma; which amounts come without decimals: here every credit of the first file (`2150`, `15`) and some debits (`950`, `40`), next to `64.00` |
 | `barclays-uk.csv` | The six columns and a signed `Amount`: [moany](https://github.com/alunwcom-products/moany/blob/main/src/main/java/com/alunw/moany/model/BarclaysCsvStatementV1.java) | Seen in a public sample only: a TAB before every `Number` but the first, `Memo` as the payee padded to 22 characters, a TAB, the reference and a TAB, a last line of one TAB, newest first |
 | `barclays-uk.whole.csv` | | The rows of `barclays-uk.csv` with `-50` and `-2.9` for `-50.00` and `-2.90`, as a spreadsheet writes numbers |
-| `chase.csv`, `chase.2.csv` | Checking: the header, month first, quoted `Description`, one more comma in the rows than in the header, `Details` and `Type`: [plutus](https://github.com/nickjj/plutus/blob/main/src/importers/README.md), [radish](https://github.com/jonstokes/radish/blob/master/spec/interactors/import_chase_csv_spec.rb), [buffet](https://github.com/nicholasbs/buffet/blob/master/lib/buffet/csv_parser.rb) | CRLF; the texts of a foreign purchase, its fee and a transfer to another bank |
+| `chase.csv`, `chase.2.csv` | Checking: the header, month first, quoted `Description`, one more comma in the rows than in the header, `Details` and `Type`: [plutus](https://github.com/nickjj/plutus/blob/main/src/importers/README.md), [radish](https://github.com/jonstokes/radish/blob/master/spec/interactors/import_chase_csv_spec.rb), [buffet](https://github.com/nicholasbs/buffet/blob/master/lib/buffet/csv_parser.rb). The type `LOAN_PMT` of a payment to Chase's own card: [beancount-starter](https://github.com/ArthurFDLR/beancount-starter/blob/main/ledger/banking/chase-checking.bean) | CRLF; the texts of a foreign purchase, its fee and a transfer to another bank |
 | `chase-card.csv` | Purchases negative, payments positive without a `Category`, an empty `Memo`: [plutus](https://github.com/nickjj/plutus/blob/main/src/importers/README.md), [beancount-multitool](https://github.com/rlan/beancount-multitool/blob/main/docs/institutions/chase_sp_card.md), [Banana's Chase import](https://github.com/BananaAccounting/Universal/blob/master/extensions/import/chase/ch.banana.uni.import.chase.js), [go-ynabler](https://github.com/mschilli/go-ynabler/blob/master/chase.go) | A refund's type `Return`; the texts of payments and foreign purchases |
 | `bofa.csv`, `bofa.2.csv` | Five summary lines and a blank line above the header, an opening-balance row without an amount, quoted amounts with thousands separators, oldest first: [Banana's Bank of America import](https://github.com/BananaAccounting/USA/blob/master/ImportExtensions/bank_of_america_import_bank_statement/ch.banana.america.import.boa.js), [go-ynabler](https://github.com/mschilli/go-ynabler/blob/master/bofa.go), [buffet](https://github.com/nicholasbs/buffet/blob/master/lib/buffet/csv_parser.rb). The text of a card purchase: [Pennyful](https://github.com/VishruthR/Pennyful/blob/main/src-tauri/src/importers/bank_of_america.rs) | CRLF; the texts of refunds and the foreign fee |
 | `paypal-gb.csv`, `paypal-gb.2.csv` | The 41 columns with UK labels: the header line of a public parser's test file from 2020. `Transaction ID`, `Gross`, `Fee`, `Net` and `Reference Txn ID` are in every download of PayPal's [Activity Download report](https://developer.paypal.com/reports/activity-download) today | That a personal account in the UK downloads this layout today; day-first dates (PayPal says only that the format follows the account's country); LF line endings |
@@ -111,8 +111,8 @@ once, counted in GBP. US: `chase`, `chase-card`, `bofa` and `paypal-us`, counted
 | UK | 2026-09 | 5,072.49 | 4,032.91 |
 | | 2026-10 | 5,060.80 | 3,213.07 |
 | | 2026-11 | 0.42 | 1,669.01 |
-| US | 2026-09 | 4,865.00 | 5,382.00 |
-| | 2026-10 | 11,762.05 | 4,208.66 |
+| US | 2026-09 | 4,445.00 | 4,962.00 |
+| | 2026-10 | 11,451.80 | 3,898.41 |
 | | 2026-11 | 4,325.00 | 3,100.67 |
 
 Left out of these totals:
@@ -122,6 +122,8 @@ Left out of these totals:
   and 11.99 on Chase in the first two months, 1,183.99 and 3.99 on the Chase card, 64.99 and 6.99 on Bank of America;
 - PayPal's own deposits from the bank or card, which mirror those lines;
 - the 45.00 moved from PayPal to Lloyds on 28 and 29 September, on both sides;
+- both sides of the Chase card bill (420.00 in September and 310.25 in October), each with one matching partner
+  on another account within five days. Taken alone, each file still includes its side of the bill.
 - Monzo's pot transfers (100.00 out in September, 50.00 in in October);
 - PayPal's USD rows, which are in another currency.
 
@@ -133,5 +135,4 @@ Counted, and worth knowing:
   the other one (19.60 in in October);
 - refunds count as income;
 - **twice, once as spending and once as income:** the moves from Monzo to Lloyds (200.00 in September and in October) and from
-  Chase to Bank of America (300.00 in October), and the payments of the Chase card's bill (420.00 in September, 310.25 in
-  October). These files name no account on the other side.
+  Chase to Bank of America (300.00 in October). These files name no account on the other side.

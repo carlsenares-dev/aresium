@@ -11,7 +11,7 @@ import { inNumberFormat, offeredLayout, PREVIEW_PAYMENTS, previewOf, readCandida
 import { currencyCandidates, type CurrencyMap } from "./bindings.js";
 import { analyseCsv, analyseCsvTable, balanceFits, complementary, type AnalysedColumn } from "./guess.js";
 import { bankTableInput, dateConfirmation, detectBankFile, locateBankTable } from "./read.js";
-import { readerOptions, type CurrencyCheck, type ReaderOptions } from "./currency.js";
+import { englishReader, readerOptions, type CurrencyCheck, type ReaderOptions } from "./currency.js";
 import { BankFileError, checkedCsvRows, findTable, hasBothMarks, layoutCurrencyMap, readTable, readTableEvidence } from "./table.js";
 import { type InferenceBalance } from "./resolve-row.js";
 import { parseAmountStrict, readMonetaryCell, type DateFormat } from "./values.js";
@@ -107,10 +107,11 @@ function alternatives(
   if (c.amount !== undefined && c.sign === undefined) {
     // A column of marks the reader understands, with money out and money in both in it.
     for (const col of columns.filter((col) => col.index !== c.date && col.index !== c.amount)) {
-      if (hasBothMarks(col.values)) offer("sign", withColumns(layout, { sign: col.index }), unsure.has("sign"));
+      if (hasBothMarks(col.values, englishReader(options))) offer("sign", withColumns(layout, { sign: col.index }), unsure.has("sign"));
     }
     // A balance that moves by the amounts proves their direction; without one, the amounts may be the other way round.
-    if (options || !balanceFitsDirection(layout, guessed, guessed.map((t) => ({ amount: t.balance ?? null })))) {
+    const marked = englishReader(options) && (columns.some((col) => col.kind === "sign") || out.some((x) => x.reason === "sign"));
+    if (!marked && (options || !balanceFitsDirection(layout, guessed, guessed.map((t) => ({ amount: t.balance ?? null }))))) {
       offer("invertSign", { ...layout, invertSign: true }, unsure.has("sign"));
     }
   }
@@ -271,8 +272,18 @@ function readingsWithOptions(
     });
   const extra = alternatives({ ...guess, layout: unbound }, columns, payments, options, labelsOnly, otherLayout)
     .flatMap(({ layout, reason }) => make(layout, reason, bind(layout)));
-  return offerReadings([...primaryReadings, ...amountChanges, ...extra],
-    options, inBookingOrder);
+  const others = [...amountChanges, ...extra];
+  if (englishReader(options)) {
+    // A positive purchase may sit beside a negative refund. Keep reversal reachable even then.
+    const rank = ({ reason }: Evaluated) => {
+      if (reason === "dateFormat" && guess.unsure.includes("dateFormat")) return 0;
+      if (reason === "numberFormat") return 1;
+      if (reason === "invertSign") return 2;
+      return 3;
+    };
+    others.sort((a, b) => rank(a) - rank(b));
+  }
+  return offerReadings([...primaryReadings, ...others], options, inBookingOrder);
 }
 
 // A known layout already reads the file unless its date order or currency binding needs confirmation.

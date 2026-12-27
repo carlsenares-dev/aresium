@@ -157,6 +157,10 @@ function readerHints(value: unknown): ReaderOptions["hints"] {
   return { ...(dateOrder ? { dateOrder } : {}), ...(decimalMark ? { decimalMark } : {}) };
 }
 
+/** Use the import default for UK and US conventions, independent of the currency chosen for open rows. */
+export const englishReader = (options?: ReaderOptions) =>
+  options?.defaultCurrency === "GBP" || options?.defaultCurrency === "USD";
+
 /** The checked options; undefined (today's reading) when the caller passed none. */
 export function readerOptions(options: ReaderOptions | null | undefined): ReaderOptions | undefined {
   if (options === undefined || options === null) return undefined;
