@@ -337,6 +337,17 @@ function differentUnit(a: string | null | undefined, b: string): boolean {
   return !!a && singleUnit([a, b]) === null;
 }
 
+// For date order, an ISO code needs a price or a currency label. "ALL SALES FINAL" is ordinary text.
+function foreignToDollar(line: Line): boolean {
+  const foreign = (code: string) => differentUnit("USD", code);
+  if (line.amounts.some((price) => [...unitCodes(price)].some(foreign))) return true;
+  if (CURRENCY_LABEL.test(line.text) && currencyFieldToken(line.text.replace(CURRENCY_LABEL, ""))?.codes.some(foreign)) return true;
+  return currencyTokens(line.text).some(({ start, end, codes }) => {
+    const token = line.text.slice(start, end);
+    return CURRENCY_SIGNS.some(([sign]) => sign === token) && codes.some(foreign);
+  });
+}
+
 function oneCurrency(prices: Price[], label?: string): boolean {
   return prices.every((price) => !price.uncertain) &&
     singleUnit([...prices.flatMap((price) => [...unitCodes(price)]), ...(label ? [label] : [])]) !== null;
@@ -586,8 +597,11 @@ function decideReceiptTotal(lines: Line[], assumed: string, code: ReturnType<typ
     }
   }
 
-  const monthFirst = currency === "USD" && source === "stated" || source === "symbol" && attached === "$";
   const conflictingPayment = payments.some(({ unit, price }) => unit === null || price?.uncertain);
+  // Decide before a possible conversion warning. A footer word can raise that warning even on a domestic slip.
+  const domestic = assumed === "USD" && currency === "USD" && (source === "assumed" || source === "inferred")
+    && !rates && !conflictingPayment && !fields.some(foreignToDollar);
+  const monthFirst = currency === "USD" && source === "stated" || source === "symbol" && attached === "$" || domestic;
   const equivalent = laterRows.filter((line) => line.amounts.length === 1 && barePrice(line.text, true) && line.amounts[0].units.length);
   if (conversion) {
     const beforeComponent = totalBeforeComponent(candidate);
@@ -793,6 +807,23 @@ function readWithoutOptions(input: ReceiptInput): ReceiptReading {
 
 const registerCode = (input: ReceiptInput) => (input?.codes ?? []).map(readRegisterCode).find((c) => c !== null);
 
+// Check the selected amount after any tip or conversion. A missing change amount on a torn slip is inconclusive.
+function cashDisagrees(payment: Line[], total: ReceiptTotal, currency: string | null): boolean {
+  if (total.amount === null || !currency || payment.some((line) => has(line, "change"))) return false;
+  const amount = cents(total.amount);
+  return payment.some((line, index) => {
+    if (!has(line, "cash", "given") || has(line, "card", ...TOTAL_KINDS)) return false;
+    const tender = withWholePrice(line).amounts.at(-1);
+    if (!tender || cents(tender.amount) === amount) return false;
+    // Change by its amount, whatever the slip calls it ("Rückgabe 0,80" below 5,00 for 4,20).
+    const change = cents(tender.amount) - amount;
+    if (change > 0 && payment.slice(index + 1).some((later) => !has(later, "other", "tax")
+      && withWholePrice(later).amounts.some((price) => cents(price.amount) === change))) return false;
+    // The reader without options does not attach units to its prices.
+    return !currencyTokens(line.text).some(({ codes }) => codes.some((unit) => differentUnit(currency, unit)));
+  });
+}
+
 function presentReceipt(
   rows: string[], lines: Line[], total: ReceiptTotal, currency: string | null, languageCurrency: string | null,
   code: ReturnType<typeof registerCode>, currencySource?: ReceiptReading["currencySource"],
@@ -807,7 +838,7 @@ function presentReceipt(
   const reading: ReceiptReading = {
     shop: shop.shop, categoryId: shop.categoryId, date: date.date, time: date.time, total: total.amount, currency, method,
     language: languageOf(lines, languageCurrency), from: "text", rows,
-    sure: { shop: shop.sure, date: date.sure, total: total.sure, method: method !== null },
+    sure: { shop: shop.sure, date: date.sure, total: total.sure && !cashDisagrees(payment, total, currency), method: method !== null },
   };
 
   if (currencySource !== undefined) reading.currencySource = currencySource;
@@ -815,10 +846,12 @@ function presentReceipt(
   return {
     ...reading,
     from: "code",
+    // A return or a zero sale is not a purchase. Keep the code's date even beside positive printed prices.
+    total: code.total > 0 ? code.total : null,
     method: code.method ?? reading.method,
     date: code.date ?? reading.date,
     time: code.date ? code.time : reading.time,
-    sure: { shop: shop.sure, date: code.date ? true : date.sure, total: total.sure, method: code.method !== null },
+    sure: { shop: shop.sure, date: code.date ? true : date.sure, total: code.total > 0, method: code.method !== null },
   };
 }
 

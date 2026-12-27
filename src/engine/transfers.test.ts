@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { BUILT_IN_CATEGORIES, DEFAULT_CATEGORIES, buildDashboard, learn, ownTransfers, OWN_TRANSFERS, paypalTopUps, sortPayments, type TransferPayment } from "./index.js";
+import { BUILT_IN_CATEGORIES, DEFAULT_CATEGORIES, buildDashboard, learn, ownTransfers, OWN_TRANSFERS, paypalTopUpMatches, paypalTopUps, sortPayments, type TransferPayment } from "./index.js";
 import { isPaypalBankLine, isPaypalFundingRow, saysOwnTransfer } from "./sorting/transfers.js";
 import { buildDashboardSource } from "./source.js";
 
@@ -579,4 +579,205 @@ test("€62 spends from the PayPal purchase or the bank debit as imports change,
   const paired = build(false, "structural", pairingContext(bankPeer));
   assert.equal(paired.total.expense, 0);
   assert.deepEqual(paired.categoryChangedPaymentIds, []);
+});
+
+const bill = (description: string, amount: number, extra: TransferPayment = {}): TransferPayment => ({
+  ...bank("2028-04-10", amount, null, description, amount < 0 ? "bank" : "card"), homeAtImport: "USD", currency: "USD", ...extra,
+});
+
+test("card payments need a unique partner in each direction after stronger pairs", () => {
+  const out = bill("Citi payment", -100), credit = bill("Online payment", 100);
+  const pair = [{ rule: "accounts", pairedWith: 1 }, { rule: "accounts", pairedWith: 0 }];
+  const none = (...rows: TransferPayment[]) => assert.deepEqual(ownTransfers(rows), rows.map(() => null));
+  for (const currency of ["GBP", "USD"]) for (const description of [
+    "Payment thank you", "Automatic payment", "Autopay", "Mobile pymt", "Online payment", "Internet payment",
+    "Direct debit payment", "Payment by direct debit", "Payment received", "ACH DEPOSIT INTERNET TRANSFER",
+    "Payment Thank You-Mobile", "AUTOMATIC PAYMENT - THANK YOU", "INTERNET PAYMENT - THANK YOU", "CAPITAL ONE AUTOPAY PYMT",
+    "ELECTRONIC PAYMENT RECEIVED - THANK YOU", "ACH DEPOSIT INTERNET TRANSFER FROM ACCOUNT ENDING IN 0000", "ONLINE PAYMENT REF X4F2, THANK YOU",
+    "ONLINE PAYMENT FROM CHK 0000", "ONLINE PAYMENT FROM CHECKING", "PAYMENT RECEIVED - THANKS", "PAYMENT THANK YOU MOBILE APP", "PAYMENT THANK YOU XXXX0000",
+  ]) {
+    const rows = [{ ...out, currency, homeAtImport: currency }, { ...credit, description, currency, date: "2028-04-05" }];
+    assert.deepEqual(ownTransfers(rows), pair, description);
+    assert.deepEqual(ownTransfers(rows.reverse()), pair, description);
+  }
+  for (const description of ["Credit card payment", "CRCARDPMT", "Card ending in 0000 pymt", "American Express bill pay",
+    "AMEX ACH PMT", "Barclaycard payment", "Capital One epay", "Chase card autopay", "Citicard pmt", "Discover e-payment",
+    "Applecard payment", "Apple Card payment", "Synchrony payment", "Comenity payment", "MBNA payment",
+    "CHASE CREDIT CRD AUTOPAY PPD ID: 0000000000", "Online Banking payment to CRD 0000", "CAPITAL ONE ONLINE PYMT",
+    "BARCLAYCARD", "AMERICAN EXPRESS 0000", "CITI CARD PAYMENT TRANSFER"]) {
+    assert.deepEqual(ownTransfers([{ ...out, description }, credit]), pair, description);
+  }
+  for (const Type of ["Payment", "PAYMENT", "Payment/Credit", "Payments and Credits", ""]) {
+    assert.deepEqual(ownTransfers([out, { ...credit, raw: { Type } }]), pair, Type);
+  }
+  for (const Type of ["Payroll", "Balance Transfer", "Return", "Reversal", "FPI", "Interest"]) none(out, { ...credit, raw: { Type } });
+  // Chase files the bill of its own card as a loan payment, and its loans too.
+  none({ ...out, description: "Capital One payment 0000", raw: { Type: "LOAN_PMT" } }, credit);
+  assert.deepEqual(ownTransfers([{ ...out, description: "Payment to Chase card ending in 0000 04/10", raw: { Type: "LOAN_PMT" } }, credit]), pair);
+  // The account has to look like a card: wages, savings paid in or a card bill of its own say it is none.
+  const there = (amount: number, description: string) => ({ ...credit, id: description, amount, description });
+  none(out, credit, there(1800, "Fictional Works payroll"));
+  none(out, credit, there(400, "Transfer from everyday account"));
+  none(out, credit, there(-650, "Citi card payment"));
+  none(out, credit, there(650, "Payroll adjustment"));
+  none(out, credit, there(650, "Fictional Tax Office refund"));
+  none(out, credit, there(650, "Transfer from Fictional Rewards account"));
+  none(out, credit, { ...there(100, "Fictional Furniture"), raw: { Type: "Return" } });
+  for (const rest of [there(30, "Fictional Shoes refund"), there(99.99, "Cashback redemption"), there(-900, "Fictional Furniture"),
+    there(-40, "American Express membership")]) {
+    assert.deepEqual(ownTransfers([out, credit, rest]), [...pair, null], rest.description);
+    assert.deepEqual(ownTransfers([rest, credit, out]), [null, { rule: "accounts", pairedWith: 2 }, { rule: "accounts", pairedWith: 1 }], rest.description);
+  }
+  none(out, credit, there(100, "Fictional Shoes"));
+  // Two accounts got the amount: nothing is paired, also when one of them is no card.
+  const elsewhere = (amount: number, description: string) => ({ ...there(amount, description), account: "second-card" });
+  none(out, credit, there(130, "Fictional Shoes"), elsewhere(100, "Online payment"));
+  none(out, credit, elsewhere(100, "Payment received"), elsewhere(1800, "Fictional Works payroll"));
+  none(out);
+  none(credit);
+  none(out, { ...credit, account: out.account });
+  none(out, { ...credit, amount: 99 });
+  none(out, { ...credit, date: "2028-04-16" });
+  none(out, { ...credit, currency: "GBP" });
+  none({ ...out, currency: "EUR" }, { ...credit, currency: "EUR" });
+  none(out, { ...credit, homeAtImport: "EUR" });
+  none({ ...out, homeAtImport: undefined }, credit);
+  none(out, credit, { ...credit, date: "2028-04-14" });
+  none(out, credit, { ...out, date: "2028-04-11" });
+  none(out, credit, { ...out, date: "2028-04-11" }, { ...credit, date: "2028-04-11" });
+  none({ ...out, categorySource: "single" }, credit);
+  none(out, { ...credit, categorySource: "manual" });
+  none(out, { ...credit, categorySource: "receipt" });
+  const dividend = { ...credit, raw: { datetime: "", date: "", type: "DIVIDEND", category: "CASH",
+    amount: "100", currency: "USD", transaction_id: "Q1", asset_class: "", symbol: "" } };
+  none(out, dividend);
+  assert.deepEqual(sources([out, dividend]), [null, "interest-dividends"]);
+  none(out, { ...credit, paysBack: [{ payment: "shop", amount: 10 }] });
+  none({ ...out, id: "bill" }, credit, bill("Shared costs", 10, { paysBack: [{ payment: "bill", amount: 10 }] }));
+  assert.deepEqual(ownTransfers([{ ...out, counterpartyIban: GIRO }, credit, { ...credit, account: "third", accountIban: GIRO }]),
+    [{ rule: "accounts", pairedWith: 2 }, null, { rule: "accounts", pairedWith: 0 }]);
+});
+
+test("sorting protects either side of a card bill in both import orders", () => {
+  const debit = bill("Citi payment", -100, { id: "bill", categorySource: null, paysBack: [] });
+  const credit = bill("Online payment", 100, { id: "card", categorySource: null, paysBack: [] });
+  for (const first of [debit, credit]) {
+    const second = first === debit ? credit : debit;
+    const structural = (rows: TransferPayment[]) => sortPayments(rows, { categories: all }).map((r) => r.source === "structural");
+    assert.deepEqual(structural([first, second]), [true, true]);
+    for (const categorySource of ["manual", "single", "receipt"]) {
+      assert.deepEqual(structural([{ ...first, categorySource }, second]), [false, false]);
+    }
+    const linked = first === debit
+      ? [first, bill("Shared costs", 30, { id: "share", paysBack: [{ payment: "bill", amount: 30 }] })]
+      : [{ ...first, paysBack: [{ payment: "shop", amount: 30 }] }, bill("Quarz", -30, { id: "shop" })];
+    assert.deepEqual(structural([...linked, second]), [false, false, false]);
+  }
+});
+
+test("customer income beside an equal card bill still counts", () => {
+  for (const [currency, issuer, description] of [
+    ["GBP", "Barclaycard payment", "Faster payment thank you for January invoice"],
+    ["USD", "Citi payment", "Automatic payment January lessons"],
+  ]) {
+    const home = { currency, homeAtImport: currency };
+    const debit = bill(issuer, -80, home), credit = bill(description, 80, home);
+    assert.deepEqual(ownTransfers([debit, credit]), [null, null], description);
+    assert.deepEqual(ownTransfers([credit, debit]), [null, null], description);
+  }
+  const out = bill("Citi payment", -80);
+  for (const description of ["Payment received from Robin Quarz", "Online payment from Robin Quarz", "Online payment Quarz Lamp order",
+    "Online payment A1", "Payment received 2hours", "Online payment invoice42", "Payment received from 3M", "Autopay ref P2P Robin",
+    "Automatic payment allowance", "Payment received Müller", "Payment thank you for the lamp"]) {
+    for (const rows of [[out, bill(description, 80)], [bill(description, 80), out]]) {
+      assert.deepEqual(ownTransfers(rows), [null, null], description);
+    }
+    assert.deepEqual(ownTransfers([out, bill("Payment received", 80, { counterparty: "Robin Quarz" })]), [null, null]);
+  }
+  for (const word of ["invoice", "INV", "lesson", "lessons", "tuition", "rent", "wages", "salary", "payroll"]) {
+    assert.deepEqual(ownTransfers([out, bill("Online payment " + word, 80)]), [null, null], word);
+  }
+});
+
+test("card refunds and everyday debits still count", () => {
+  const out = bill("Citi payment", -80), credit = bill("Online payment", 80);
+  for (const word of ["refund", "return", "reversal", "adjustment", "rewards", "cashback", "cash back", "interest", "fee", "loan", "mortgage"]) {
+    assert.deepEqual(ownTransfers([out, { ...credit, description: "Payment received " + word }]), [null, null], word);
+    assert.deepEqual(ownTransfers([out, { ...credit, raw: { "Transaction Type": word } }]), [null, null], word);
+  }
+  for (const description of ["Citi loan payment", "Amex mortgage payment", "Card ending in 0000", "Discover",
+    "Tesco", "Quarz rent payment", "Cash withdrawal", "Direct debit", "Payment for lessons", "Apple store", "City payment",
+    "Insurance bill pay", "Card purchase", "Faster payment", "Internet bill", "Citi late payment fee", "Amex interest charge",
+    "Amex travel", "American Express savings transfer", "American Express gift card 0000", "American Express Serve 0000",
+    "American Express travel payment", "American Express Serve payment", "Citi savings transfer payment"]) {
+    assert.deepEqual(ownTransfers([bill(description, -80), credit]), [null, null], description);
+  }
+});
+
+test("outgoing PayPal refunds and reversals cannot explain a bank debit in either order", () => {
+  const debit = bank("2028-03-12", -80, "PayPal Europe");
+  const sale = paypal("2028-03-10", -80, "Quarz");
+  for (const refund of [
+    { ...sale, description: "Payment Refund" },
+    { ...sale, raw: { Type: "Payment Refund" } },
+    { ...sale, raw: { Type: "Payment Reversal" } },
+    { ...sale, raw: { Typ: "Rückzahlung" } },
+    { ...sale, raw: { Beschreibung: "Rückbuchung" } },
+    { ...sale, raw: { Description: "Mass Payment Refund" } },
+  ]) {
+    assert.deepEqual(paypalTopUpMatches([debit, refund]), ["unmatched", "notCovered"]);
+    assert.deepEqual(paypalTopUpMatches([refund, debit]), ["notCovered", "unmatched"]);
+  }
+  const purchase = { ...sale, raw: { Type: "General Payment", Description: "Payment Refund" } };
+  assert.deepEqual(paypalTopUpMatches([debit, purchase]), ["matched", "notCovered"]);
+});
+
+test("PayPal coverage and one-use counterparts are separate questions in either input order", () => {
+  const debit = (amount: number, date = "2028-03-12") => bank(date, -amount, "PayPal Europe");
+  const purchase = (amount: number, date = "2028-03-10") => ({ ...paypal(date, -amount, "Quarz"), externalId: "sale" });
+  const deposit = (amount: number, ref = "sale") => ({ ...paypal("2028-03-10", amount, "Bank Deposit to PP Account"),
+    raw: { "Reference Txn ID": ref } });
+  const leg = (amount: number, currency: string) => ({ ...paypal("2028-03-10", amount, "Conversion"), currency,
+    raw: { Type: "General Currency Conversion", "Reference Txn ID": "sale" } });
+  const end = paypal("2028-05-15", 3, "Quarz refund");
+  const check = (name: string, lines: TransferPayment[], evidence: TransferPayment[], expected: string[]) => {
+    const rows = [...lines, ...evidence], answers = [...expected, ...evidence.map(() => "notCovered")];
+    const before = ownTransfers(rows);
+    assert.deepEqual(paypalTopUpMatches(rows), answers, name);
+    assert.deepEqual(ownTransfers(rows), before, name);
+    assert.deepEqual(paypalTopUpMatches([...rows].reverse()), [...answers].reverse(), name + " reversed");
+  };
+  check("ordinary debit", [debit(80)], [purchase(80), deposit(80)], ["matched"]);
+  check("joint account", [debit(80), debit(44)], [purchase(80), deposit(80), end], ["matched", "unmatched"]);
+  for (const ref of ["sale", ""]) {
+    check("equal joint debits", [debit(12.99), debit(12.99, "2028-03-11")],
+      [purchase(12.99), deposit(12.99, ref), end], ["unmatched", "matched"]);
+  }
+  check("purchase before the export", [debit(49, "2028-03-08")], [purchase(10)], ["unmatched"]);
+  check("balance and bank", [debit(50), debit(80)], [purchase(80), deposit(50)], ["matched", "unmatched"]);
+  check("balance with no deposit", [debit(50)], [purchase(80)], ["unmatched"]);
+  const foreign = { ...purchase(80), currency: "USD" };
+  check("PayPal conversion", [debit(70)], [foreign, leg(80, "USD"), leg(-70, "EUR")], ["matched"]);
+  check("bank conversion", [debit(19.75)], [{ ...purchase(25), currency: "USD" }, end], ["unmatched"]);
+  check("pay later", [debit(80, "2028-04-09")], [purchase(80), end], ["matched"]);
+  check("instalments", [debit(30), debit(30, "2028-04-12"), debit(30, "2028-05-12")],
+    [purchase(90), deposit(30), end], ["matched", "unmatched", "unmatched"]);
+  check("instalments without deposits", [debit(30), debit(30, "2028-04-12"), debit(30, "2028-05-12")],
+    [purchase(90), end], ["unmatched", "unmatched", "unmatched"]);
+  check("outside coverage", [debit(80, "2028-03-15")], [purchase(80)], ["notCovered"]);
+  check("45 days before", [debit(80, "2028-04-24")], [purchase(80), end], ["matched"]);
+  check("46 days before", [debit(80, "2028-04-25")], [purchase(80), end], ["unmatched"]);
+  check("three days after", [debit(80, "2028-03-07")], [purchase(80)], ["matched"]);
+  check("four days after", [debit(80, "2028-03-06")], [purchase(80), paypal("2028-03-01", 3, "Refund")], ["unmatched"]);
+  check("same account", [{ ...debit(80), account: "paypal" }], [purchase(80)], ["unmatched"]);
+  check("different currency", [debit(80)], [foreign], ["unmatched"]);
+  check("refund or withdrawal", [debit(80)], [paypal("2028-03-10", 80, "Refund"), paypal("2028-03-10", -80, "General Withdrawal")], ["unmatched"]);
+  check("funding is first even with a closer purchase", [debit(80, "2028-03-10"), debit(80, "2028-04-24")],
+    [deposit(80, "other"), purchase(80, "2028-03-09"), end], ["matched", "unmatched"]);
+  const span = { accountId: "paypal", source: "paypal" as const, firstDay: "2028-03-01", lastDay: "2028-03-15", isIncluded: true };
+  for (const isIncluded of [true, false]) {
+    const coverage = { today: "2028-03-31", importSpans: [{ ...span, isIncluded }] };
+    assert.deepEqual(paypalTopUpMatches([debit(80), purchase(80), debit(80, "2028-03-20")], coverage),
+      [isIncluded ? "matched" : "notCovered", "notCovered", "notCovered"]);
+  }
 });

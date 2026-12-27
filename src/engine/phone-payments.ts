@@ -1,14 +1,13 @@
 import { isPaypalBankFunding, foldPhonePaypal } from "./paypal.js";
 import { bookingDay, type PhoneLedger } from "./phone-ledger.js";
-import { coveredPaypalLines, isPaypalBankLine, OWN_TRANSFERS, ownTransfers, type TransferPayment } from "./sorting/transfers.js";
+import { cardBillSide, coveredPaypalLines, isPaypalBankLine, OWN_TRANSFERS, resolveTransfers, type TransferPayment } from "./sorting/transfers.js";
 import { tradeRepublicCategory, tradeRepublicRow } from "./sorting/trade-republic.js";
 import type { SourceCategory, SourcePayment } from "./source.js";
 
 const protectedSources = new Set(["manual", "single", "receipt"]);
 
-// The payments that count, with the bank's PayPal lines in the category that the imports now switched on give them: an own
-// transfer while PayPal's file covers the day, else not sorted, unless something other than PayPal's file makes the line
-// an own transfer. A stored category is from the last sorting, when other imports may have been on.
+// A stored category is from the last sorting, when other imports may have been on. Recheck PayPal coverage and
+// stored card pairs for the current view. An independent transfer rule can still support either kind of row.
 export function phonePayments(
   originals: readonly SourcePayment[], categories: readonly SourceCategory[], today: string, ledger: PhoneLedger,
 ) {
@@ -19,7 +18,7 @@ export function phonePayments(
     context.set(p.id, {
       ...evidence, id: p.id, account: p.accountId ?? evidence?.account, amount: p.amount, currency: p.currency,
       date: p.date, raw: p.raw ?? evidence?.raw, externalId: p.externalId, description: p.description,
-      counterparty: p.counterparty,
+      counterparty: p.counterparty, categorySource: p.categorySource, paysBack: p.paysBack,
     });
   }
   const evidence = [...context.values()];
@@ -29,21 +28,27 @@ export function phonePayments(
   const own = categories.find((c) => c.id === OWN_TRANSFERS && c.excludeFromTotals)?.name;
   const transfers = new Set(categories.filter((c) => c.excludeFromTotals).map((c) => c.name));
   const supportedTransfers = new Set<string>();
-  if (own !== undefined && admitted.some((p) => p.category === own && p.categorySource === "structural"
-    && !coveredLines.has(p.id) && isPaypalBankLine(context.get(p.id)!))) {
-    ownTransfers(evidence, coverage).forEach((rule, i) => { if (rule) supportedTransfers.add(evidence[i].id); });
+  const reconsider = new Set<string>();
+  for (const p of admitted) {
+    if (own === undefined || p.category !== own || p.categorySource !== "structural" || coveredLines.has(p.id)) continue;
+    const row = context.get(p.id)!;
+    if (isPaypalBankLine(row) || cardBillSide(row)) reconsider.add(p.id);
+  }
+  if (reconsider.size) {
+    const admittedIds = new Set(admitted.map((p) => p.id));
+    resolveTransfers(evidence, coverage, admittedIds).forEach((rule, i) => { if (rule) supportedTransfers.add(evidence[i].id); });
   }
   const categoryChangedPaymentIds: string[] = [];
   const effective = admitted.map((p) => {
     const row = context.get(p.id)!;
-    if (!isPaypalBankLine(row) || protectedSources.has(p.categorySource ?? "")) return p;
+    if ((!reconsider.has(p.id) && !coveredLines.has(p.id)) || protectedSources.has(p.categorySource ?? "")) return p;
     const bankRow = tradeRepublicRow(row.raw);
     // Trade Republic's own rows name what they are; interest it pays is never money from PayPal.
     if (tradeRepublicCategory(bankRow) && (bankRow?.type !== "INTEREST_PAYMENT" || p.amount > 0)) return p;
     if (p.category !== own && p.category != null && transfers.has(p.category)) return p;
     let category = p.category;
     if (own !== undefined && coveredLines.has(p.id)) category = own;
-    else if (p.category === own && p.categorySource === "structural" && !supportedTransfers.has(p.id)) category = null;
+    else if (reconsider.has(p.id) && !supportedTransfers.has(p.id)) category = null;
     if (category === p.category) return p;
     categoryChangedPaymentIds.push(p.id);
     return { ...p, category };

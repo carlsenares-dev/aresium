@@ -45,8 +45,10 @@ for (const home of receiptHomes) {
   });
 
   test(`dates follow the selected total's dollar evidence under ${home}`, () => {
-    for (const [total, date, item] of receiptDateProbes) {
-      assert.equal(read(home, [...(item ? [item] : []), "03/04/2026", total]).date, date, item ?? total);
+    for (const [total, date, item, domestic] of receiptDateProbes) {
+      const reading = read(home, [...(item ? [item] : []), "03/04/2026", total]);
+      assert.equal(reading.date, home === "USD" ? domestic ?? date : date, item ?? total);
+      assert.equal(reading.sure.date, false);
     }
   });
 
@@ -179,7 +181,7 @@ test("receipts that ask for currency confirmation by home", async () => {
     "a slash-separated prefix label leaves the total open",
     "a slash-separated suffix label leaves the total open",
     "a split slash-separated label leaves the total open",
-    "an assumed USD currency keeps day-first dates",
+    "an assumed USD currency suggests month first",
     "a USD date line cannot supply the fallback price",
     "change in EUR cannot settle two GBP totals",
     "GBP change cannot settle a EUR total",
@@ -243,5 +245,28 @@ test("an open conversion preselects the gross total on a row with net and tax am
   for (const lines of receiptOpenGrossCases) for (const home of receiptHomes) {
     assert.deepEqual(pair(read(home, lines)), [25, lines.some((line) => line === "Currency: EUR") ? "EUR" : home,
       false, "ambiguous"], lines.join(" / "));
+  }
+});
+
+test("ordinary words on a dollar slip do not change the date order", () => {
+  // A detached code alone is no stronger than a word in a return policy.
+  for (const text of ["ALL SALES FINAL", "TRY OUR TEA", "EUR", "CAD"]) {
+    for (const items of [[], ["Tea USD 4.00"]]) for (const end of [[text, "TOTAL 20.00"], ["TOTAL 20.00", text]]) {
+      const reading = read("USD", ["01/04/27", ...items, ...end]);
+      assert.deepEqual([reading.date, reading.sure.date], ["2027-01-04", false], text);
+    }
+  }
+});
+
+test("ambiguous short receipt dates use the dollar home only without foreign evidence", () => {
+  for (const extra of [[], ["Tea USD 4.00"], ["Tea $4.00"], ["Tea GBP 4.00"], ["£"], ["Currency: EUR"],
+    ["Tea USD 4.00", "CCY CAD"], ["Tea 4.00 CAD"], ["Tea EUR 4.00"]]) {
+    const receipt = ["01/04/27", ...extra, "TOTAL 20.00"];
+    const foreign = extra.some((s) => /GBP|£|EUR|CAD/.test(s));
+    for (const home of ["USD", "GBP", "EUR"]) {
+      const reading = read(home, receipt);
+      assert.equal(reading.date, home === "USD" && !foreign ? "2027-01-04" : "2027-04-01", receipt.join(" / "));
+      assert.equal(reading.sure.date, false);
+    }
   }
 });

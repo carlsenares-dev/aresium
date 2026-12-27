@@ -295,3 +295,42 @@ test("the bundle reads and matches receipts as the engine does", async () => {
   const payments = [bank("2025-10-28", -25, "LIDL SAGT DANKE 1234"), bank("2025-10-28", -75, "LIDL SAGT DANKE 1234")];
   assert.deepEqual(json(bundled.matchReceipt(lidl, payments, [])), engine.matchReceipt(lidl, payments, []));
 });
+
+test("unexplained cash changes certainty alone, with and without currency options", () => {
+  for (const assumedCurrency of [undefined, "EUR", "USD", "GBP"]) for (const read of [readReceipt, engine.readReceipt]) {
+    const slip = (...rows: string[]) => read({ ...lines(...rows), assumedCurrency });
+    for (const [total, rows] of [[60, ["SUMME 60,00", "Gutschein 50,00", "BAR 10,00"]],
+      [34, ["SUMME 34,00", "Trinkgeld 4,00", "Bar 38,00"]],
+      // Without options both tax lines are skipped, so the existing fallback is the cash amount.
+      [assumedCurrency ? 20 : 24, ["NET TOTAL £20.00", "TOTAL INC VAT £24.00", "Cash £24.00"]],
+      [40, ["TOTAL $40.00", "Gift card 10.00", "Cash $30.00"]],
+      [20, ["TOTAL 20.00", "CASH 0.00"]],
+      [20, ["TOTAL 20.00", "CASH TENDERED 25.00"]]] as const) {
+      const reading = slip(...rows);
+      assert.deepEqual([reading.total, reading.sure.total], [total, false], rows.join(" / "));
+    }
+    assert.equal(slip("TOTAL 20.00", "CASH 20.00").sure.total, true);
+    assert.equal(slip("TOTAL 20.00", "CASH 25.00", "CHANGE 5.00").sure.total, true);
+    assert.equal(slip("TOTAL 20.00", "CASH 25.00", "CHANGE").sure.total, true);
+    // Change under another name, by its amount. The amount of something else explains nothing.
+    for (const name of ["Rückgabe", "Restgeld"]) {
+      assert.equal(slip("SUMME 4,20", "Gegeben 5,00", name + " 0,80").sure.total, true, name);
+      assert.equal(slip("SUMME 4,20", "Gegeben 5,00", name + " 0,70").sure.total, false, name);
+    }
+    assert.equal(slip("SUMME 4,20", "Gegeben 5,00", "Sie sparen 0,80").sure.total, false);
+    assert.equal(slip("SUMME 4,20", "Gegeben 5,00", "Steuer 0,80").sure.total, false);
+  }
+  assert.equal(readReceipt(lines("TOTAL GBP 20.00", "CASH EUR 25.00")).sure.total, true);
+});
+
+test("the register keeps its date and overrides printed cash even for a return or zero sale", () => {
+  for (const assumedCurrency of [undefined, "EUR", "USD", "GBP"]) for (const read of [readReceipt, engine.readReceipt]) {
+    for (const gross of ["-29.99", "0.00", "40.00"]) {
+      const code = "V0;QUARZ;Kassenbeleg-V1;Beleg^" + gross + "_0.00_0.00_0.00_0.00^" + gross +
+        ":Bar;1;2;2028-04-20T10:12:00Z;2028-04-20T10:13:00Z";
+      const r = read({ ...lines("19.04.2028", "SUMME 18,00", "BAR 20,00"), codes: [code], assumedCurrency });
+      assert.deepEqual([r.from, r.date, r.sure.date, r.currency], ["code", "2028-04-20", true, "EUR"]);
+      assert.deepEqual([r.total, r.sure.total], gross === "40.00" ? [40, true] : [null, false]);
+    }
+  }
+});

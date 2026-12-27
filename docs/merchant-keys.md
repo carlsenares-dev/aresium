@@ -14,8 +14,10 @@ A learned category that counts (spending, income, the person's own categories) r
 several keys of one identity have such a choice, a key without its own takes that of the lexical first key. A learned
 category that leaves the totals (Savings & investing, Own transfers) sorts only payments with exactly that merchant key,
 under every home currency, and never keeps another key's counting choice from reaching the rest of the shop.
-Two things keep a payment from taking another key's choice: a choice of its own, also one of a category that is gone, and
-under a GBP or USD home a line that names no shop (a card bill to the shop's card).
+A payment with its own choice keeps it, even when the category is gone. A building society loan payment also skips
+other keys' choices, as does a line that names no shop under a GBP or USD home (a payment to a shop's card).
+A card bill with a unique matching credit on another account can be an own transfer before learned choices apply.
+See [Card bills](odd-input.md) for the conditions.
 
 ## Payment services
 

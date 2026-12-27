@@ -27,7 +27,8 @@ const EXPECTED: Readonly<Record<string, string | null>> = {
   "uk-monzo-salary": "salary", "uk-monzo-rent": "rent", "uk-monzo-water": "utilities", "uk-monzo-council-tax": "utilities",
   "uk-monzo-tv-licence": "utilities", "uk-monzo-energy": "utilities", "uk-monzo-pot-out": OWN_TRANSFERS,
   "uk-monzo-pot-in": OWN_TRANSFERS, "uk-monzo-pot-words": null, "uk-monzo-pot-15-columns": null,
-  "uk-monzo-pot-20-columns": null, "uk-monzo-to-lloyds": null, "uk-monzo-uber": "taxi-sharing", "uk-monzo-friend": null,
+  // Both balance fields belong to the same personal export.
+  "uk-monzo-pot-20-columns": OWN_TRANSFERS, "uk-monzo-to-lloyds": null, "uk-monzo-uber": "taxi-sharing", "uk-monzo-friend": null,
   "uk-monzo-pot-paypal": OWN_TRANSFERS, "uk-monzo-first-bus": "bus-train", "uk-monzo-rent-bicycle": null,
   "uk-lloyds-sainsburys": "groceries", "uk-lloyds-morrisons": "groceries", "uk-lloyds-asda": "groceries",
   "uk-lloyds-waitrose": "groceries", "uk-lloyds-tesco": "groceries", "uk-lloyds-tesco-fuel": "car-fuel",
@@ -43,7 +44,8 @@ const EXPECTED: Readonly<Record<string, string | null>> = {
   "uk-lloyds-amex": null, "uk-lloyds-barclaycard": null, "uk-lloyds-to-monzo": null, "uk-lloyds-from-monzo": null,
   "uk-lloyds-iceland": "groceries", "uk-lloyds-next": "clothes", "uk-lloyds-greggs": "eating-out",
   "uk-lloyds-co-op": "groceries", "uk-lloyds-marks": "groceries", "uk-lloyds-argos": "shopping",
-  "uk-lloyds-trainline": "bus-train", "uk-lloyds-cash": null, "uk-lloyds-paypal": null, "uk-lloyds-hmrc-dir-dep": "taxes",
+  // Leading LNK identifies a cash machine even without the word ATM.
+  "uk-lloyds-trainline": "bus-train", "uk-lloyds-cash": "cash", "uk-lloyds-paypal": null, "uk-lloyds-hmrc-dir-dep": "taxes",
   "uk-lloyds-child-benefit": "kindergeld", "uk-lloyds-sainsburys-bank": null, "uk-lloyds-tesco-bank": null,
   "uk-lloyds-asda-money": null, "uk-lloyds-accessorize": "clothes",
   "uk-barclays-waitrose": "groceries", "uk-barclays-sainsburys": "groceries", "uk-barclays-water": "utilities",
@@ -85,12 +87,14 @@ test("every made-up UK and US row has its expected category", () => {
 test("under a GBP or USD home each row sorts in its bank's form, alone and among all the other rows", () => {
   const rows = scopedRows();
   for (const { id, payment } of rows) assert.equal(sortOne(payment).categoryId, EXPECTED[id], `${id} alone`);
+  // Only together do the two sides of the card payment prove a transfer.
+  const paired = { ...EXPECTED, "us-chase-card-autopay": OWN_TRANSFERS, "us-card-payment": OWN_TRANSFERS } as Record<string, string | null>;
   const together = sortPayments(rows.map((row) => row.payment), { categories: all });
-  rows.forEach(({ id }, i) => assert.equal(together[i].categoryId, EXPECTED[id], `${id} among the others`));
+  rows.forEach(({ id }, i) => assert.equal(together[i].categoryId, paired[id], `${id} among the others`));
   // With the German rows imported under a EUR home in the same call, nothing changes on either side.
   const german = withHome(GERMAN_PROBE_ROWS, "EUR");
   const mixed = sortPayments([...rows, ...german].map((row) => row.payment), { categories: all });
-  rows.forEach(({ id }, i) => assert.equal(mixed[i].categoryId, EXPECTED[id], `${id} beside German rows`));
+  rows.forEach(({ id }, i) => assert.equal(mixed[i].categoryId, paired[id], `${id} beside German rows`));
   german.forEach(({ id, payment }, i) => assert.deepEqual(mixed[rows.length + i], sortOne(payment), `${id} beside UK rows`));
 });
 
@@ -239,11 +243,17 @@ test("Monzo's pot transfers are own transfers, read from the export's Type colum
     assert.deepEqual(sortOne({ ...pot, homeAtImport: home }), { categoryId: OWN_TRANSFERS, source: "structural" }, home);
   }
   for (const home of [undefined, "EUR", "gbp"]) assert.equal(isPotTransfer({ ...pot, homeAtImport: home }), false, String(home));
-  // Only Monzo's own 18 columns: the 15-column and 20-column exports, and the words alone, prove nothing.
-  for (const id of ["uk-monzo-pot-15-columns", "uk-monzo-pot-20-columns", "uk-monzo-pot-words"]) {
+  // The balance pair extends the export without changing what the type means.
+  const balance = { ...rows.get("uk-monzo-pot-20-columns")!.payment, homeAtImport: "GBP", counterparty: "PayPal buffer" };
+  assert.equal(isPotTransfer(balance), true);
+  assert.equal(isPaypalBankLine(balance), false);
+  assert.equal(isPotTransfer({ ...balance, homeAtImport: "EUR" }), false);
+  assert.equal(isPotTransfer({ ...balance, raw: { ...balance.raw as object, Type: "Faster payment" } }), false);
+  for (const id of ["uk-monzo-pot-15-columns", "uk-monzo-pot-words"]) {
     assert.equal(isPotTransfer({ ...rows.get(id)!.payment, homeAtImport: "GBP" }), false, id);
   }
   const raw = pot.raw as Record<string, string>;
+  assert.equal(isPotTransfer({ ...balance, raw: { ...raw, Balance: "", Extra: "" } }), false);
   assert.equal(isPotTransfer({ ...pot, homeAtImport: "GBP", raw: { ...raw, Type: "Faster payment" } }), false);
   assert.equal(isPotTransfer({ ...pot, homeAtImport: "GBP", raw: { ...raw, Type: "pot transfer" } }), false);
   assert.equal(isPotTransfer({ ...pot, homeAtImport: "GBP", raw: { ...raw, Extra: "" } }), false);
@@ -427,4 +437,30 @@ test("a German ledger's PayPal top-ups and paybacks are the same under every hom
     { id: "made-up/giro#4", paypalTopUp: true, counted: undefined, paidBack: undefined },
   ]);
   for (const home of ["EUR", "GBP", "USD"]) assert.deepEqual(marks(home), before, home);
+});
+
+test("wages paid by shops take precedence in English scope, with no change for refunds or direct deposits", () => {
+  for (const homeAtImport of ["USD", "GBP"]) {
+    for (const description of ["MCDONALDS WAGES", "STARBUCKS PAYROLL", "LIDL SALARY", "ALDI NET PAY"]) {
+      assert.equal(sortOne({ description, amount: 800, homeAtImport }).categoryId, "salary");
+      assert.notEqual(sortOne({ description, amount: -800, homeAtImport }).categoryId, "salary");
+      assert.notEqual(sortOne({ description, amount: 800, homeAtImport: "EUR" }).categoryId, "salary");
+    }
+    for (const reason of ["refund", "reimbursement", "return", "reversal"]) {
+      assert.equal(sortOne({ description: "STARBUCKS PAYROLL " + reason, amount: 10, homeAtImport }).categoryId, "coffee-snacks");
+    }
+    assert.equal(sortOne({ description: "DIRECT DEP", amount: 800, homeAtImport }).categoryId, null);
+  }
+});
+
+test("qualified utility, insurance, fuel and transit names keep the shorter shops distinct", () => {
+  for (const homeAtImport of ["GBP", "USD"]) {
+    for (const [description, expected] of [["PEPCO DES BILL", "utilities"], ["PEPCO PAYMENT", "utilities"],
+      ["PEPCO PAYMENTUS", "utilities"], ["PEPCO 12 WARSZAWA", "shopping"], ["HUMANA INC", "insurance"],
+      ["HUMANA INSURANCE", "insurance"], ["HUMANA", "clothes"], ["TESCO PAY AT PUMP", "car-fuel"],
+      ["TESCO STORES 1234", "groceries"], ["MTA*NYCT PAYGO", "bus-train"], ["SUBWAY", "eating-out"], ["MTA", null]] as const) {
+      assert.equal(sortOne({ description, amount: -40, homeAtImport }).categoryId, expected, description);
+    }
+  }
+  assert.equal(sortOne({ description: "PEPCO PAYMENT", amount: -40, homeAtImport: "EUR" }).categoryId, "shopping");
 });

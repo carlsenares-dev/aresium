@@ -64,8 +64,9 @@ export const receiptCurrencyCases = [
     expected: [25, "CHF", true], source: "stated" },
   { name: "the total's own SEK resolves kr despite a NOK item", lines: ["Tea 20,00 NOK", "TOTAL SEK 120,00 kr"],
     expected: [120, "SEK", true], source: "stated" },
-  { name: "an assumed USD currency keeps day-first dates", lines: ["03/04/2026", "TOTAL 12.50"],
-    assumed: "USD", expected: [12.5, "USD", true], source: "assumed", date: "2026-04-03" },
+  // With no other currency on the slip, a dollar home suggests month first.
+  { name: "an assumed USD currency suggests month first", lines: ["03/04/2026", "TOTAL 12.50"],
+    assumed: "USD", expected: [12.5, "USD", true], source: "assumed", date: "2026-03-04" },
   { name: "a USD date line cannot supply the fallback price", lines: ["03/04/2026 14.32", "Tea USD 4.00"],
     expected: [4, "USD", false], source: "inferred", date: "2026-04-03" },
   { name: "a dotted line stays day-first on a USD receipt", lines: ["10.27.2026 14.32", "TOTAL USD 20.00"],
@@ -235,8 +236,10 @@ export const receiptEvidenceProbes = [
 export const receiptDateProbes = [
   ["TOTAL USD 20.00", "2026-03-04"],
   ["TOTAL $20.00", "2026-03-04"],
-  ["TOTAL 20.00", "2026-04-03"],
-  ["TOTAL 20.00", "2026-04-03", "Tea USD 4.00"],
+  // At a dollar home an unmarked total picks the local date order.
+  ["TOTAL 20.00", "2026-04-03", undefined, "2026-03-04"],
+  // The same applies when item prices imply USD.
+  ["TOTAL 20.00", "2026-04-03", "Tea USD 4.00", "2026-03-04"],
 ] as const;
 
 export const oneCurrencySlips = [

@@ -34,8 +34,8 @@ export { buildDashboardSource, validatePaybackLinks } from "./source.js";
 export { HOME_CURRENCIES, DEFAULT_HOME_CURRENCY } from "./currencies.js";
 export type { DashboardSourceInput, SourcePayment, SourceCategory, SourceReceipt } from "./source.js";
 export type { PaymentLink, PaybackMarks, PaybackIgnored } from "./counting.js";
-export { ownTransfers, OWN_TRANSFERS, paypalTopUps } from "./sorting/transfers.js";
-export type { TransferPayment, OwnTransfer } from "./sorting/transfers.js";
+export { ownTransfers, OWN_TRANSFERS, paypalTopUps, paypalTopUpMatches } from "./sorting/transfers.js";
+export type { TransferPayment, OwnTransfer, PaypalTopUpMatch } from "./sorting/transfers.js";
 
 type EngineTxn = Omit<NormalizedTxn, "bookingDate" | "valueDate"> & {
   bookingDate: string;

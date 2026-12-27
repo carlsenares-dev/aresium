@@ -2,7 +2,7 @@ import { cardMerchant, merchantKey, type SortingPayment } from "./merchant.js";
 import { shopWords, withoutShopReferences } from "./shop-words.js";
 import { inEnglishScope } from "./scope.js";
 import { shopIdentities } from "./shop-identity.js";
-import { starterDecision, type StarterDecision } from "./starter-rules.js";
+import { englishSalaryWords, starterDecision, type StarterDecision } from "./starter-rules.js";
 import { isPotTransfer, OWN_TRANSFERS, ownTransfers, type TransferPayment } from "./transfers.js";
 import { findLocalPlace, resolveLocalPlaces, type LocalPlacesInput } from "./local-places.js";
 import { DEFAULT_CATEGORIES, BUILT_IN_CATEGORIES } from "../categories.js";
@@ -24,9 +24,6 @@ const clearSalaryWords = new Set([
   "gehaltsabrechnung", "gehaltszahlung", "lohn", "lohnabrechnung", "lohnzahlung", "nettogehalt", "nettolohn",
   "verdienstabrechnung",
 ]);
-// The English Salary words with the same meaning, for payments in the English scope (./scope.ts) only; "net pay"
-// counts as the two words together.
-const clearEnglishSalaryWords = new Set(["payroll", "salary", "wages"]);
 // Erstattung can be inside a compound such as Kostenerstattungsbetrag.
 const reimbursementWord = /^(?:\p{L}*erstattung|auslagen|spesen|reisekosten|fahrtkosten|refund|reimbursement|expenses)/u;
 function hasClearSalaryWord(payment: SortingPayment): boolean {
@@ -34,8 +31,7 @@ function hasClearSalaryWord(payment: SortingPayment): boolean {
   return [payment.description, payment.bookingText].some((text) => {
     if (!text) return false;
     const words = shopWords(withoutShopReferences(text));
-    return words.some((word, i) => clearSalaryWords.has(word)
-      || (english && (clearEnglishSalaryWords.has(word) || (word === "net" && words[i + 1] === "pay"))));
+    return words.some((word) => clearSalaryWords.has(word)) || (english && englishSalaryWords(words));
   });
 }
 
@@ -92,10 +88,10 @@ export function sortPayments(payments: readonly TransferPayment[], options: {
     let decision: StarterDecision | undefined;
     const starter = () => decision ??= starterDecision(payment, towns);
     // An exact rule, even for a removed category, blocks fallback to another key's choice at this shop. So does a line
-    // the reading takes for no shop at all (a card bill to the shop's card; only ever in the English scope, ./scope.ts).
+    // the reading takes for no shop at all (a card bill or a building society loan).
     const counted = key ? countedShops.get(identities.get(key)!) : undefined;
     const remembered = key && Object.hasOwn(learned, key) ? learned[key]
-      : counted && !(inEnglishScope(payment) && starter().notAShop) ? counted : null;
+      : counted && !starter().notAShop ? counted : null;
     const amount = payment.amount ?? 0;
     // Payments out to a name learned as Salary fall through to the built-in list and other fallbacks,
     // so salary paid back stays out of Salary.

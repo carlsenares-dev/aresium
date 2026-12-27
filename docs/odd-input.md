@@ -69,6 +69,11 @@ left out and never reported. PayPal's English holds (`General Account Hold`, `Ac
 General Account Hold`, which releases them, are left out with reader options only. A blank status or type is `""`; a
 file without such a column reports none.
 
+The German general hold (`Allgemeine Einbehaltung`) and its release (`Rückbuchung allgemeiner Einbehaltung`) are
+both left out. A statement with neither `Type` nor `Typ` can put holds and releases under `Beschreibung` or
+`Description`. A blank cell in an existing type column still leaves the description free for ordinary text.
+This check leaves the rules for naming payments, funding and currency conversion unchanged.
+
 **PayPal in a ZIP.** With reader options a ZIP with a PayPal file and a bank file is refused (`zipAccounts`,
 `mixedArchive`), and so is one with a PayPal file whose dates read both ways (`zipLayout`, `paypalDateInArchive`, with
 the `member`): the person imports that file on its own and answers for it. Several PayPal files read together, a payment
@@ -129,6 +134,50 @@ by their header (compared without spacing or punctuation).
 Names are cleaned after the payment ids are made, so the ids of existing imports never change. The preview of a
 layout the person still has to confirm shows the amounts as that layout reads them (a wrong number format shows
 there), with names cleaned; the import refuses what breaks the rules.
+
+**Unknown bank tables.** With `defaultCurrency` GBP or USD, `DR` means money out alongside `CR` for money in.
+`Trans. Date` and `Transaction Date` name the payment day. `Post Date` and `Posting Date` name the second date even
+when printed first. Among the four ordinary readings, the guess comes first, then any open date order and number
+format, then reversed amounts before alternative text or posting dates. Reversal needs a single amount column,
+no direction marks and no confirming balance. The reader skips duplicates. Currency choices remain separate.
+
+An IBAN heading that names the other party overrides repetition when guessing. A saved layout keeps its mapping.
+A fresh guess can give a payment a different id because the other party's IBAN enters the payment id.
+
+**Card bills.** After pairs by IBAN or both accounts' transfer wording, a bank debit naming a card payment and a credit
+acknowledging it can pair within five days. They need different accounts, equal amounts in the same non-euro currency,
+a GBP or USD home at import on both sides and just one possible partner each. The debit names a credit card, a card
+company or a payment to a card. A loan in the type column stops it unless the text names a credit card or Chase's own
+card, whose bill Chase files as a loan payment. The credit holds only words a card's own file writes about a bill it
+received. Any other word, such as a person's name, an order or "invoice", leaves it as income. So does a type of its
+bank that is neither a payment nor a credit.
+With only the bank file, a card payment still counts as spending. The dashboard rechecks stored card pairs against the
+payments included through today. When either file is switched off, the remaining side counts again unless another
+transfer rule applies. Switching the file back on restores the pair. Hand-set categories stay put.
+The credit's account must look like a card: the bills it acknowledges are more than everything else it received plus
+the card bills it paid itself. All stored rows of the account say what it is, also later ones and those of a file that
+is switched off.
+Known limit where neither row counts: an account whose nameless credits ("Payment received") are more than its other
+money in looks like a card. One of them can pair with an equal bill within five days if that bill's card file is
+missing.
+Known limits where both rows count until the person sorts them as Own transfers: a card whose refunds, cash back and
+other credits reach its paid bills, two equal bills within five days (also when one of the files is switched off
+later), another nameless credit of that amount on any account, one bill paid in several parts that the card adds up, a
+confirmation code with letters and no "ref" before it, and wordings outside the lists.
+
+**PayPal coverage.** `paypalTopUpMatches` takes the same arguments as `paypalTopUps`. Only covered bank debits get
+`matched` or `unmatched`. All other rows get `notCovered`. The comparison takes funding first, then purchases, from
+45 days before the debit through three days after it, nearest first. It uses each counterpart once and compares
+the amount and currency actually paid. Outgoing refunds and reversals cannot serve as purchases.
+A funding reference sets aside the related purchase. Without a reference,
+one equal purchase on the same PayPal account and day is set aside. Joint accounts, partial funding and instalments
+can make this evidence inconclusive. The comparison has no effect on categories or totals.
+
+**Receipts.** At a USD home, assumed or inferred USD suggests month first if the slip gives no other currency.
+For this check, a currency symbol counts on its own. A code needs an adjacent price or currency label.
+An ambiguous date still needs checking. A different cash amount in the same currency without a change line makes
+the printed total uncertain. A register code takes precedence. A zero or negative code total leaves the amount
+empty and keeps the code's date.
 
 **The number format, with reader options,** is settled only by the cells the imported amounts are read from, in the rows that
 become payments. Balances, fees, times, notes, other amounts and rows that are left out have no say, nor has the currency of
@@ -263,11 +312,13 @@ Each names its trigger and its harm.
   reading offered is the two columns as a pair, the left one as money out.
 - **PayPal slash dates where every day is 12 or below** are read month-first without an answer (`dateOrderFrom` is
   `default`; without reader options nothing says so): a day-first file with only such days swaps day and month.
-- **A German hold other than the one for an open authorization.** Trigger: PayPal's German file with a general hold
-  (`Allgemeine Einbehaltung`). Harm: the hold counts as spending while its release (`Rückbuchung allgemeiner Einbehaltung`) is
-  left out; with reader options `unknownTypes` names the hold.
-- **A PayPal hold in a statement layout.** Trigger: a PayPal file that gives the type under `Description` instead of `Type`, with a
-  hold and its release. Harm: neither is left out, so the hold counts as spending and the release as income.
+- **Two changes to a card file.** Each alternative changes one thing. A file needing both a different date order and
+  reversed amounts has no single reading that fixes both.
+- **A card bill at the start of an export.** A payment can pair even when the purchases it pays for predate the export.
+  Those purchases are then missing from spending.
+- **Earlier automatic categories.** A payment already sorted by the starter list keeps that category after an
+  update or an overlapping import. For example, an older building society loan payment under Savings & investing
+  stays out of spending until recategorised, even though a newly imported loan payment counts.
 - **A damaged booking date beside a value date.** Trigger: reader options and an unknown bank's file with one booking date that
   can't be read, while every value date can. Harm: the reading by value date, which has that payment too, may no longer be offered.
 - **A grouped amount and one a thousandth of it.** Trigger: a layout confirmed, with reader options, from a file without

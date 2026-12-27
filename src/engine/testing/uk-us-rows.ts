@@ -199,7 +199,7 @@ export const US_ROWS: readonly MadeUpRow[] = [
   chase("us-chase-irs-out", "2026-11-15", "ACH_DEBIT", "IRS USATAXPYMT", -600),
   chase("us-chase-irs-in", "2026-11-16", "ACH_CREDIT", "IRS TREAS 310 TAX REF", 840),
   chase("us-chase-amex", "2026-11-17", "ACH_DEBIT", "AMERICAN EXPRESS ACH PMT M0000 WEB ID: 9000000006", -310.2),
-  chase("us-chase-card-autopay", "2026-11-17", "ACCT_XFER", "Payment to Chase card ending in 0000 11/17", -420),
+  chase("us-chase-card-autopay", "2026-11-17", "LOAN_PMT", "Payment to Chase card ending in 0000 11/17", -420),
   chase("us-chase-discover", "2026-11-17", "ACH_DEBIT", "DISCOVER E-PAYMENT 0000 WEB ID: 9000000007", -150),
   chase("us-chase-citi", "2026-11-17", "ACH_DEBIT", "CITI CARD ONLINE PAYMENT 000000000000000 WEB ID: 9000000008", -75),
   chase("us-chase-zelle-out", "2026-11-18", "QUICKPAY_DEBIT", "Zelle payment to Sam Example JPM99FICT0001", -40),

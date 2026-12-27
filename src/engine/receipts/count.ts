@@ -5,7 +5,7 @@
 //   its category on its day (with none, as any money in without a category: "Other" income, ../counting.ts),
 //   and is a source of cash, like a withdrawal;
 // - cash spent (a cash receipt, or an entry typed in by hand, which works the same) counts on its own, in its category
-//   on its day, and takes its amount from the sources of cash: the withdrawals (the shop list's cash rule) and the cash
+//   on its day, and takes its amount from the sources of cash: the withdrawals (recognised by text or chosen by hand) and the cash
 //   received. First from the source it names (`paidFrom`), when that is on or before its day and has money left; then,
 //   for the rest, from the latest source on or before its day, then the ones before it, at most CASH_LOOKBACK_DAYS back
 //   to avoid attributing recent receipts to long-past withdrawals. Any uncovered amount counts as new spending.
@@ -16,7 +16,7 @@
 import { unaccountedCash, type CashMonth, type CashMovement, type CashView } from "../counting.js";
 import { isHome } from "../readers/compat/util.js";
 import { dayNumber, parseDay } from "../dates.js";
-import { findShop } from "../sorting/starter-rules.js";
+import { cashText, findShop } from "../sorting/starter-rules.js";
 import type { SourcePayment, SourceReceipt } from "../source.js";
 
 /** How far back cash spent looks by itself for the source it was paid from: about three months. */
@@ -74,9 +74,18 @@ function checked(receipts: readonly SourceReceipt[]): SourceReceipt[] {
   return receipts.filter((r) => r.total > 0);
 }
 
-/** A cash withdrawal: money out that the shop list's cash rule names (Geldautomat, Bargeldauszahlung, ATM, …). */
-export const isCashWithdrawal = (p: SourcePayment) =>
-  p.amount < 0 && findShop({ counterparty: p.counterparty, description: p.description, amount: p.amount })?.categoryId === "cash";
+/** Text alone decides whether a payment can be a repayment target. */
+export function isCashWithdrawal(p: SourcePayment): boolean {
+  return withdrawal(p);
+}
+
+function withdrawal(p: SourcePayment, cashCategory?: string): boolean {
+  if (p.amount >= 0) return false;
+  const text = cashText({ counterparty: p.counterparty, description: p.description, amount: p.amount });
+  if (text !== "unknown") return text === "withdrawal";
+  return (cashCategory !== undefined && p.category === cashCategory && (p.categorySource === "manual" || p.categorySource === "single"))
+    || findShop({ counterparty: p.counterparty, description: p.description, amount: p.amount })?.categoryId === "cash";
+}
 
 /**
  * How the receipts and cash entries count (`payments`: what the dashboard counts, in date order). `paymentIds` are all
@@ -86,7 +95,7 @@ export const isCashWithdrawal = (p: SourcePayment) =>
  */
 export function countReceipts(
   payments: readonly SourcePayment[], receipts: readonly SourceReceipt[], paymentIds: ReadonlySet<string>,
-  live: { today: string; excludedPaymentIds: ReadonlySet<string> } | undefined, home: string,
+  live: { today: string; excludedPaymentIds: ReadonlySet<string> } | undefined, home: string, cashCategory?: string,
 ): ReceiptCount {
   const rows: ReceiptRow[] = [];
   const row = (r: SourceReceipt, amount: number): ReceiptRow => ({
@@ -106,7 +115,7 @@ export function countReceipts(
 
   // The pool: the withdrawals (in date order), then the cash received.
   const number = (date: string) => dayNumber(parseDay(date)!);
-  const withdrawals = payments.filter(isCashWithdrawal);
+  const withdrawals = payments.filter((p) => withdrawal(p, cashCategory));
   const source = (kind: CashSource["kind"], id: string, date: string, euros: number, place: string,
     category: string | null, payment: SourcePayment | null): CashSource =>
     ({ kind, id, date: day(date), day: number(date), place, category, amount: cents(euros), left: cents(euros), by: [], payment });

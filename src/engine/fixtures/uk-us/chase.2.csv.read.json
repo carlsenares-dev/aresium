@@ -208,7 +208,7 @@
         "Posting Date": "10/19/2026",
         "Description": "Payment to Chase card ending in 0000 10/19",
         "Amount": "-310.25",
-        "Type": "ACCT_XFER",
+        "Type": "LOAN_PMT",
         "Balance": "5026.73",
         "Check or Slip #": ""
       },

@@ -9,8 +9,8 @@
 //    to the other rules. PayPal's own funding rows ("Bankgutschrift auf PayPal-Konto", "Bank Deposit to PP Account", "General Card Deposit": the
 //    same money arriving in PayPal, see ../paypal.ts) are own transfers too; the dashboard leaves them out.
 //    Its currency-conversion rows are own transfers exactly when the dashboard folds them into the purchase.
-//    `coveredPaypalLines` are the bank's lines of this rule, in both directions; `paypalTopUps` only the ones out (the
-//    bank paying PayPal), so a page can say what they are: the PayPal row is the counted purchase.
+//    `coveredPaypalLines` covers both directions. `paypalTopUps` gives only debits. A covered debit can lack a
+//    corresponding PayPal row, which `paypalTopUpMatches` checks separately for display.
 // 2. Between accounts. Opposite payments of the same amount (and currency) on different accounts, at most 3 days apart,
 //    are the two sides of one transfer, but only with proof that the money stayed with the person: one side's
 //    `counterpartyIban` is the other side's account IBAN, or both sides' texts say so themselves ("Umbuchung",
@@ -18,13 +18,14 @@
 //    a 20.00 purchase and a friend paying back 20.00 the next day on another account are not a transfer, and calling
 //    them one would hide real spending and income (precision first). A row's own IBAN as the other side says nothing.
 //    Each payment pairs at most once: first pairs where both name each other, then the rest, each by closest date
-//    and list order. Pairs and PayPal rules take precedence over learned choices.
+//    and list order. A card bill can pair within five days after these matches, with unique evidence on both sides.
+//    Pairs and PayPal rules take precedence over learned choices.
 // 3. Money in from the IBAN of another imported account, also without its other side, yields to learned choices.
 //    Never money out: that line may be the only record of the spending (a card bill before the card's file starts,
 //    rent paid to a joint account).
 // 4. Monzo's pots (`isPotTransfer`). Monzo books money moved into or out of a pot as a row of type "Pot transfer"; the
 //    pot has no export of its own, so the row has no other side, and the money stays with the person. Read from that
-//    column of Monzo's export only (a row with exactly its 18 columns), and only for payments imported under a GBP or
+//    column of Monzo's export only (its 18 columns, optionally with both balance columns), and only for payments imported under a GBP or
 //    USD home (./scope.ts): a name or text saying "pot transfer" proves nothing. Like rules 1 and 2, it comes before
 //    learned choices. A pot named like PayPal ("PayPal buffer") is no PayPal line, so the phone ledger keeps it too.
 //    The scope reaches the ledger with the payment's stored evidence (PhoneLedger.transferContext).
@@ -33,17 +34,23 @@
 // - A transfer the bank returns counts as spending if the original debit has no matching row.
 // - Equal transfers within days can pair differently, hiding spending if the displaced transfer sorts as Savings & investing.
 import { dayNumber, parseDay } from "../dates.js";
-import { sameCurrency } from "../readers/compat/util.js";
-import { isPaypalBankFunding, isPaypalBankWithdrawal, paypalConversionRows } from "../paypal.js";
+import { currencyCode, isEuro, sameCurrency } from "../readers/compat/util.js";
+import { isPaypalBankFunding, isPaypalBankWithdrawal, isPaypalConversion, isPaypalRefund, paypalConversionRows, paypalReference } from "../paypal.js";
+import type { PaymentLink } from "../counting.js";
 import type { PhoneCoverage } from "../phone-ledger.js";
 import type { SortingPayment } from "./merchant.js";
 import { inEnglishScope } from "./scope.js";
+import { tradeRepublicCategory, tradeRepublicRow } from "./trade-republic.js";
 
 export const OWN_TRANSFERS = "own-transfers";
 export const TRANSFER_DAYS = 3;
 
 /** A payment with what the transfer rules need. Without `account`, `amount` and `date` it never pairs. */
 export type TransferPayment = SortingPayment & {
+  /** Existing choices and repayment links, when supplied with the payment. */
+  id?: string;
+  categorySource?: string | null;
+  paysBack?: PaymentLink[];
   /** The export it came from: "paypal" for PayPal's own export, "bank" for a bank's. */
   source?: "bank" | "paypal";
   /** The account it was booked on: any stable key (an IBAN, the app's account id). */
@@ -89,7 +96,8 @@ export function isPotTransfer(payment: TransferPayment): boolean {
   const raw = payment.raw;
   if (!inEnglishScope(payment) || typeof raw !== "object" || raw === null || Array.isArray(raw)) return false;
   const names = Object.keys(raw);
-  return names.length === MONZO_COLUMNS.length && MONZO_COLUMNS.every((name) => names.includes(name))
+  const withBalance = names.length === MONZO_COLUMNS.length + 2 && names.includes("Balance") && names.includes("Balance currency");
+  return (names.length === MONZO_COLUMNS.length || withBalance) && MONZO_COLUMNS.every((name) => names.includes(name))
     && (raw as Record<string, unknown>).Type === "Pot transfer";
 }
 
@@ -154,6 +162,90 @@ export function paypalTopUps(payments: readonly TransferPayment[], phoneCoverage
   return payments.map((p, index) => typeof p.amount === "number" && p.amount < 0 && covered[index]);
 }
 
+export type PaypalTopUpMatch = "notCovered" | "matched" | "unmatched";
+
+/**
+ * Evidence for a notice only. Only a covered bank debit can be matched or unmatched. An amount match cannot
+ * prove who made a purchase, and a missing match can also mean part payment or instalments.
+ */
+export function paypalTopUpMatches(payments: readonly TransferPayment[], phoneCoverage?: PhoneCoverage): PaypalTopUpMatch[] {
+  const covered = paypalTopUps(payments, phoneCoverage);
+  const result: PaypalTopUpMatch[] = covered.map((yes) => yes ? "unmatched" : "notCovered");
+  if (!covered.includes(true)) return result;
+
+  const days = payments.map(dayOf);
+  const cutoff = phoneCoverage ? dayOf({ date: phoneCoverage.today }) : Infinity;
+  const spans = phoneCoverage?.importSpans.filter((s) => s.source === "paypal" && s.isIncluded)
+    .map((s) => ({ account: s.accountId, first: dayOf({ date: s.firstDay }), last: dayOf({ date: s.lastDay }) }));
+  const rows = payments.flatMap((p, i) => p.source === "paypal" && p.account && Number.isFinite(p.amount)
+    && days[i] <= cutoff && (!spans || spans.some((s) => s.account === p.account && s.first <= days[i] && days[i] <= s.last))
+    ? [i] : []);
+  const key = (i: number, id: string) => JSON.stringify([payments[i].account, id]);
+  const money = (p: TransferPayment) => JSON.stringify([currencyCode(p.currency) ?? "EUR", Math.round(Math.abs(p.amount!) * 100)]);
+  const stable = payments.map((p, i) => covered[i] || p.source === "paypal"
+    ? JSON.stringify([p.account, p.id, p.externalId, p.counterparty, p.description, p.bookingText]) : "");
+  const order = (i: number, j: number) => days[i] - days[j] || (stable[i] < stable[j] ? -1 : stable[i] > stable[j] ? 1 : 0);
+
+  // The negative conversion leg is what the person paid. Keep the date and identity of the purchase.
+  const converted = new Map<string, TransferPayment>();
+  const funded = new Set<string>();
+  const deposits: number[] = [];
+  for (const i of rows.sort(order)) {
+    const p = payments[i], ref = paypalReference(p);
+    if (isPaypalConversion(p)) {
+      if (ref && p.amount! < 0) converted.set(key(i, ref), p);
+    } else if (isPaypalFundingRow(p) && p.amount! > 0) {
+      deposits.push(i);
+      if (ref) funded.add(key(i, ref));
+    }
+  }
+
+  // Without a reference, set aside one equal purchase on the deposit's day and account.
+  const sameDay = (i: number, amount: string) => JSON.stringify([payments[i].account, days[i], amount]);
+  const unlinked = new Map<string, number>();
+  for (const i of deposits) if (!paypalReference(payments[i])) {
+    const slot = sameDay(i, money(payments[i]));
+    unlinked.set(slot, (unlinked.get(slot) ?? 0) + 1);
+  }
+  const byAmount = new Map<string, number[]>();
+  const add = (i: number, amount: string) => {
+    const list = byAmount.get(amount) ?? [];
+    list.push(i);
+    byAmount.set(amount, list);
+  };
+  for (const i of deposits) add(i, money(payments[i]));
+  for (const i of rows) {
+    const p = payments[i];
+    if (!(p.amount! < 0) || isPaypalConversion(p) || isPaypalFundingRow(p) || isPaypalWithdrawalRow(p) || isPaypalRefund(p)) continue;
+    const purchase = p.externalId && key(i, p.externalId);
+    if (purchase && funded.has(purchase)) continue;
+    const amount = money((purchase && converted.get(purchase)) || p);
+    const slot = sameDay(i, amount), count = unlinked.get(slot) ?? 0;
+    if (count) unlinked.set(slot, count - 1);
+    else add(i, amount);
+  }
+
+  // Rank all eligible pairs together so input order cannot give a more distant line the only counterpart.
+  const funding = new Set(deposits);
+  const pairs: { bank: number; row: number; distance: number }[] = [];
+  payments.forEach((p, bank) => {
+    if (!covered[bank] || !p.account || !Number.isFinite(p.amount)) return;
+    for (const row of byAmount.get(money(p)) ?? []) {
+      const lag = days[bank] - days[row];
+      if (payments[row].account !== p.account && lag >= -3 && lag <= 45) pairs.push({ bank, row, distance: Math.abs(lag) });
+    }
+  });
+  pairs.sort((a, b) => Number(funding.has(b.row)) - Number(funding.has(a.row))
+    || a.distance - b.distance || order(a.bank, b.bank) || order(a.row, b.row));
+  const taken = new Set<number>();
+  for (const { bank, row } of pairs) {
+    if (result[bank] === "matched" || taken.has(row)) continue;
+    taken.add(row);
+    result[bank] = "matched";
+  }
+  return result;
+}
+
 /** A row of PayPal's own export that funds PayPal from the person's bank account or card. */
 export function isPaypalFundingRow(payment: TransferPayment): boolean {
   return payment.source === "paypal" && isPaypalBankFunding({ description: payment.description ?? "", raw: payment.raw });
@@ -188,8 +280,55 @@ function ownIban(payment: TransferPayment): string {
 
 type Side = { index: number; account: string; day: number; currency: string | null; iban: string; other: string; says: boolean };
 
+// Money out: a card bill by its own words, by a card company that is no bank for savings, or by a payment to a card.
+const PAYMENT = /\b(?:payment|pymt|pmt|autopay|epay|bill pay)\b/;
+const CARD_BILL = /\b(?:credit (?:card|crd)|crcardpmt)\b/;
+const CARD_COMPANY = /\b(?:american express|amex|barclaycard|mbna)\b/;
+const PAID_CARD = /\b(?:card ending in|crd|capital one|chase card|citi|citicard|discover|apple ?card|synchrony|comenity)\b/;
+const NO_BILL = /\b(?:loans?|mortgages?|fees?|interest|gift card)\b/;
+const OTHER_BUSINESS = /\b(?:savings|travel|serve)\b/;
+// Money in: what a card's own file writes about a bill it received, and nothing else. A name, an order or a purpose
+// beside it ("Payment received from Robin Quarz") may be income, so any other word stops the pair.
+const ARRIVAL = /\b(?:thank you|thanks|automatic payment|autopay|mobile pymt|online payment|internet payment|direct debit payment|payment by direct debit|payment received|ach deposit internet transfer)\b/;
+const ARRIVAL_WORDS = new Set(("ach auto automatic autopay bank banking by card credit crd debit deposit direct e electronic epay internet "
+  + "mobile app online payment pmt pymt received thank thanks transfer web you your account acct checking chk ending from in ref reference id "
+  + "american express amex apple barclaycard capital chase citi citicard comenity discover mbna one synchrony").split(" "));
+const PAYMENT_OR_TRANSFER = /\b(?:payment|pymt|pmt|autopay|transfer)\b/;
+// Its bank's own type for it, if there is one, in the same way.
+const ARRIVAL_TYPES = new Set(["", "ach credit", "credit", "credits", "payment", "payments", "payment credit", "payments credits", "payments and credits"]);
+
+/** A bank row whose text could support one side of a card bill, before looking for its partner. The dashboard rechecks
+ *  only stored pairs these words know: words taken away later need a way for the pairs stored with them. */
+export function cardBillSide(p: TransferPayment): boolean {
+  if (!inEnglishScope(p) || isEuro(p.currency) || !p.amount || p.source === "paypal" || isPotTransfer(p) || isPaypalBankLine(p)) return false;
+  const words = (s: string) => s.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, " ").trim();
+  const text = words([p.counterparty, p.description, p.bookingText].join(" "));
+  const types = p.raw && typeof p.raw === "object" ? Object.entries(p.raw)
+    .filter(([name]) => /^(?:(?:transaction|booking|payment)[ _-]?)?type$/i.test(name.trim()))
+    .map(([, value]) => value).filter((value) => typeof value === "string") : [];
+  const type = words(types.join(" "));
+  if (p.amount < 0) {
+    // Chase files the bill of its own card under LOAN_PMT. Another payment of that type is a loan.
+    if (NO_BILL.test(text) || (/\b(?:loan|mortgage)\b/.test(type) && !/\bchase card\b|\bcredit (?:card|crd)\b/.test(text))) return false;
+    if (CARD_BILL.test(text)) return true;
+    if (OTHER_BUSINESS.test(text)) return false;
+    return PAYMENT.test(text) ? CARD_COMPANY.test(text) || PAID_CARD.test(text) : CARD_COMPANY.test(text) && !/\btransfer\b/.test(text);
+  }
+  // A number may stand anywhere (a card's last digits), letters with digits only after "ref": "A1" or "3M" is a name.
+  return ARRIVAL.test(text) && PAYMENT_OR_TRANSFER.test(text) && ARRIVAL_TYPES.has(type)
+    && text.split(" ").every((word, i, all) => /^x*\d+$/.test(word) || ARRIVAL_WORDS.has(word)
+      || (/\d/.test(word) && /^(?:ref|reference|id)$/.test(all[i - 1] ?? "")));
+}
+
 /** For each payment: why it is an own transfer, or null. Pass all of the person's payments: the rules look across them. */
 export function ownTransfers(payments: readonly TransferPayment[], phoneCoverage?: PhoneCoverage): (OwnTransfer | null)[] {
+  return resolveTransfers(payments, phoneCoverage);
+}
+
+// The dashboard keeps stored evidence for IBAN pairs and moves both accounts name. Only card bills need both rows in view.
+export function resolveTransfers(
+  payments: readonly TransferPayment[], phoneCoverage?: PhoneCoverage, admittedCardIds?: ReadonlySet<string>,
+): (OwnTransfer | null)[] {
   const result: (OwnTransfer | null)[] = payments.map(() => null);
 
   const accountsByIban = new Map<string, Set<string>>();
@@ -258,6 +397,51 @@ export function ownTransfers(payments: readonly TransferPayment[], phoneCoverage
     paired.add(a).add(b);
     result[a] = { rule: "accounts", pairedWith: b };
     result[b] = { rule: "accounts", pairedWith: a };
+  }
+  // The words can't tell a card from an account that got a nameless payment, but the account's other rows can: a card
+  // receives little besides its paid bills, and it pays no other card's. No other credit is left aside, whatever it says:
+  // a refund that outweighs the bills leaves both rows counted, while a wage taken for a refund would hide money.
+  let bills: Map<string, number> | undefined;
+  const isCard = (account: string) => {
+    if (!bills) {
+      bills = new Map();
+      for (const p of payments) {
+        if (!p.account || typeof p.amount !== "number" || !Number.isFinite(p.amount)) continue;
+        const bill = cardBillSide(p);
+        if (p.amount < 0 && !bill) continue;
+        const cents = Math.round(p.amount * 100);
+        bills.set(p.account, (bills.get(p.account) ?? 0) + (cents > 0 && !bill ? -cents : cents));
+      }
+    }
+    return (bills.get(account) ?? 0) > 0;
+  };
+  // Use only unmatched bank rows. Count all possible partners before taking any pair, even a same-day one.
+  const repaid = new Set(payments.flatMap((p) => p.paysBack?.map((link) => link.payment) ?? []));
+  const eligible = (side: Side) => {
+    const p = payments[side.index];
+    return !result[side.index] && (!admittedCardIds || (p.id !== undefined && admittedCardIds.has(p.id)))
+      && !isPaypalSide(side) && !p.paysBack?.length && !(p.id && repaid.has(p.id))
+      && !["manual", "single", "receipt"].includes(p.categorySource ?? "") && cardBillSide(p)
+      // Sorting gives a bank's security and income codes priority over transfers. Never take just the other side.
+      && tradeRepublicCategory(tradeRepublicRow(p.raw)) === undefined;
+  };
+  for (const { out, in: incoming } of groups.values()) {
+    if (!out.length || !incoming.length) continue;
+    const credits = incoming.filter(eligible);
+    if (!credits.length) continue;
+    const partners = new Map<number, number | null>();
+    const note = (a: number, b: number) => partners.set(a, partners.has(a) ? null : b);
+    for (const debit of out.filter(eligible)) for (const credit of credits) {
+      if (debit.account === credit.account || Math.abs(debit.day - credit.day) > 5 || !sameCurrency(debit.currency, credit.currency)) continue;
+      note(debit.index, credit.index);
+      note(credit.index, debit.index);
+    }
+    for (const [a, b] of partners) {
+      // A second possible partner stops the pair even when its account is no card.
+      if (b === null || partners.get(b) !== a) continue;
+      const credit = payments[a].amount! > 0 ? a : b;
+      if (isCard(payments[credit].account!)) result[a] = { rule: "accounts", pairedWith: b };
+    }
   }
   if (accountsByIban.size) payments.forEach((p, index) => {
     const amount = p.amount;

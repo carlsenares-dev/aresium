@@ -348,3 +348,67 @@ test("town context adds only one proven suffix, and never turns Penny's longer n
   const unproven = { description: cardLine("Beispielladen").replace("Umsatz vom", "Rechnung vom") };
   assert.equal(sortPayments([{ counterparty: "Penny Musterstadt" }, unproven], { categories: all })[0].categoryId, null);
 });
+
+test("loan payments count without a category, fees and investment income have their own categories", () => {
+  for (const homeAtImport of ["EUR", "USD", undefined]) {
+    const sorted = (counterparty: string, description: string, amount: number) =>
+      starterCategory({ counterparty, description, amount, homeAtImport }, all);
+    for (const description of ["Darlehensrate Zins und Tilgung", "Annuitaet Darlehen", "Tilgungsrate", "Vorausdarlehen",
+      "Bauspardarlehen Rate", "Baudarlehen", "Darlehenstilgung", "Darlehens-Rate", "Darlehenszinsen", "Annuitätenrate", "Kreditrate", "Baufinanzierung"]) {
+      assert.equal(sorted("Quarz Bausparkasse", description, -800), null);
+    }
+    for (const description of ["Jahresentgelt", "Kontogebuehr", "Kontoführung", "Gebühr"]) {
+      assert.equal(sorted("Scalable Capital", description, -5), "fees");
+    }
+    for (const [payee, text] of [["Tagesgeld", "Zinsgutschrift"], ["Union Investment", "Ausschuettung"],
+      ["Deka Investment", "Ertragsausschüttung"], ["Lumen ETF", "Dividende"], ["ETF", "Wertpapierertrag"],
+      ["ETF", "Ertragsgutschrift"], ["Tagesgeld", "Habenzinsen"]]) {
+      assert.equal(sorted(payee, text, 20), "interest-dividends", text);
+    }
+  }
+  const loan = { counterparty: "Quarzfunken", description: "Bausparkasse Darlehensrate", amount: -800 };
+  const localPlaces: LocalPlacesData = { version: 1, attribution: "test", source: "fictional", dataDate: "2028-01-01",
+    categories: ["coffee-snacks"], towns: [], rows: [["quarzfunken", 0, []]] };
+  assert.deepEqual(sortPayments([loan], { categories: all, localPlaces }), [{ categoryId: null, source: null }]);
+  assert.deepEqual(sortPayments([loan], { categories: all, localPlaces, learned: learn({}, loan, "rent") }),
+    [{ categoryId: "rent", source: "learned" }]);
+});
+
+test("savings contributions, purchases with fees and principal payouts stay out of totals", () => {
+  for (const description of ["Bausparkasse Sparbeitrag inkl. Kontogebuehr", "Bausparkasse Vertrag 123 Rate November",
+    "Bausparkasse Tilgungsersatz", "Bausparkasse Spar- und Tilgungsbeitrag", "Bausparkasse Sparrate und Tilgung",
+    "ETF Fondskauf 500 Gebuehr 4,90", "Sparplan ohne Gebuehr", "Tagesgeld Ruecklage Kreditrate", "ETF zzgl. Gebühr",
+    "Tagesgeld inkl. Entgelt", "Wertpapierkauf", "Trade Republic Sparplan", "Sparkonto", "Festgeld Anlage",
+    "Scalable Capital Sparplanausfuehrung Ordergebuehr 0,99", "Scalable Capital Order ISIN XX0000000000 Ordergebuehr 0,99"]) {
+    assert.equal(starterCategory({ description, amount: -500 }, all), "savings-investing", description);
+  }
+  assert.equal(starterCategory({ description: "Umbuchung Tagesgeld fuer Darlehen", amount: -500 }, all), "own-transfers");
+  for (const description of ["Festgeld Faelligkeit Rueckzahlung inkl. Zinsertrag", "Auszahlung Bausparvertrag inkl. Habenzinsen",
+    "Union Investment Verkauf Fonds inkl. Ausschuettung", "Tagesgeld Zuteilung Guthaben und Habenzinsen",
+    "Bausparen Habenzinsen", "Sparbuch Zinsertrag", "Festgeld Zinsgutschrift",
+    ...["Rückzahlung", "Fälligkeit", "Auszahlung", "Verkauf", "Kündigung", "Übertrag", "Zuteilung", "Guthaben",
+      "Kapitalrückfluss", "Kapitalrückzahlung", "Auflösung", "Rückgabe", "Einlösung", "Tilgung", "Rückbuchung"].map((word) => "ETF Ausschüttung " + word)]) {
+    assert.equal(starterCategory({ description, amount: 15000 }, all), "savings-investing", description);
+  }
+});
+
+test("cash machine descriptions outrank shops, with separate fees and mixed till purchases", () => {
+  for (const description of ["Bargeldauszahlung EDEKA MARKT", "Bargeldauszahlung VISA Card ALDI SUED", "Shell Bargeldabhebung",
+    "ATM WITHDRAWAL SHELL", "ATM WITHDRAWAL LIDL", "Tesco cash withdrawal", "Geldautomat", "Geldautomat EDEKA", "LINK CASHPOINT",
+    "LNK TESCO EXPRESS", "CASHPOINT SAINSBURYS", "GA NR00001234 BLZ12345678 0", "Bargeldauszahlung 100,00 inkl. Entgelt 5,00",
+    "ATM WITHDRAWAL 100.00 FEE 3.00", "ATM WITHDRAWAL FEE FREE BANK", "Fee Free ATM Withdrawal", "ATM", "Abhebung"]) {
+    assert.equal(starterCategory({ description, amount: -100 }, all), "cash", description);
+  }
+  for (const description of ["NON-CHASE ATM FEE-WITH", "Entgelt für Abhebung am Geldautomat", "Gebühr Geldautomat",
+    "Kontoführungsentgelt inkl. Geldautomat", "ATM surcharge", "Cash withdrawal fee", "Fee for ATM withdrawal"]) {
+    assert.equal(starterCategory({ description, amount: -5 }, all), "fees", description);
+  }
+  for (const description of ["LIDL 62,00 davon Bargeldauszahlung 50,00", "LIDL cash back", "LIDL of which cash withdrawal 50",
+    "LIDL cashback", "LIDL LNK", "EDEKA MARKT", "ALDI SUED", "LIDL", "REWE Markt", "TESCO", "Kaufland",
+    "LIDL Kartenzahlung", "EDEKA Einkauf", "REWE bar", "LIDL Bargeldlos"]) {
+    assert.equal(starterCategory({ description, amount: -62 }, all), "groceries", description);
+  }
+  for (const description of ["GA NR00001234 BLZ1234567", "GA NR42 BLZ123456789", "LNKSHOP", "LINK"]) {
+    assert.notEqual(starterCategory({ description, amount: -100 }, all), "cash", description);
+  }
+});

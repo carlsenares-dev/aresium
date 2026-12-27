@@ -66,6 +66,18 @@ export function isPaypalBankWithdrawal(t: { description: string; raw?: unknown }
 const CONVERSION_TYPES = new Set(["Allgemeine Währungsumrechnung", "General Currency Conversion"]);
 const TYPE_KEYS = ["Typ", "Type"];
 const RELATED_KEYS = ["Zugehöriger Transaktionscode", "Reference Txn ID"];
+
+// A seller's outgoing refund also has a negative amount. Only the counterpart check needs this distinction.
+const REFUNDS = new Set([
+  "refund", "payment refund", "mass payment refund", "payment refund referenced to an authorization transaction",
+  "reversal", "payment reversal", "mass payment reversal", "reversal of debit card transaction", "non-reference credit payment",
+  "rückzahlung", "rückerstattung", "rückbuchung", "stornierung",
+]);
+export function isPaypalRefund(row: { raw?: unknown; description?: string }): boolean {
+  const type = field(row.raw, TYPE_KEYS) ?? field(row.raw, ["Beschreibung", "Description"]) ?? row.description;
+  return REFUNDS.has(plain(type));
+}
+
 /**
  * The currency a conversion set is folded into: the euro row. A constant, not the home currency, so matching (and the
  * own-transfer rule that uses it) depends only on the rows' own codes; the folded purchase counts only under a EUR home.
@@ -87,9 +99,12 @@ function field(raw: unknown, keys: string[]): string | undefined {
 /** One of the two rows by which PayPal pays a purchase in another currency. */
 export const isPaypalConversion = (row: { raw?: unknown }): boolean => CONVERSION_TYPES.has(field(row.raw, TYPE_KEYS) ?? "");
 
+/** The transaction a PayPal funding or conversion row refers to, within its own account. */
+export const paypalReference = (row: { raw?: unknown }): string | undefined => field(row.raw, RELATED_KEYS);
+
 /** The purchase a currency conversion row names (its related transaction code); undefined for any other row. */
 export const conversionReference = (row: { raw?: unknown }): string | undefined =>
-  isPaypalConversion(row) ? field(row.raw, RELATED_KEYS) : undefined;
+  isPaypalConversion(row) ? paypalReference(row) : undefined;
 
 function conversionPlan<T extends ConversionRow>(rows: readonly T[], scope: (row: T) => string = () => "") {
   const key = (row: T, id: string) => JSON.stringify([scope(row), id]);
