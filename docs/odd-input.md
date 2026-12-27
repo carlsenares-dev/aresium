@@ -316,6 +316,12 @@ Each names its trigger and its harm.
   reversed amounts has no single reading that fixes both.
 - **A card bill at the start of an export.** A payment can pair even when the purchases it pays for predate the export.
   Those purchases are then missing from spending.
+- **A card bill put under Own transfers by hand before the card's file comes.** A hand-set category never pairs. The card's
+  credit then counts as income until it is put under Own transfers too.
+- **A withdrawal the bank's text doesn't name.** Put under Cash withdrawals by hand it pays for cash entries. Later ones that
+  its taught name sorts do too when they read the same but for words with digits, and one chosen by hand is among the counted
+  payments. Otherwise (another machine's words, no words at all, the first one's file left out or deleted) cash spent from
+  them counts besides them.
 - **Earlier automatic categories.** A payment already sorted by the starter list keeps that category after an
   update or an overlapping import. For example, an older building society loan payment under Savings & investing
   stays out of spending until recategorised, even though a newly imported loan payment counts.

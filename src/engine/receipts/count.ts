@@ -5,7 +5,8 @@
 //   its category on its day (with none, as any money in without a category: "Other" income, ../counting.ts),
 //   and is a source of cash, like a withdrawal;
 // - cash spent (a cash receipt, or an entry typed in by hand, which works the same) counts on its own, in its category
-//   on its day, and takes its amount from the sources of cash: the withdrawals (recognised by text or chosen by hand) and the cash
+//   on its day, and takes its amount from the sources of cash: the withdrawals (recognised by text, chosen by hand, or
+//   sorted by a taught name and worded like one chosen by hand) and the cash
 //   received. First from the source it names (`paidFrom`), when that is on or before its day and has money left; then,
 //   for the rest, from the latest source on or before its day, then the ones before it, at most CASH_LOOKBACK_DAYS back
 //   to avoid attributing recent receipts to long-past withdrawals. Any uncovered amount counts as new spending.
@@ -79,12 +80,37 @@ export function isCashWithdrawal(p: SourcePayment): boolean {
   return withdrawal(p);
 }
 
-function withdrawal(p: SourcePayment, cashCategory?: string): boolean {
+/** What the person put under Cash withdrawals: the category's name, and the lines chosen one by one (`sameLine`). */
+type ChosenCash = { category: string; lines: ReadonlySet<string> };
+
+/**
+ * A line without its numbers, dates and references: withdrawals at one machine read the same, the same bank's loan
+ * payments and fees don't. "" for a line that says too little to tell.
+ */
+function sameLine(p: SourcePayment): string {
+  const words = (text: string | null | undefined) =>
+    (text ?? "").normalize("NFKC").toLowerCase().split(/[^\p{L}\p{N}]+/u).filter((w) => w && !/\p{N}/u.test(w)).join(" ");
+  const text = words(p.description).replace(/^no description$/, ""); // the readers' words for a line without any
+  return text && `${words(p.counterparty)}\n${text}`;
+}
+
+const chosenByHand = (p: SourcePayment) => p.categorySource === "manual" || p.categorySource === "single";
+
+function chosenCash(payments: readonly SourcePayment[], category: string | undefined): ChosenCash | undefined {
+  if (category === undefined) return undefined;
+  const chosen = payments.filter((p) => p.amount < 0 && p.category === category && chosenByHand(p));
+  return { category, lines: new Set(chosen.map(sameLine).filter((line) => line !== "")) };
+}
+
+function withdrawal(p: SourcePayment, chosen?: ChosenCash): boolean {
   if (p.amount >= 0) return false;
   const text = cashText({ counterparty: p.counterparty, description: p.description, amount: p.amount });
   if (text !== "unknown") return text === "withdrawal";
-  return (cashCategory !== undefined && p.category === cashCategory && (p.categorySource === "manual" || p.categorySource === "single"))
-    || findShop({ counterparty: p.counterparty, description: p.description, amount: p.amount })?.categoryId === "cash";
+  const shop = findShop({ counterparty: p.counterparty, description: p.description, amount: p.amount })?.categoryId;
+  if (shop === "cash") return true;
+  if (chosen === undefined || p.category !== chosen.category) return false;
+  // A taught name reaches further than the withdrawals, such as the bank's own loan payments: the line must match too.
+  return chosenByHand(p) || (p.categorySource === "learned" && shop === undefined && chosen.lines.has(sameLine(p)));
 }
 
 /**
@@ -114,8 +140,9 @@ export function countReceipts(
   }
 
   // The pool: the withdrawals (in date order), then the cash received.
+  const chosen = chosenCash(payments, cashCategory);
   const number = (date: string) => dayNumber(parseDay(date)!);
-  const withdrawals = payments.filter((p) => withdrawal(p, cashCategory));
+  const withdrawals = payments.filter((p) => withdrawal(p, chosen));
   const source = (kind: CashSource["kind"], id: string, date: string, euros: number, place: string,
     category: string | null, payment: SourcePayment | null): CashSource =>
     ({ kind, id, date: day(date), day: number(date), place, category, amount: cents(euros), left: cents(euros), by: [], payment });
