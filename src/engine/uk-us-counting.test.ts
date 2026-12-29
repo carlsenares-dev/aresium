@@ -91,6 +91,7 @@ function asSortedFrom(imports: readonly Import[], home: Home) {
 /** Income and spending per month. */
 const months = (board: Board): Record<string, [income: number, spending: number]> =>
   Object.fromEntries(board.months.map(({ key }, i) => [key, [board.overview.income[i], board.overview.expense[i]]]));
+const [OWN, SALARY, SAVINGS, CLOTHES] = [OWN_TRANSFERS, "salary", "savings-investing", "clothes"].map((id) => CASE_CATEGORIES.find((c) => c.id === id)!.name);
 const notCounted = new Set(CASE_CATEGORIES.filter((c) => c.excludeFromTotals).map((c) => c.name));
 const counted = (board: Board) => board.transactions.filter((t) => t.uncountedCurrency === undefined && !notCounted.has(t.categoryName));
 const row = (board: Board, id: string) => board.transactions.find((t) => t.id === id);
@@ -268,6 +269,16 @@ for (const { bank, paypal, lines, fromPaypal = {} } of BANKS_WITH_PAYPAL) {
       // Money from PayPal is no top-up, and no income either.
       assert.equal(both.transactions.filter((t) => t.amount > 0 && /paypal/i.test(t.place) && !notCounted.has(t.categoryName)).length, 0);
     }
+    // The same sums when a person or a receipt has sorted the bank's debits, and the bank's own when PayPal's file goes.
+    for (const categorySource of ["manual", "single", "receipt"]) {
+      const edit = (p: SourcePayment) => p.accountId === bankFile.account && p.amount < 0 && /paypal/i.test(`${p.counterparty} ${p.description}`)
+        ? { ...p, category: CLOTHES, categorySource } : p;
+      const decided = count([bankFile, paypalFile], { home, edit });
+      assert.deepEqual([months(decided), topUps(decided).sort()], [together, [...lines].sort()], categorySource);
+      assert.equal(decided.pairs!.length, lines.length + (Object.keys(fromPaypal).length ? 1 : 0));
+      assert.ok(decided.pairs!.every((pair) => pair.unambiguous));
+      assert.deepEqual(months(count([bankFile, paypalFile], { home, edit, off: [paypalFile] })), ALONE[bank], categorySource);
+    }
     const bankOnly = count([bankFile], { home });
     assert.deepEqual([months(bankOnly), topUps(bankOnly)], [ALONE[bank], []]);
     assert.deepEqual(months(count([paypalFile], { home })), ALONE[paypal]);
@@ -287,13 +298,19 @@ test("Lloyds' money from PayPal counts by the imports that are on, whenever it w
 });
 
 test("a bank line counts from the fourth day after PayPal's last day or before its first", async () => {
-  // Monzo has PayPal lines on 8 and 14 September and on 8 October; PayPal's days are set around the first two.
+  // Monzo has PayPal lines on 8 and 14 September and on 8 October; PayPal's days are set around the first two. Without
+  // its deposits PayPal's file has only its days to say something about a line.
   const [monzo, paypal] = await all("monzo.csv", "paypal-gb.csv");
-  const lines = (first: string, last: string) => topUps(count([monzo, { ...paypal, days: [first, last] }], { home: "GBP" })).map(([day]) => day);
+  const undeposited = { ...paypal, rows: paypal.rows.filter((row) => !/ Deposit/.test(row.description)) };
+  assert.equal(paypal.rows.length - undeposited.rows.length, 8);
+  const lines = (first: string, last: string, file = undeposited) =>
+    topUps(count([monzo, { ...file, days: [first, last] }], { home: "GBP" })).map(([day]) => day);
   assert.deepEqual(lines("2026-09-08", "2026-09-11"), ["2026-09-08", "2026-09-14"]);
   assert.deepEqual(lines("2026-09-08", "2026-09-10"), ["2026-09-08"]);
   assert.deepEqual(lines("2026-09-11", "2026-09-30"), ["2026-09-08", "2026-09-14"]);
   assert.deepEqual(lines("2026-09-12", "2026-09-30"), ["2026-09-14"]);
+  // With them each line has its purchase, whatever the days say.
+  assert.deepEqual(lines("2026-09-12", "2026-09-30", paypal), ["2026-09-08", "2026-09-14", "2026-10-08"]);
 });
 
 // --- a monthly subscription paid through PayPal ---
@@ -355,11 +372,13 @@ test("PayPal's refunds are money in and lower no spending; a purchase in dollars
 // --- known limits: what is counted wrong on purpose, so that a change shows ---
 // Each names what triggers it. German texts under a EUR home give the same, as the rule is one for every home.
 type Market = { home: Home; withdrawn: { bank: string; paypal: Record<string, string> }; line: (shop: string) => Partial<CaseRow>; missed: string[]; other: "EUR" | "USD"; payment: Record<string, string>; deposit: Record<string, string> };
-const ENGLISH = { payment: { Type: "Express Checkout Payment" }, deposit: { Type: "General Card Deposit" } };
+const PAYMENT = { Type: "Express Checkout Payment" };
 const MARKETS: Market[] = [
-  { home: "GBP", withdrawn: { bank: "PAYPAL", paypal: { Type: "General Withdrawal" } }, line: (shop) => ({ description: `PAYPAL *${shop}   35300000001   GB` }), other: "USD", ...ENGLISH,
+  { home: "GBP", withdrawn: { bank: "PAYPAL", paypal: { Type: "General Withdrawal" } }, line: (shop) => ({ description: `PAYPAL *${shop}   35300000001   GB` }), other: "USD",
+    payment: PAYMENT, deposit: { Type: "General Card Deposit" },
     missed: ["PP*QUARZLADEN", "PYPL *QUARZLADEN", "CHECKCARD 0922 PAYPAL QUARZLADEN"] },
-  { home: "USD", withdrawn: { bank: "PAYPAL DES:TRANSFER ID:0000001 INDN:SAM EXAMPLE CO ID:PAYPALSD11 PPD", paypal: { Type: "User Initiated Withdrawal" } }, line: (shop) => ({ description: `PAYPAL INST XFER ${shop} WEB ID: PAYPALSI77` }), other: "EUR", ...ENGLISH,
+  { home: "USD", withdrawn: { bank: "PAYPAL DES:TRANSFER ID:0000001 INDN:SAM EXAMPLE CO ID:PAYPALSD11 PPD", paypal: { Type: "User Initiated Withdrawal" } }, line: (shop) => ({ description: `PAYPAL INST XFER ${shop} WEB ID: PAYPALSI77` }), other: "EUR",
+    payment: PAYMENT, deposit: { Type: "Bank Deposit to PP Account" },
     missed: ["PP*QUARZLADEN", "PYPL *QUARZLADEN", "CHECKCARD 0922 PAYPAL QUARZLADEN"] },
   { home: "EUR", withdrawn: { bank: "PP.4711.PP ABBUCHUNG VOM PAYPAL-KONTO", paypal: { Typ: "Von Nutzer eingeleitete Abbuchung" } }, line: (shop) => ({ counterparty: "PayPal Europe S.a.r.l. et Cie S.C.A", description: `PP.4711.PP . Ihr Einkauf bei ${shop}` }), other: "USD",
     payment: { Typ: "PayPal Express-Zahlung" }, deposit: { Typ: "Bankgutschrift auf PayPal-Konto" },
@@ -388,7 +407,6 @@ const spending = (imports: Import[], home: Home) => count(imports, { home }).tot
 // --- money in from PayPal, with PayPal's import switched on or off after the payments were sorted ---
 // PayPal and the bank together: out 18.90; in 50.00, PayPal's row (the bank's 45.00 is the same money). The bank alone: out
 // 18.90, in 45.00.
-const [OWN, SALARY, SAVINGS] = [OWN_TRANSFERS, "salary", "savings-investing"].map((id) => CASE_CATEGORIES.find((c) => c.id === id)!.name);
 const totals = (board: Board) => [board.total.income, board.total.expense];
 const MONEY_IN = "bank:1";
 
@@ -415,19 +433,25 @@ for (const market of MARKETS) {
     for (const board of [both, off]) assert.equal(board.accounts?.error, undefined);
   });
 
-  test(`what a person or a receipt decided, and other transfers, stay whatever PayPal's import says (${home})`, () => {
+  test(`money from PayPal counts as the person or a receipt decided, beside PayPal's own row, and is named (${home})`, () => {
     const { bank, paypal } = withdrawal(market);
     const as = (category: string, categorySource: string | null) => (p: SourcePayment) => p.id === MONEY_IN ? { ...p, category, categorySource } : p;
+    const unproven = { ...paypal, rows: paypal.rows.filter((r) => r.amount !== -45) };
     for (const source of ["manual", "single", "receipt"]) {
-      const counts = count([bank, paypal], { home, edit: as(SALARY, source) });
-      assert.deepEqual([totals(counts), row(counts, MONEY_IN)!.categoryName], [[95, 18.90], SALARY], source);
+      // Without PayPal's withdrawal nothing says that it is the same money, and without its import there is no other row.
+      for (const [imports, off, sums, named] of [[[bank, paypal], [], [95, 18.90], true], [[bank, unproven], [], [95, 18.90], undefined], [[bank, paypal], [paypal], [45, 18.90], undefined]] as
+        [Import[], Import[], number[], boolean | undefined][]) {
+        const board = count(imports, { home, off, edit: as(SALARY, source) }), line = row(board, MONEY_IN)!;
+        assert.deepEqual([totals(board), line.categoryName, line.paypalMatched], [sums, SALARY, named], source);
+      }
       const hidden = count([bank, paypal], { home, off: [paypal], edit: as(OWN, source) });
       assert.deepEqual([totals(hidden), hidden.categoryChangedPaymentIds], [[0, 18.90], ["bank:0"]], source);
     }
-    for (const off of [[], [paypal]]) {
-      const board = count([bank, paypal], { home, off, edit: as(SAVINGS, "learned") });
-      assert.equal(row(board, MONEY_IN)!.categoryName, SAVINGS);
-      assert.ok(!board.categoryChangedPaymentIds!.includes(MONEY_IN));
+    // A learned category outside the totals stays, except in a pair.
+    for (const [imports, off, category] of [[[bank, paypal], [], OWN], [[bank, unproven], [], SAVINGS], [[bank, paypal], [paypal], SAVINGS]] as [Import[], Import[], string][]) {
+      const board = count(imports, { home, off, edit: as(SAVINGS, "learned") });
+      assert.equal(row(board, MONEY_IN)!.categoryName, category);
+      assert.equal(board.categoryChangedPaymentIds!.includes(MONEY_IN), category === OWN);
     }
   });
 
@@ -523,9 +547,17 @@ test("known limit, a missed text: a purchase counts twice when the bank writes P
   }
 });
 
-test("known limit, late settlement: a purchase counts twice when the bank books it more than three days after PayPal's last day", () => {
-  for (const market of MARKETS) for (const [day, expected] of [["2026-02-06", 18.90], ["2026-02-07", 37.80], ["2026-01-31", 18.90], ["2026-01-30", 37.80]] as const) {
-    assert.equal(spending([bankRows(market, [day, -18.90]), paypalRows(market, ["2026-02-03", -18.90])], market.home), expected, `${market.home} ${day}`);
+test("late settlement: a purchase counts once when the bank books it up to ten days after PayPal's deposit, also after PayPal's last day", () => {
+  for (const market of MARKETS) {
+    const paypal = paypalRows(market, ["2026-02-03", -18.90]);
+    for (const [day, expected] of [["2026-02-06", 18.90], ["2026-02-07", 18.90], ["2026-02-13", 18.90], ["2026-02-14", 37.80], ["2026-01-31", 18.90], ["2026-01-30", 37.80]] as const) {
+      assert.equal(spending([bankRows(market, [day, -18.90]), paypal], market.home), expected, `${market.home} ${day}`);
+    }
+    // Known limit: without a deposit nothing ties the two together, and the line counts from the fourth day.
+    const balance = { ...paypal, rows: paypal.rows.slice(0, 1) };
+    for (const [day, expected] of [["2026-02-06", 18.90], ["2026-02-07", 37.80]] as const) {
+      assert.equal(spending([bankRows(market, [day, -18.90]), balance], market.home), expected, `${market.home} ${day}, no deposit`);
+    }
   }
 });
 

@@ -1,6 +1,6 @@
 // PayPal rows the reader can't place: without a transaction code (left out), not completed, or of a type that no list of
 // the engine knows. They are only reported; what is read and what counts stays the same.
-import { isPaypalBankFunding, isPaypalBankWithdrawal, isPaypalConversion } from "../paypal.js";
+import { COMPLETED_STATUS, isPaypalBankFunding, isPaypalBankWithdrawal, isPaypalConversion } from "../paypal.js";
 import { pick } from "./compat/util.js";
 import { displayName } from "./finish.js";
 import type { BankFile, BankTxn } from "./types.js";
@@ -34,7 +34,6 @@ const PAYMENT_TYPES = new Set([
   "reversal of debit card transaction", "non-reference credit payment", "mass payment reversal", "mass payment refund",
   "payment refund referenced to an authorization transaction",
 ]);
-const COMPLETED = new Set(["completed", "abgeschlossen"]);
 const TYPE_COLUMNS = ["Type", "Typ", "Beschreibung", "Description"];
 
 type Raw = Record<string, string>;
@@ -54,7 +53,7 @@ export function unplacedRows(payments: readonly BankTxn[], withoutId: readonly R
     notCompleted: payments.flatMap((t) => {
       const status = cellOf(t.raw as Raw, ["Status"]);
       // PayPal's own deposits often stay "Pending" after they are done, and neither they nor withdrawals count in a total.
-      return status === undefined || COMPLETED.has(plain(status)) || ownMove(t) ? [] : [{ id: t.externalId, status }];
+      return status === undefined || COMPLETED_STATUS.has(plain(status)) || ownMove(t) ? [] : [{ id: t.externalId, status }];
     }),
   };
 }

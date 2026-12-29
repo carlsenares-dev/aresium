@@ -5,11 +5,12 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import {
   BUILT_IN_CATEGORIES, buildDashboard, buildDashboardSource, DEFAULT_CATEGORIES, findLocalPlace, learn, OWN_TRANSFERS, ownTransfers,
-  paypalTopUpMatches, paypalTopUps, readBankFile, readingsOfUnknownFile, readReceipt, sortPayments,
+  paypalTopUps, readBankFile, readingsOfUnknownFile, readReceipt, sortPayments,
   type BankFile, type CsvLayout, type FileReading, type LocalPlacesData, type PaymentLink, type ReaderOptions, type SourceCategory,
   type SourcePayment, type SourceReceipt, type TransferPayment,
 } from "./index.js";
 import type { ImportSpan } from "./phone-ledger.js";
+import { paypalAnswers } from "./testing/paypal-answers.js";
 
 // ── Helpers ───────────────────────────────────────────────────────────────────────────────────────────────
 
@@ -518,7 +519,7 @@ test("a learned rule for either name doesn't break up the pair, as with every pa
 test("a side sorted by hand or with a repayment link is left alone, and then the other side is no pair either", () => {
   const purchase = pay("USD", "quarz", "card", "2026-10-05", -500, "QUARZWARE 0042");
   const friend = pay("USD", "friend", "checking", "2026-10-22", 200, "Robin Quarz lamp share", { paysBack: [{ payment: "bill", amount: 200 }] });
-  for (const categorySource of ["manual", "single"]) {
+  for (const categorySource of ["manual", "single", "apart"]) {
     const chosen = { categorySource, chosen: "shopping" };
     const byHand = billAndCredit([CHASE_BILL, chosen], [THANKS]);
     assert.deepEqual(leaves(byHand), [], `the bill, ${categorySource}`);
@@ -650,7 +651,7 @@ test("cash paid in is no withdrawal", () => {
 
 const PLAIN: CashLine = ["EUR", "Auszahlung girocard 0042"];
 test("a payment the person put under Cash withdrawals pays for cash entries", () => {
-  for (const categorySource of ["manual", "single"]) {
+  for (const categorySource of ["manual", "single", "apart"]) {
     assert.deepEqual(withCash(cashRow(PLAIN, -100, { categorySource, chosen: "cash" }), "EUR"), { out: 100, withdrawal: true }, categorySource);
     assert.deepEqual(withCash(cashRow(["GBP", "QUARZFORD HIGH ST 0042"], -100, { categorySource, chosen: "cash" }), "GBP"), { out: 100, withdrawal: true }, categorySource);
   }
@@ -804,7 +805,7 @@ const conversionRow = (id: string, date: string, amount: number, currency: strin
 function answers(rows: readonly Row[], span: Partial<ImportSpan> = {}): Record<string, string> {
   const coverage = { today: "2026-12-31", importSpans: [{ accountId: "paypal", source: "paypal", firstDay: "2026-03-01", lastDay: "2026-06-30", isIncluded: true, ...span } as ImportSpan] };
   const ask = (list: readonly Row[]) => {
-    const before = structuredClone(list), result = paypalTopUpMatches(list, coverage), topUps = paypalTopUps(list, coverage);
+    const before = structuredClone(list), result = paypalAnswers(list, coverage.importSpans, coverage.today), topUps = paypalTopUps(list, coverage);
     assert.deepEqual(list, before, "the payments are not changed");
     assert.equal(result.length, list.length);
     assert.deepEqual(result.map((answer) => answer !== "notCovered"), topUps, "an answer exactly for the lines that are left out");
@@ -868,14 +869,14 @@ test("PayPal lines: nothing is said about lines that aren't left out", () => {
   assert.deepEqual(answers([buy, toPaypal("winter", "2026-01-12", -80), toPaypal("incoming", "2026-03-12", 80), pay("EUR", "shop", "giro", "2026-03-12", -80, "Kartenzahlung", { counterparty: "Quarz Shop" })]),
     { incoming: "notCovered", shop: "notCovered", winter: "notCovered" });
   assert.deepEqual(answers([buy, toPaypal("line", "2026-03-12", -80)], { isIncluded: false }), { line: "notCovered" }, "PayPal's file is switched off");
-  assert.deepEqual(paypalTopUpMatches([]), []);
+  assert.deepEqual(paypalAnswers([]), []);
 });
 
 test("PayPal lines: the answers change no sum", () => {
   const rows = [onPaypal("buy", "2026-03-10", -80), toPaypal("mine", "2026-03-12", -80), toPaypal("theirs", "2026-03-11", -47), pay("EUR", "shop", "giro", "2026-03-12", -15, "Quarz Lesestube", { counterparty: "Quarz Lesestube" })];
   const spans: ImportSpan[] = [{ accountId: "paypal", source: "paypal", firstDay: "2026-03-01", lastDay: "2026-03-31", isIncluded: true }, { accountId: "giro", source: "bank", firstDay: "2026-03-01", lastDay: "2026-03-31", isIncluded: true }];
   const before = sums("EUR", rows, { spans });
-  paypalTopUpMatches(rows, { today: "2026-12-31", importSpans: spans });
+  paypalAnswers(rows, spans, "2026-12-31");
   assert.deepEqual(before, { in: 0, out: 95 }, "the covered lines stay out: 80 + 15");
   assert.deepEqual(sums("EUR", rows, { spans }), before);
 });

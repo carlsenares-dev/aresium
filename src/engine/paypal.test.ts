@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
-import { foldPaypalConversions, isPaypalBankFunding, isPaypalBankWithdrawal } from "./paypal.js";
+import { foldPaypalConversions, isPaypalBankFunding, isPaypalBankWithdrawal, isPaypalCardFunding, paypalStatus } from "./paypal.js";
 import { readBankText } from "./readers/read.js";
 import { ownTransfers } from "./sorting/transfers.js";
 import type { BankTxn } from "./readers/types.js";
@@ -76,6 +76,36 @@ test("English exports' funding rows are left out too: bank and card deposits, by
     { description: "Fiktiv Online Shop", raw: { Type: "Bank Deposit to PP Account (Pending)" } }, // only the published label
     { description: "Thanks for the general card deposit tip", raw: { Subject: "About the bank deposit to PP account" } },
   ]) assert.equal(isPaypalBankFunding(t), false, JSON.stringify(t));
+});
+
+test("PayPal's German name for a deposit from a card is known by the type of the row only", () => {
+  const type = "Allgemeine Gutschrift auf Kreditkarte";
+  for (const raw of [{ Typ: type }, { Type: ` ${type.toUpperCase()} ` }, { Beschreibung: type }]) {
+    const row = { description: "Quarzladen", raw };
+    assert.deepEqual([isPaypalBankFunding(row), isPaypalCardFunding(row)], [true, true], JSON.stringify(raw));
+  }
+  for (const row of [
+    { description: type }, { description: type, raw: { Typ: "Allgemeine Zahlung" } }, { description: type, raw: { Typ: "" } },
+    { description: "Quarzladen", raw: { Typ: "Allgemeine Zahlung", Betreff: type, Hinweis: type } },
+    { description: "Quarzladen", raw: { Typ: "", Beschreibung: type } },
+    { description: "Quarzladen", raw: { Typ: `${type} 0042` } }, { description: "Quarzladen", raw: { Typ: "Allgemeine Gutschrift" } },
+  ]) assert.deepEqual([isPaypalBankFunding(row), isPaypalCardFunding(row)], [false, false], JSON.stringify(row));
+});
+
+test("a deposit from a card is told from one from the bank", () => {
+  for (const type of ["General Card Deposit", "General Credit Card Deposit"]) {
+    assert.deepEqual([isPaypalBankFunding({ description: type }), isPaypalCardFunding({ description: "", raw: { Type: type } })], [true, true], type);
+  }
+  for (const type of ["Bankgutschrift auf PayPal-Konto", "Bank Deposit to PP Account", "Bank Deposit to PayPal Account"]) {
+    assert.deepEqual([isPaypalBankFunding({ description: type }), isPaypalCardFunding({ description: type, raw: { Type: type } })], [true, false], type);
+  }
+});
+
+test("the status of a row: finished, still pending, or neither", () => {
+  for (const Status of ["Completed", "Abgeschlossen", " COMPLETED ", ""]) assert.equal(paypalStatus({ raw: { Status } }), "completed", Status);
+  for (const raw of [undefined, null, {}]) assert.equal(paypalStatus({ raw }), "completed", "a statement has no status");
+  for (const Status of ["Pending", "Ausstehend", "Offen", "Wird bearbeitet", "In Bearbeitung"]) assert.equal(paypalStatus({ raw: { Status } }), "pending", Status);
+  for (const Status of ["Denied", "Reversed", "Canceled", "Storniert", "Entfernt", "Quarz"]) assert.equal(paypalStatus({ raw: { Status } }), "other", Status);
 });
 
 test("bank withdrawals match PayPal's full German and English type names, never fees or other withdrawals", () => {

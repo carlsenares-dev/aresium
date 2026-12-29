@@ -17,7 +17,7 @@ const p = (id: string, categorySource = "rule", amount = -20) => ({
   categorySource
 });
 test(
-  "selection summary counts own-share cents and one eligible peer; manual and transfer peers stay",
+  "selection summary counts own-share cents and one eligible peer; peers chosen by hand and transfers stay",
   () => {
     const rows = [
       {
@@ -26,6 +26,7 @@ test(
       },
       p("b"),
       p("manual", "manual"),
+      p("apart", "apart"),
       {
         ...p("transfer"),
         categoriesIn: []

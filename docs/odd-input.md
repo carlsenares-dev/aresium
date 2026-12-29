@@ -165,13 +165,75 @@ other credits reach its paid bills, two equal bills within five days (also when 
 later), another nameless credit of that amount on any account, one bill paid in several parts that the card adds up, a
 confirmation code with letters and no "ref" before it, and wordings outside the lists.
 
-**PayPal coverage.** `paypalTopUpMatches` takes the same arguments as `paypalTopUps`. Only covered bank debits get
-`matched` or `unmatched`. All other rows get `notCovered`. The comparison takes funding first, then purchases, from
-45 days before the debit through three days after it, nearest first. It uses each counterpart once and compares
-the amount and currency actually paid. Outgoing refunds and reversals cannot serve as purchases.
-A funding reference sets aside the related purchase. Without a reference,
-one equal purchase on the same PayPal account and day is set aside. Joint accounts, partial funding and instalments
-can make this evidence inconclusive. The comparison has no effect on categories or totals.
+**A payment through PayPal that stands in two files.** A phone dashboard finds these pairs at every count, whatever the
+categories are (`src/engine/paypal-pairs.ts`), and lists them in `pairs`. The bank's line counts as the person sorted it,
+unless one row of PayPal's file proves that it is the same money. Every doubt means no pair: then the line counts, and
+`paypalMatched` says that it may count twice.
+
+1. **A purchase and the bank's debit for it.** The purchase counts, the debit is an own transfer in this view. PayPal's deposit
+   row, money from the bank or a card, is the proof: the bank books its amount zero to ten days after it, on another account.
+   - Its type column says that it is one. The same words in a note or any other cell prove nothing,
+     and neither does a row without a type.
+   - It names a purchase that counts as money out, or without a reference stands for an equal one on its account and day that
+     no other deposit names. That purchase is included, in the home currency (or by its conversion row) and in a category
+     inside the totals. Its own status isn't asked.
+   - It is completed or pending (`Pending`, `Ausstehend`, `Wird bearbeitet`): PayPal's downloads leave some pending for good,
+     and the bank's debit is the proof. One that failed, was denied, cancelled, reversed or removed, or whose status is
+     unknown, is not enough.
+   - A deposit from a card never pairs with a direct debit. The text says that it is one (`PayPal Europe`,
+     `PAYPAL INST XFER`, `PAYPAL PAYMENT … DDR`, `PAYPAL … ECHECK`), or the bank's type for a line that names PayPal as payee
+     (`SEPA-Lastschrift`). `PAYPAL *SHOP` is a card's line whatever its type is: German banks book debit cards as a
+     Lastschrift too.
+2. **Several deposits that name one purchase** prove a debit each while those in the purchase's currency together cost no more
+   than it. If they cost more, something was tried again and the purchase has no pair. A single deposit is enough whatever its
+   amount.
+3. **One to one, as many as possible.** Every debit, deposit, credit and withdrawal stands in one pair at most, over all files.
+   Where debits compete, one that counts nowhere without a pair goes first (its category is outside the totals, or nobody
+   sorted it on a covered day), then one that nobody sorted by hand, then the earlier day, then the id. So no payment leaves
+   the totals for a line that wasn't in them. `unambiguous` says that neither side had another candidate, and that no two
+   debits of one purchase have different categories by hand or by a receipt.
+4. **In no pair:** a line that the person lets count besides the purchase (`apart`), one under Cash by hand, one that a cash
+   entry names, and one with a repayment link or that a link names. What is stored decides, also where the counting ignores
+   the link or the entry. Only a link from PayPal's own deposit is none. If such a line counts nowhere, its deposit still
+   proves no other line.
+5. **A withdrawal and the bank's credit for it** are both own transfers when the credit counts nowhere anyway. The withdrawal is
+   completed or pending, the amounts are equal, and the bank books it zero to ten days later. A credit that counts keeps
+   counting, because it can be the only row of its income: the sale can be missing from PayPal's file.
+
+**`paypalMatched`** changes no total. A covered bank debit without a pair counts as before: not when nobody sorted it, and in
+its category when a person or a receipt did. For a debit it is true in a pair, and when a deposit without a debit fits, or a
+counted purchase none of whose deposits has one, from three days after the debit back to 45 days before it. It is false for the
+other debits on covered days. A debit on other days gets an answer only when it is true, for a deposit of its amount in the ten
+days before. For a credit from PayPal that counts it is true when a withdrawal of its amount lies in the ten days before, each
+withdrawal for one credit, and never false.
+
+`Allgemeine Gutschrift auf Kreditkarte` in the type column is PayPal's deposit from a card, no income. The same words in
+any other cell say nothing.
+
+Known limits where both rows count, as they do without pairs, and `paypalMatched` names the bank's line:
+
+- A payment that was tried again: a purchase of 10 with two deposits of 10.
+- A deposit without a reference beside one that names the purchase. When it is only a part of the purchase, `paypalMatched`
+  doesn't name the debit either.
+- A credit from PayPal that the person or a receipt sorted as income, or that nobody sorted after PayPal's last days, beside the
+  sale in PayPal's file.
+- A line kept out by a repayment link or a cash entry that the counting ignores.
+- A payment with a card whose row has a cell that is only `DD`, or starts with `Lastschrift` or `Direct debit`.
+
+A shop's refund to a card has PayPal's name too, so it can be named in the place of a withdrawal of its amount.
+
+Known limits that nothing names:
+
+- Two people pay the same amount through PayPal within these days. The total is right as long as the purchase's own debit
+  is in an imported file and fits its deposit, though the pair can be the other person's line. If that debit is in no file, was
+  booked after the ten days, or never came because PayPal's deposit is still pending, the other person's line steps back, and
+  one payment is missing from the totals until the person lets it count.
+- A collection that came back and was repeated under one deposit counts beside its purchase when the repeated debit was
+  sorted by hand, and `paypalMatched` is false for it.
+- A withdrawal with a fee inside its amount, a refund that both files hold and a purchase in a foreign currency without its
+  conversion rows have no pair. Of two conversion rows in the home currency for one purchase only the first is its cost.
+- A line that lost a learned category to Own transfers when PayPal's file came is Uncategorised when that file is switched
+  off.
 
 **Receipts.** At a USD home, assumed or inferred USD suggests month first if the slip gives no other currency.
 For this check, a currency symbol counts on its own. A code needs an adjacent price or currency label.

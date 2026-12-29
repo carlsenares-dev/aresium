@@ -483,7 +483,7 @@ test("only the cash pool uses a hand-picked withdrawal category, including a ren
     "LNK TESCO EXPRESS", "GA NR123 BLZ12345678", "ATM WITHDRAWAL FEE FREE BANK"]) {
     assert.equal(count(description, "starter", -100, "Groceries").total.expense, 100, description);
   }
-  for (const source of ["manual", "single"]) {
+  for (const source of ["manual", "single", "apart"]) {
     assert.equal(count("Auszahlung girocard", source).total.expense, 100);
     assert.equal(count("Auszahlung girocard", source, -100, "Wallet", "other").total.expense, 130);
     assert.equal(count("Auszahlung girocard", source, 100).cash!.unaccounted, 0);

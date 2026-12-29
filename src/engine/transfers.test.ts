@@ -1,7 +1,8 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { BUILT_IN_CATEGORIES, DEFAULT_CATEGORIES, buildDashboard, learn, ownTransfers, OWN_TRANSFERS, paypalTopUpMatches, paypalTopUps, sortPayments, type TransferPayment } from "./index.js";
+import { BUILT_IN_CATEGORIES, DEFAULT_CATEGORIES, buildDashboard, learn, ownTransfers, OWN_TRANSFERS, paypalTopUps, sortPayments, type TransferPayment } from "./index.js";
 import { isPaypalBankLine, isPaypalFundingRow, saysOwnTransfer } from "./sorting/transfers.js";
+import { paypalAnswers } from "./testing/paypal-answers.js";
 import { buildDashboardSource } from "./source.js";
 
 // Paired bank and PayPal rows use fictional merchants and textbook IBANs.
@@ -561,7 +562,7 @@ test("€62 spends from the PayPal purchase or the bank debit as imports change,
   assert.deepEqual(leftOut.transactions.map((row) => [row.id, row.categoryName, row.paypalTopUp]),
     [["bank", "Uncategorised", undefined]]);
   assert.equal(leftOut.accounts!.months["2026-02"].bookedChangeCents, -6200);
-  for (const source of ["manual", "single", "receipt"]) {
+  for (const source of ["manual", "single", "apart", "receipt"]) {
     assert.equal(build(false, source).total.expense, 0);
     assert.deepEqual(build(false, source).categoryChangedPaymentIds, []);
   }
@@ -725,27 +726,27 @@ test("outgoing PayPal refunds and reversals cannot explain a bank debit in eithe
     { ...sale, raw: { Beschreibung: "Rückbuchung" } },
     { ...sale, raw: { Description: "Mass Payment Refund" } },
   ]) {
-    assert.deepEqual(paypalTopUpMatches([debit, refund]), ["unmatched", "notCovered"]);
-    assert.deepEqual(paypalTopUpMatches([refund, debit]), ["notCovered", "unmatched"]);
+    assert.deepEqual(paypalAnswers([debit, refund]), ["unmatched", "notCovered"]);
+    assert.deepEqual(paypalAnswers([refund, debit]), ["notCovered", "unmatched"]);
   }
   const purchase = { ...sale, raw: { Type: "General Payment", Description: "Payment Refund" } };
-  assert.deepEqual(paypalTopUpMatches([debit, purchase]), ["matched", "notCovered"]);
+  assert.deepEqual(paypalAnswers([debit, purchase]), ["matched", "notCovered"]);
 });
 
 test("PayPal coverage and one-use counterparts are separate questions in either input order", () => {
   const debit = (amount: number, date = "2028-03-12") => bank(date, -amount, "PayPal Europe");
   const purchase = (amount: number, date = "2028-03-10") => ({ ...paypal(date, -amount, "Quarz"), externalId: "sale" });
   const deposit = (amount: number, ref = "sale") => ({ ...paypal("2028-03-10", amount, "Bank Deposit to PP Account"),
-    raw: { "Reference Txn ID": ref } });
+    raw: { Type: "Bank Deposit to PP Account", "Reference Txn ID": ref } });
   const leg = (amount: number, currency: string) => ({ ...paypal("2028-03-10", amount, "Conversion"), currency,
     raw: { Type: "General Currency Conversion", "Reference Txn ID": "sale" } });
   const end = paypal("2028-05-15", 3, "Quarz refund");
   const check = (name: string, lines: TransferPayment[], evidence: TransferPayment[], expected: string[]) => {
     const rows = [...lines, ...evidence], answers = [...expected, ...evidence.map(() => "notCovered")];
     const before = ownTransfers(rows);
-    assert.deepEqual(paypalTopUpMatches(rows), answers, name);
+    assert.deepEqual(paypalAnswers(rows), answers, name);
     assert.deepEqual(ownTransfers(rows), before, name);
-    assert.deepEqual(paypalTopUpMatches([...rows].reverse()), [...answers].reverse(), name + " reversed");
+    assert.deepEqual(paypalAnswers([...rows].reverse()), [...answers].reverse(), name + " reversed");
   };
   check("ordinary debit", [debit(80)], [purchase(80), deposit(80)], ["matched"]);
   check("joint account", [debit(80), debit(44)], [purchase(80), deposit(80), end], ["matched", "unmatched"]);
@@ -776,8 +777,7 @@ test("PayPal coverage and one-use counterparts are separate questions in either 
     [deposit(80, "other"), purchase(80, "2028-03-09"), end], ["matched", "unmatched"]);
   const span = { accountId: "paypal", source: "paypal" as const, firstDay: "2028-03-01", lastDay: "2028-03-15", isIncluded: true };
   for (const isIncluded of [true, false]) {
-    const coverage = { today: "2028-03-31", importSpans: [{ ...span, isIncluded }] };
-    assert.deepEqual(paypalTopUpMatches([debit(80), purchase(80), debit(80, "2028-03-20")], coverage),
+    assert.deepEqual(paypalAnswers([debit(80), purchase(80), debit(80, "2028-03-20")], [{ ...span, isIncluded }], "2028-03-31"),
       [isIncluded ? "matched" : "notCovered", "notCovered", "notCovered"]);
   }
 });
