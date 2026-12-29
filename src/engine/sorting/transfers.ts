@@ -9,8 +9,8 @@
 //    to the other rules. PayPal's own funding rows ("Bankgutschrift auf PayPal-Konto", "Bank Deposit to PP Account", "General Card Deposit": the
 //    same money arriving in PayPal, see ../paypal.ts) are own transfers too; the dashboard leaves them out.
 //    Its currency-conversion rows are own transfers exactly when the dashboard folds them into the purchase.
-//    `coveredPaypalLines` covers both directions. `paypalTopUps` gives only debits. A covered debit can lack a
-//    corresponding PayPal row, which `paypalTopUpMatches` checks separately for display.
+//    `coveredPaypalLines` covers both directions. `paypalTopUps` gives only debits. The dashboard also ties a line to the
+//    row of PayPal's file it stands for, whatever its category and beyond those dates (../paypal-pairs.ts).
 // 2. Between accounts. Opposite payments of the same amount (and currency) on different accounts, at most 3 days apart,
 //    are the two sides of one transfer, but only with proof that the money stayed with the person: one side's
 //    `counterpartyIban` is the other side's account IBAN, or both sides' texts say so themselves ("Umbuchung",
@@ -34,8 +34,9 @@
 // - A transfer the bank returns counts as spending if the original debit has no matching row.
 // - Equal transfers within days can pair differently, hiding spending if the displaced transfer sorts as Savings & investing.
 import { dayNumber, parseDay } from "../dates.js";
-import { currencyCode, isEuro, sameCurrency } from "../readers/compat/util.js";
-import { isPaypalBankFunding, isPaypalBankWithdrawal, isPaypalConversion, isPaypalRefund, paypalConversionRows, paypalReference } from "../paypal.js";
+import { isEuro, sameCurrency } from "../readers/compat/util.js";
+import { isDecided } from "../category-source.js";
+import { isPaypalBankFunding, isPaypalBankWithdrawal, paypalConversionRows } from "../paypal.js";
 import type { PaymentLink } from "../counting.js";
 import type { PhoneCoverage } from "../phone-ledger.js";
 import type { SortingPayment } from "./merchant.js";
@@ -111,7 +112,35 @@ export function isPaypalBankLine(payment: TransferPayment): boolean {
     .some((text) => typeof text === "string" && PAYPAL_IN_TEXT.test(text));
 }
 
-const dayOf = (payment: TransferPayment) => {
+// How a bank writes what PayPal collected from the account itself: PayPal's company name ("PayPal Europe S.a.r.l. et Cie
+// S.C.A"), an instant transfer ("PAYPAL INST XFER", "PAYPAL DES:INST XFER"), an ACH entry ("ORIG CO NAME:PAYPAL"), an
+// electronic cheque ("PAYPAL DES:ECHECK", "PAYPAL SHOP ECHECK") or a UK direct debit ("PAYPAL PAYMENT 4REF0001 DDR").
+const PAYPAL_DIRECT_DEBIT = /(?:^|[^\p{L}\p{N}])(?:paypal\s*\(?\s*europe(?![\p{L}\p{N}])|paypal\s*(?:des:\s*)?inst\s+xfer(?![\p{L}\p{N}])|orig\s+co\s+name:\s*paypal|paypal(?![\p{L}\p{N}])[^*]*[^\p{L}\p{N}*]e-?check(?![\p{L}\p{N}])|paypal\s+payment(?![\p{L}\p{N}])[^*]*\s(?:ddr|d\/?d|direct\s+debit)\s*$)/iu;
+// The type a bank gives a direct debit: "SEPA-Lastschrift von", "Basislastschrift", "Direct Debit", "DD", or the code of a
+// CAMT entry. "SEPA-ELV-Lastschrift" is a payment with a card, "Rücklastschrift" money back.
+const DIRECT_DEBIT_TYPE = /^\s*(?:(?:sepa[\s-]*)?(?:(?:basis|erst|folge|einmal|firmen)[\s-]*)?(?:lastschrift|direct\s+debit)|(?:ddr|d\/?d|rddt)\s*$)/iu;
+const PAYPAL_CARD = /(?:^|[^\p{L}\p{N}])paypal\s*\*/iu;
+
+/** Every text of a file's row, also inside an XML entry; MT940 has its type behind "?00" in one of them. */
+function cellsOf(raw: unknown): string[] {
+  if (typeof raw === "string") return [raw, ...(raw.match(/^\d{3}\?00([^?]*)/)?.slice(1) ?? [])];
+  return raw && typeof raw === "object" ? Object.values(raw).flatMap(cellsOf) : [];
+}
+
+/**
+ * A bank's PayPal line that is a direct debit, so no payment with a card: by its words, or with PayPal as the payee by the
+ * type the bank gives it, which most files keep in a column of their own (`raw`). "PAYPAL *SHOP" stays a payment with a card
+ * whatever its type is: German banks book debit cards as "Lastschrift".
+ */
+export function isPaypalDirectDebit(payment: TransferPayment): boolean {
+  const texts = [payment.counterparty, payment.description, payment.bookingText].filter((text) => typeof text === "string");
+  if (texts.some((text) => PAYPAL_DIRECT_DEBIT.test(text))) return true;
+  if (!PAYPAL_NAME.test((payment.counterparty?.trim() || payment.description || payment.bookingText || "").trim())) return false;
+  const all = [...texts, ...cellsOf(payment.raw)];
+  return !all.some((text) => PAYPAL_CARD.test(text)) && all.some((text) => DIRECT_DEBIT_TYPE.test(text));
+}
+
+export const dayOf = (payment: TransferPayment) => {
   const date = parseDay(payment.date);
   return date ? dayNumber(date) : NaN;
 };
@@ -160,90 +189,6 @@ export function coveredPaypalLines(payments: readonly TransferPayment[], phoneCo
 export function paypalTopUps(payments: readonly TransferPayment[], phoneCoverage?: PhoneCoverage): boolean[] {
   const covered = coveredPaypalLines(payments, phoneCoverage);
   return payments.map((p, index) => typeof p.amount === "number" && p.amount < 0 && covered[index]);
-}
-
-export type PaypalTopUpMatch = "notCovered" | "matched" | "unmatched";
-
-/**
- * Evidence for a notice only. Only a covered bank debit can be matched or unmatched. An amount match cannot
- * prove who made a purchase, and a missing match can also mean part payment or instalments.
- */
-export function paypalTopUpMatches(payments: readonly TransferPayment[], phoneCoverage?: PhoneCoverage): PaypalTopUpMatch[] {
-  const covered = paypalTopUps(payments, phoneCoverage);
-  const result: PaypalTopUpMatch[] = covered.map((yes) => yes ? "unmatched" : "notCovered");
-  if (!covered.includes(true)) return result;
-
-  const days = payments.map(dayOf);
-  const cutoff = phoneCoverage ? dayOf({ date: phoneCoverage.today }) : Infinity;
-  const spans = phoneCoverage?.importSpans.filter((s) => s.source === "paypal" && s.isIncluded)
-    .map((s) => ({ account: s.accountId, first: dayOf({ date: s.firstDay }), last: dayOf({ date: s.lastDay }) }));
-  const rows = payments.flatMap((p, i) => p.source === "paypal" && p.account && Number.isFinite(p.amount)
-    && days[i] <= cutoff && (!spans || spans.some((s) => s.account === p.account && s.first <= days[i] && days[i] <= s.last))
-    ? [i] : []);
-  const key = (i: number, id: string) => JSON.stringify([payments[i].account, id]);
-  const money = (p: TransferPayment) => JSON.stringify([currencyCode(p.currency) ?? "EUR", Math.round(Math.abs(p.amount!) * 100)]);
-  const stable = payments.map((p, i) => covered[i] || p.source === "paypal"
-    ? JSON.stringify([p.account, p.id, p.externalId, p.counterparty, p.description, p.bookingText]) : "");
-  const order = (i: number, j: number) => days[i] - days[j] || (stable[i] < stable[j] ? -1 : stable[i] > stable[j] ? 1 : 0);
-
-  // The negative conversion leg is what the person paid. Keep the date and identity of the purchase.
-  const converted = new Map<string, TransferPayment>();
-  const funded = new Set<string>();
-  const deposits: number[] = [];
-  for (const i of rows.sort(order)) {
-    const p = payments[i], ref = paypalReference(p);
-    if (isPaypalConversion(p)) {
-      if (ref && p.amount! < 0) converted.set(key(i, ref), p);
-    } else if (isPaypalFundingRow(p) && p.amount! > 0) {
-      deposits.push(i);
-      if (ref) funded.add(key(i, ref));
-    }
-  }
-
-  // Without a reference, set aside one equal purchase on the deposit's day and account.
-  const sameDay = (i: number, amount: string) => JSON.stringify([payments[i].account, days[i], amount]);
-  const unlinked = new Map<string, number>();
-  for (const i of deposits) if (!paypalReference(payments[i])) {
-    const slot = sameDay(i, money(payments[i]));
-    unlinked.set(slot, (unlinked.get(slot) ?? 0) + 1);
-  }
-  const byAmount = new Map<string, number[]>();
-  const add = (i: number, amount: string) => {
-    const list = byAmount.get(amount) ?? [];
-    list.push(i);
-    byAmount.set(amount, list);
-  };
-  for (const i of deposits) add(i, money(payments[i]));
-  for (const i of rows) {
-    const p = payments[i];
-    if (!(p.amount! < 0) || isPaypalConversion(p) || isPaypalFundingRow(p) || isPaypalWithdrawalRow(p) || isPaypalRefund(p)) continue;
-    const purchase = p.externalId && key(i, p.externalId);
-    if (purchase && funded.has(purchase)) continue;
-    const amount = money((purchase && converted.get(purchase)) || p);
-    const slot = sameDay(i, amount), count = unlinked.get(slot) ?? 0;
-    if (count) unlinked.set(slot, count - 1);
-    else add(i, amount);
-  }
-
-  // Rank all eligible pairs together so input order cannot give a more distant line the only counterpart.
-  const funding = new Set(deposits);
-  const pairs: { bank: number; row: number; distance: number }[] = [];
-  payments.forEach((p, bank) => {
-    if (!covered[bank] || !p.account || !Number.isFinite(p.amount)) return;
-    for (const row of byAmount.get(money(p)) ?? []) {
-      const lag = days[bank] - days[row];
-      if (payments[row].account !== p.account && lag >= -3 && lag <= 45) pairs.push({ bank, row, distance: Math.abs(lag) });
-    }
-  });
-  pairs.sort((a, b) => Number(funding.has(b.row)) - Number(funding.has(a.row))
-    || a.distance - b.distance || order(a.bank, b.bank) || order(a.row, b.row));
-  const taken = new Set<number>();
-  for (const { bank, row } of pairs) {
-    if (result[bank] === "matched" || taken.has(row)) continue;
-    taken.add(row);
-    result[bank] = "matched";
-  }
-  return result;
 }
 
 /** A row of PayPal's own export that funds PayPal from the person's bank account or card. */
@@ -421,7 +366,7 @@ export function resolveTransfers(
     const p = payments[side.index];
     return !result[side.index] && (!admittedCardIds || (p.id !== undefined && admittedCardIds.has(p.id)))
       && !isPaypalSide(side) && !p.paysBack?.length && !(p.id && repaid.has(p.id))
-      && !["manual", "single", "receipt"].includes(p.categorySource ?? "") && cardBillSide(p)
+      && !isDecided(p.categorySource) && cardBillSide(p)
       // Sorting gives a bank's security and income codes priority over transfers. Never take just the other side.
       && tradeRepublicCategory(tradeRepublicRow(p.raw)) === undefined;
   };

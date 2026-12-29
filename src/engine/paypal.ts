@@ -2,7 +2,8 @@
 //
 // Bank funding: "Bankgutschrift auf PayPal-Konto" is the bank paying for a PayPal purchase (money moving
 // bank → PayPal), not income. The real expense is the separate PayPal payment row, so these funding rows are left
-// out of every dashboard figure. English exports name them differently (ENGLISH_FUNDING below).
+// out of every dashboard figure. English exports name them differently (ENGLISH_FUNDING below). They are also the proof
+// that a payment stands in the bank's file as well (./paypal-pairs.ts).
 //
 // Foreign currency: PayPal pays a purchase in a foreign currency with three rows, linked by the purchase's
 // transaction code:
@@ -33,17 +34,62 @@ const ENGLISH_FUNDING = new Set([
   "electronic funds transfer funding",
   "credit card deposit for negative paypal account balance",
 ]);
+// T0700 in German. The words read like a refund to a card and could stand in a note, so only the row's type cell counts.
+const GERMAN_CARD_FUNDING = "allgemeine gutschrift auf kreditkarte";
+// The English names among them that say the money came from a card.
+const ENGLISH_CARD_FUNDING = new Set([
+  "general card deposit", "general credit card deposit", "credit card deposit for negative paypal account balance",
+]);
 const plain = (value: unknown) => (typeof value === "string" ? value.trim().replace(/\s+/g, " ").toLowerCase() : "");
+
+// The type of a row: activity downloads have a column for it, and a statement without one writes it as the description.
+// A blank type cell leaves the description free for ordinary text.
+function typeCell(raw: unknown): string {
+  if (!raw || typeof raw !== "object") return "";
+  const cells = raw as Record<string, unknown>;
+  const column = [...TYPE_KEYS, "Beschreibung", "Description"].find((name) => typeof cells[name] === "string");
+  return column === undefined ? "" : plain(cells[column]);
+}
+// PayPal's English names stand in the row's text or in any of its cells.
+const named = (t: { description: string; raw?: unknown }, names: ReadonlySet<string>) =>
+  [t.description, ...(t.raw && typeof t.raw === "object" ? Object.values(t.raw) : [])].some((value) => names.has(plain(value)));
 
 /**
  * A PayPal row funded from the person's bank account or card: "Bankgutschrift auf PayPal-Konto" in its text or
- * original row, or one of PayPal's English names for it as its text or as a value of its original row.
+ * original row, one of PayPal's English names for it as its text or as a value of its original row, or PayPal's German
+ * name for a card deposit as its type.
  */
 export function isPaypalBankFunding(t: { description: string; raw?: unknown }): boolean {
   const hay = (t.description + " " + JSON.stringify(t.raw ?? "")).toLowerCase();
-  if (hay.includes("bankgutschrift auf paypal")) return true;
-  const values = t.raw && typeof t.raw === "object" ? Object.values(t.raw as Record<string, unknown>) : [];
-  return [t.description, ...values].some((value) => ENGLISH_FUNDING.has(plain(value)));
+  return hay.includes("bankgutschrift auf paypal") || named(t, ENGLISH_FUNDING) || typeCell(t.raw) === GERMAN_CARD_FUNDING;
+}
+
+/**
+ * Whether a row's own type says that it is a deposit. A person writes a payment's note, so those words in another cell prove
+ * nothing, and neither does a row without a type.
+ */
+export function isPaypalDepositType(raw: unknown): boolean {
+  const type = typeCell(raw);
+  return type === GERMAN_CARD_FUNDING || isPaypalBankFunding({ description: type });
+}
+
+/** Such a row whose money came from a card. */
+export const isPaypalCardFunding = (t: { description: string; raw?: unknown }): boolean =>
+  named(t, ENGLISH_CARD_FUNDING) || typeCell(t.raw) === GERMAN_CARD_FUNDING;
+
+/** PayPal's words for a finished row. */
+export const COMPLETED_STATUS: ReadonlySet<string> = new Set(["completed", "abgeschlossen"]);
+const PENDING_STATUS = new Set(["pending", "ausstehend", "offen", "wird bearbeitet", "in bearbeitung"]);
+
+/**
+ * How far a row is by its status cell. A statement has no such column and lists finished rows only. PayPal's downloads often
+ * keep a pending word for good: deposits stay at "Ausstehend" and withdrawals at "Wird bearbeitet" after the bank booked
+ * them. "other" is every word for a row that moved no money after all (denied, failed, cancelled, reversed, removed), and a
+ * word that isn't known. What the reader reports as not completed is decided apart from this (./readers/paypal-rows.ts).
+ */
+export function paypalStatus(row: { raw?: unknown }): "completed" | "pending" | "other" {
+  const status = plain(field(row.raw, ["Status"]));
+  return !status || COMPLETED_STATUS.has(status) ? "completed" : PENDING_STATUS.has(status) ? "pending" : "other";
 }
 
 // PayPal's T0400 (General withdrawal — bank account) and T0403 (Manual withdrawal, user-initiated):
@@ -105,6 +151,14 @@ export const paypalReference = (row: { raw?: unknown }): string | undefined => f
 /** The purchase a currency conversion row names (its related transaction code); undefined for any other row. */
 export const conversionReference = (row: { raw?: unknown }): string | undefined =>
   isPaypalConversion(row) ? paypalReference(row) : undefined;
+
+const CONVERSION_NAMES = new Set([...CONVERSION_TYPES].map(plain));
+/**
+ * The purchase a conversion row names, also in a statement, which writes the type as the description. Only the pairs with the
+ * bank's lines read it (./paypal-pairs.ts): the fold keeps to the type column, and such a row counts as a payment.
+ */
+export const conversionPurchase = (row: { raw?: unknown }): string | undefined =>
+  CONVERSION_NAMES.has(typeCell(row.raw)) ? paypalReference(row) : undefined;
 
 function conversionPlan<T extends ConversionRow>(rows: readonly T[], scope: (row: T) => string = () => "") {
   const key = (row: T, id: string) => JSON.stringify([scope(row), id]);

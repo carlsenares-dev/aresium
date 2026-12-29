@@ -62,7 +62,7 @@ test("all-included phone and reference dashboards match fixed fictional cases", 
     check(`${name}: reference source`, reference);
     check(`${name}: reference dashboard`, baselineDashboard);
 
-    const { accounts, categoryChangedPaymentIds, suspendedPaybacks, ...phoneSource } = buildDashboardSource({
+    const { accounts, categoryChangedPaymentIds, suspendedPaybacks, pairs, ...phoneSource } = buildDashboardSource({
       ...input, phoneLedger: input.phoneLedger ?? ledgerFor(input.transactions),
     });
     const { accounts: projected, categoryChangedPaymentIds: changed, suspendedPaybacks: suspended, ...phone } =
@@ -81,11 +81,11 @@ test("all-included phone and reference dashboards match fixed fictional cases", 
     const { barMonthKeys, ...overview } = phone.overview;
     const cleanDashboard = {
       ...phone, overview, months: cleanMonths,
-      transactions: phone.transactions.map(({ paypalTopUp, ...row }) =>
+      transactions: phone.transactions.map(({ paypalTopUp, paypalMatched, ...row }) =>
         changed?.includes(row.id) ? { ...row, paybackEligible: false } : row),
     };
     const cleanSource = { ...phoneSource, months: cleanMonths,
-      transactions: phoneSource.transactions.map(({ paypalTopUp, ...p }) => p) };
+      transactions: phoneSource.transactions.map(({ paypalTopUp, paypalMatched, ...p }) => p) };
     const comparableSource = withoutSourceBalances(cleanSource);
     check(`${name}: phone source`, comparableSource);
     check(`${name}: phone dashboard`, withoutDashboardBalances(cleanDashboard));

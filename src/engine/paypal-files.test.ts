@@ -275,6 +275,9 @@ test("rows without a transaction code, not completed or of an unknown type are r
   for (const [name, changes, report] of [
     ["no code", [{ "Transaction ID": "" }, { "Transaction ID": "  " }], { ...none, withoutId: 2 }],
     ["pending", [{ Status: "Pending" }], { ...none, notCompleted: [{ status: "Pending", count: 1 }] }],
+    // The words German downloads keep for good: the pairs read them as pending (./paypal-pairs.ts), the report as written.
+    ["still in progress, in German", [{ Status: "Wird bearbeitet" }, { Status: "In Bearbeitung" }, { Type: "General Withdrawal", Name: "", Status: "Wird bearbeitet" }],
+      { ...none, notCompleted: [{ status: "Wird bearbeitet", count: 1 }, { status: "In Bearbeitung", count: 1 }] }],
     ["denied and pending", [{ Status: "Denied" }, { Status: "Pending" }, { Status: " Denied " }], { ...none, notCompleted: [{ status: "Denied", count: 2 }, { status: "Pending", count: 1 }] }],
     ["a blank status", [{ Status: "" }], { ...none, notCompleted: [{ status: "", count: 1 }] }],
     ["completed, spelled otherwise", [{ Status: " COMPLETED " }, { Status: "Abgeschlossen" }], undefined],

@@ -15,6 +15,7 @@
 //   What it takes from cash received needs no row: that cash counted as income, and its spending counts where it is.
 // - The Cash page (`cashView`) lists every cash movement from the wallet's side. It is a view and counts nowhere.
 import { unaccountedCash, type CashMonth, type CashMovement, type CashView } from "../counting.js";
+import { chosenByHand } from "../category-source.js";
 import { isHome } from "../readers/compat/util.js";
 import { dayNumber, parseDay } from "../dates.js";
 import { cashText, findShop } from "../sorting/starter-rules.js";
@@ -94,11 +95,9 @@ function sameLine(p: SourcePayment): string {
   return text && `${words(p.counterparty)}\n${text}`;
 }
 
-const chosenByHand = (p: SourcePayment) => p.categorySource === "manual" || p.categorySource === "single";
-
 function chosenCash(payments: readonly SourcePayment[], category: string | undefined): ChosenCash | undefined {
   if (category === undefined) return undefined;
-  const chosen = payments.filter((p) => p.amount < 0 && p.category === category && chosenByHand(p));
+  const chosen = payments.filter((p) => p.amount < 0 && p.category === category && chosenByHand(p.categorySource));
   return { category, lines: new Set(chosen.map(sameLine).filter((line) => line !== "")) };
 }
 
@@ -110,7 +109,7 @@ function withdrawal(p: SourcePayment, chosen?: ChosenCash): boolean {
   if (shop === "cash") return true;
   if (chosen === undefined || p.category !== chosen.category) return false;
   // A taught name reaches further than the withdrawals, such as the bank's own loan payments: the line must match too.
-  return chosenByHand(p) || (p.categorySource === "learned" && shop === undefined && chosen.lines.has(sameLine(p)));
+  return chosenByHand(p.categorySource) || (p.categorySource === "learned" && shop === undefined && chosen.lines.has(sameLine(p)));
 }
 
 /**

@@ -3,6 +3,7 @@ import type { Dashboard as EuroDashboard, DashboardSource as EuroSource, SourceT
   Txn as EuroTxn } from "./counting.js";
 
 import { accountsError, reconciliationError, type AccountsProjection } from "./accounts.js";
+import type { PaypalPair } from "./paypal-pairs.js";
 import type { SuspendedPayback } from "./phone-ledger.js";
 
 interface CurrencyExclusion {
@@ -12,10 +13,22 @@ interface CurrencyExclusion {
 
 interface PhoneDashboard {
   categoryChangedPaymentIds?: string[];
+  /** The bank's lines and the rows of PayPal's file that are the same money, by the bank's day. */
+  pairs?: PaypalPair[];
   suspendedPaybacks?: SuspendedPayback[];
   accounts?: AccountsProjection;
 }
-interface PaypalMarker { paypalTopUp?: true }
+interface PaypalMarker {
+  /** The bank paying PayPal for what PayPal's file counts: the payment counts nowhere. */
+  paypalTopUp?: true;
+  /**
+   * Whether PayPal's files have a match for a debit to PayPal: its pair, or a purchase that counts and whose own debit isn't
+   * found, by amount and day. Only for debits on days that PayPal's files cover, or beside a deposit of their amount. Also
+   * true for a credit from PayPal that counts, when a withdrawal of its amount lies in the days before it. True without
+   * `paypalTopUp`: the payment may count twice.
+   */
+  paypalMatched?: boolean;
+}
 
 export type SourceTxn = EuroSourceTxn & CurrencyExclusion & PaypalMarker;
 export type Txn = EuroTxn & CurrencyExclusion & PaypalMarker;
@@ -49,16 +62,17 @@ export function buildDashboard(source: DashboardSource): Dashboard {
   return {
     ...dashboard,
     transactions: dashboard.transactions.map((row, i) => {
-      const { amount, uncountedCurrency, paypalTopUp } = source.transactions[i];
+      const { amount, uncountedCurrency, paypalTopUp, paypalMatched } = source.transactions[i];
       return {
         ...row,
         ...(uncountedCurrency === undefined ? {} : { amount, uncountedCurrency }),
         ...(paypalTopUp ? { paypalTopUp } : {}),
+        ...(paypalMatched === undefined ? {} : { paypalMatched }),
       };
     }),
     ...(accounts ? {
       accounts, categoryChangedPaymentIds: source.categoryChangedPaymentIds,
-      suspendedPaybacks: source.suspendedPaybacks,
+      pairs: source.pairs, suspendedPaybacks: source.suspendedPaybacks,
       overview: { ...dashboard.overview, barMonthKeys: source.barMonthKeys },
     } : {}),
   };

@@ -12,7 +12,7 @@ export function selectionSummary(transactions: SelectablePayment[], ids: string[
   const others = transactions.filter(
     (p) => !selected.has(p.id) && p.merchant && shops.has(p.merchant)
       && Math.sign(p.amount) === Math.sign(rows[0].amount)
-      && !["manual", "structural", "receipt"].includes(p.categorySource || "")
+      && !["manual", "apart", "structural", "receipt"].includes(p.categorySource || "")
       && (p.categoriesIn.length || p.incomeBuckets.length)
       && p.categoryName !== target);
   return {
