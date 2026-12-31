@@ -428,3 +428,70 @@ export const receiptOpenGrossCases = [
 ] as const;
 
 export const receiptMultiPriceCharge = ["TOTAL EUR 20.00 EUR 20.00", "AMOUNT CHARGED GBP 18.50"] as const;
+
+// Text recognition can leave a space behind the decimal mark, and a tax table repeats the total under its own words:
+// net, tax and gross. The amount paid is the gross. [rows, total, currency, sure]
+const taxHeader = "Steuer % Netto Steuer Brutto";
+export const receiptTaxTableCases = [
+  [["SUMME EUR 17, 48", "Geg. VISA EUR 17, 48", taxHeader, "B= 7,0% 16,34 1,14 17,48", "Gesamtbetrag 16,34 1,14 17,48"], 17.48, "EUR", false],
+  [["SUMME EUR 17,48", "Geg. VISA EUR 17,48", taxHeader, "B= 7, 0% 16, 34 1, 14 17, 48", "Gesamtbetrag 16, 34 1, 14 17, 48"], 17.48, "EUR", true],
+  // The table's last column can be lost or stand first.
+  [["SUMME EUR 17,48", taxHeader, "B= 7,0% 16,34 1,14", "Gesamtbetrag 16,34 1,14"], 17.48, "EUR", false],
+  [["TOTAL £17.48", "VAT Net Gross", "A 20% 14.57 2.91 17.48", "Total 14.57 2.91 17.48"], 17.48, "GBP", true],
+] as const;
+
+/** Without another total the table's row is all there is: its gross, to be checked. */
+export const receiptTaxTableAlone = [
+  [["Brot 17,48 B", taxHeader, "B= 7,0% 16,34 1,14 17,48", "Gesamtbetrag 16,34 1,14 17,48"], 17.48],
+  [["Brot 17,48 B", "MwSt Brutto Netto Steuer", "Gesamt 17,48 16,34 1,14"], 17.48],
+  [["Buch 9,00", "Netto MwSt Brutto", "0% 17,48 0,00 17,48", "Gesamtbetrag 17,48"], 17.48],
+  [["Buch 9,00", "Netto MwSt Brutto", "7% 16,34 1,14 17,48", "Gesamtbetrag 17,48"], 17.48],
+] as const;
+
+/** Totals that a tax table, a tip table or a deposit happens to name too, and rows after a table. */
+export const receiptBesideTaxTable = [
+  [["SUMME EUR 23,80", "A 19% 20,00 3,80 23,80", "Leergutbon 3,80", "ZU ZAHLEN EUR 20,00"], 20, "EUR", true],
+  [["TOTAAL € 12,54", "BTW Grondslag BTW Bedrag", "9% 11,50 1,04 12,54", "Afronding 0,01", "TE BETALEN € 12,55"], 12.55, "EUR", true],
+  [["TOTAL 30,00 €", "IVA Base imponible Cuota", "10% 27,27 2,73 30,00", "Propina 6,00 €", "TOTAL 36,00 €"], 36, "EUR", true],
+  [["Coffee and pastries $18.00", "TOTAL $18.00 CASH TENDERED $20.00 CHANGE $2.00"], 18, "USD", false],
+  [["Batterien 23,80", "Retoure Kaffee -3,80", "19% 20,00 3,80 23,80", "7% -3,55 -0,25 -3,80", "SUMME EUR 20,00"], 20, "EUR", true],
+  [["TOTAL $20.00", "AMOUNT DUE $18.00 ($2.00 COUPON)"], 18, "USD", false],
+  [["SUBTOTAL £20.00", "VAT £0.00", "BALANCE DUE £20.00", "BALANCE DUE £18.00 (£2.00 GIFT CARD)"], 18, "GBP", false],
+  [["Coffee and pastries $18.00", "DUE / CASH / CHANGE", "TOTAL $18.00 $20.00 $2.00"], 18, "USD", false],
+  [["TOTAL $20.00", "Suggested gratuity", "18% $20.00 $3.60 $23.60", "20% $20.00 $4.00 $24.00", "22% $20.00 $4.40 $24.40"], 20, "USD", true],
+] as const;
+
+/** Read at the second look, so always shown for a check. */
+export const receiptSpacedDecimalCases = [
+  [["Brot 4, 15 B", "SUMME EUR 4, 15"], 4.15, "EUR"],
+  [["Brot 1, 46 B", "Milch 2, 69 B", "SUMME EUR 4, 15", "VISA EUR 4, 15"], 4.15, "EUR"],
+  [["SUMME EUR 17, 48", "VISA 17,48"], 17.48, "EUR"],
+  [["SUMME EUR 1.017, 48"], 1017.48, "EUR"],
+  [["SUMME 17, 48 €"], 17.48, "EUR"],
+  [["TOTAL £12. 05"], 12.05, "GBP"],
+  [["TOTAL 17. 48 GBP"], 17.48, "GBP"],
+  [["LITROS 12, 45", "PRECIO/L 0,799", "GASÓLEO 9,95 €", "TOTAL LITROS 12, 45", "IMPORTE 9, 95 €"], 9.95, "EUR"],
+] as const;
+
+/** Dates with spaces that say something else than the day of the purchase. */
+export const receiptOtherSpacedDates = [
+  ["SUMME EUR 5,00", "Gutschein gültig bis 31. 12. 2027"],
+  ["Bäckerei Morgenrot 28. 11. 2025", "SUMME EUR 5,00"],
+  ["Quarzstadt Markt", "-20 % 28. 11. 2025", "SUMME EUR 5,00"],
+] as const;
+
+/** Numbers that keep their spaces: the total stays what the rows say. [rows, total, currency, sure] */
+export const receiptSpacedNumbers = [
+  [["TOTAL", "12, 14 avenue des Exemples", "GAZOLE 42,20 €", "MONTANT 42,20 €"], 42.2, "EUR", true],
+  [["AMOUNT £8.20", "TOTAL ITEMS 3, 24 POINTS"], 8.2, "GBP", true],
+  [["Importo 7,50 €", "Art. 116. 24 TOTALE PEZZI"], 7.5, "EUR", true],
+  [["PAIN 2,89 €", "TOTAL TTC 12,79 € DATE 28. 11. 2025 14:15"], 12.79, "EUR", true],
+  [["TOTAL LITROS 12, 45", "PRECIO/L 0,799", "IMPORTE 9,95 €"], 9.95, "EUR", true],
+  [["KÄSE", "GEWICHT / PREIS", "SUMME 0, 85 8,50 €"], 8.5, "EUR", false],
+  [["COFFEE ISK 490", "TOTAL ISK 1200 DATE 28. 11. 2025"], 1200, "ISK", true],
+  [["TANKSTATION", "LPG 12, 45 L", "PRIJS PER LITER 0,799", "LPG € 9,95"], 9.95, "EUR", false],
+  [["COFFEE £3.20", "15. 45", "Thank you"], 3.2, "GBP", false],
+] as const;
+
+/** Days, rates, weights and lists keep their spaces: 2.80 stays the largest price. */
+export const receiptNoSpacedDecimal = ["Gültig bis 31. 12.", "Aktion ab 24. 12", "Steuersatz 19, 00 %", "Tomaten 0, 690 kg", "Regal 3, 12, 14"] as const;

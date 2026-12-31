@@ -6,7 +6,8 @@ import {
   oneCurrencySlips, receiptConversionCases, receiptCurrencyCases, receiptCurrencyMatrix,
   receiptComponentCases, receiptDateProbes, receiptEvidenceProbes, receiptHomes, receiptInput, receiptMultiPriceCases,
   receiptMultiPriceCharge, receiptOpenGrossCases,
-  receiptReviewCases, receiptSeparatedDigitCases, receiptSlipEvidenceCases,
+  receiptNoSpacedDecimal, receiptReviewCases, receiptSeparatedDigitCases, receiptSlipEvidenceCases,
+  receiptBesideTaxTable, receiptOtherSpacedDates, receiptSpacedDecimalCases, receiptSpacedNumbers, receiptTaxTableAlone, receiptTaxTableCases,
   reviewGroupingCases, reviewRateLines, reviewSymbolCases, sharedSymbolCases, sharedSymbolHomes,
 } from "./testing/receipt-cases.js";
 
@@ -270,3 +271,31 @@ test("ambiguous short receipt dates use the dollar home only without foreign evi
     }
   }
 });
+
+for (const home of receiptHomes) {
+  test(`a tax table's net is never the total under ${home}`, () => {
+    for (const [lines, total, currency, sure] of receiptTaxTableCases) check(home, lines, [total, currency, sure]);
+    for (const [lines, total] of receiptTaxTableAlone) assert.equal(read(home, lines).total, total, lines.join(" / "));
+  });
+
+  test(`totals beside a tax table and numbers with spaces keep their reading under ${home}`, () => {
+    for (const [lines, total, currency, sure] of [...receiptBesideTaxTable, ...receiptSpacedNumbers]) {
+      const reading = read(home, lines);
+      assert.deepEqual([reading.total, reading.currency, reading.sure.total], [total, currency, sure], lines.join(" / "));
+    }
+  });
+
+  test(`a space behind the decimal mark under ${home}`, () => {
+    for (const [lines, total, currency] of receiptSpacedDecimalCases) check(home, lines, [total, currency, false]);
+    for (const line of receiptNoSpacedDecimal) assert.equal(read(home, ["Kaffee 2,80", line]).total, 2.8, line);
+    for (const [day, sure] of [["28. 11. 2025", false], ["28. 11.2025 10:20", false], ["28.11.2025", true]] as const) {
+      const reading = read(home, [day, "SUMME EUR 4, 15"]);
+      assert.deepEqual([reading.date, reading.sure.date], ["2025-11-28", sure], day);
+    }
+    const [voucher, header, discount] = receiptOtherSpacedDates.map((lines) => read(home, lines));
+    assert.deepEqual([voucher.date, voucher.sure.date, voucher.total, voucher.sure.total], [null, false, 5, true]);
+    assert.deepEqual([header.date, header.shop, header.categoryId, header.sure.shop, header.total, header.sure.total],
+      [null, "Bäckerei Morgenrot 28. 11. 2025", "coffee-snacks", true, 5, true]);
+    assert.deepEqual([discount.date, discount.shop, discount.total, discount.sure.total], [null, "Quarzstadt Markt", 5, true]);
+  });
+}
