@@ -242,6 +242,9 @@ const PAYMENT_OR_TRANSFER = /\b(?:payment|pymt|pmt|autopay|transfer)\b/;
 // Its bank's own type for it, if there is one, in the same way.
 const ARRIVAL_TYPES = new Set(["", "ach credit", "credit", "credits", "payment", "payments", "payment credit", "payments credits", "payments and credits"]);
 
+/** Positive English card wording alone, before currency, booking type and other objections. */
+export const namesEnglishCard = (text: string) => CARD_BILL.test(text) || CARD_COMPANY.test(text) || PAID_CARD.test(text);
+
 /** A bank row whose text could support one side of a card bill, before looking for its partner. The dashboard rechecks
  *  only stored pairs these words know: words taken away later need a way for the pairs stored with them. */
 export function cardBillSide(p: TransferPayment): boolean {

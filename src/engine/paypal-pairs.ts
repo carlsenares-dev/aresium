@@ -113,9 +113,11 @@ function grouped<T, K>(list: readonly T[], keyOf: (one: T) => K): Map<K, T[]> {
  * The pairs, and for the bank's lines that need the answer whether PayPal's files have a match for them: for debits true or
  * false, for a credit that counts beside a withdrawal of its amount true.
  */
-export function pairPaypal(files: PaypalFiles): { pairs: PaypalPair[]; matched: Map<string, boolean> } {
+export function pairPaypal(files: PaypalFiles) {
+  // Internal only. A deposit used here cannot also reduce a card bill.
+  const usedDeposits = new Set<string>(), loosePurchases = new Set<string>();
   const pairs: PaypalPair[] = [], matched = new Map<string, boolean>();
-  if (!files.paypal.length) return { pairs, matched };
+  if (!files.paypal.length) return { pairs, matched, usedDeposits, loosePurchases };
   const moneyOf = (amount: number, currency: string | null | undefined): Money => {
     const cents = Math.round(Math.abs(amount) * 100), code = currencyCode(currency) ?? files.home;
     return { cents, currency: code, key: cents + " " + code };
@@ -163,6 +165,8 @@ export function pairPaypal(files: PaypalFiles): { pairs: PaypalPair[]; matched: 
     for (const line of own) {
       matched.set(line.id, true);
       if (files.apart(line.id)) continue;
+      // The pair chooses one deposit. Any of its candidates could already have been paid here.
+      for (const candidate of paidBy.get(line)!) usedDeposits.add(candidate.id);
       pairs.push({ bank: line.id, purchase: purchase.id, unambiguous: clearDebit(line) && !purchase.interchangeable && chosen.size <= 1 });
     }
   }
@@ -189,11 +193,13 @@ export function pairPaypal(files: PaypalFiles): { pairs: PaypalPair[]; matched: 
   for (const deposit of byDeposit.values()) answered.add(deposit);
   const byCost = looselyMatched(asked.filter((line) => !byDeposit.has(line)),
     purchases.filter((purchase) => !purchase.refund && !purchase.deposits.some((deposit) => answered.has(deposit))));
+  for (const deposit of answered) usedDeposits.add(deposit.id);
+  for (const purchase of byCost.values()) loosePurchases.add(purchase.id);
   for (const line of asked) {
     const isMatched = byDeposit.has(line) || byCost.has(line);
     if (isMatched || files.covered.has(line.id)) matched.set(line.id, isMatched);
   }
-  return { pairs, matched };
+  return { pairs, matched, usedDeposits, loosePurchases };
 }
 
 /**

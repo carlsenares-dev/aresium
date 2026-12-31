@@ -1,6 +1,6 @@
 // PayPal rows the reader can't place: without a transaction code (left out), not completed, or of a type that no list of
 // the engine knows. They are only reported; what is read and what counts stays the same.
-import { COMPLETED_STATUS, isPaypalBankFunding, isPaypalBankWithdrawal, isPaypalConversion } from "../paypal.js";
+import { COMPLETED_STATUS, isPaypalBankFunding, isPaypalBankWithdrawal, isPaypalConversion, PAYPAL_PAYMENTS } from "../paypal.js";
 import { pick } from "./compat/util.js";
 import { displayName } from "./finish.js";
 import type { BankFile, BankTxn } from "./types.js";
@@ -20,14 +20,8 @@ export type PaypalRowReport = {
 //   (PayPalTransactionCsvConverterExtensions.cs), kesh (kesh-import/src/paypal_api.rs), and the made-up files in fixtures/.
 //   PayPal's names of its transaction event codes: https://developer.paypal.com/docs/transaction-search/transaction-event-codes/
 const PAYMENT_TYPES = new Set([
-  "express checkout payment", "general payment", "mass payment", "mobile payment", "preapproved payment bill user payment",
-  "subscription payment", "website payment", "donation payment", "payment refund", "payment reversal",
-  "allgemeine zahlung", "paypal express-zahlung", "rückzahlung",
-  // T0003–T0019 and T0023, payments
-  "preapproved payment from a user for a recurring bill", "ebay auction payment", "credit card payment", "standard web checkout payment",
-  "postage payment", "gift certificate payment (purchase)", "third-party auction payment", "virtual terminal payment",
-  "rebate payment or cash back with a payment", "third-party payout", "chained payment or refund", "pos payment",
-  "generic instrument funded payment", "business payment",
+  ...PAYPAL_PAYMENTS, "payment refund", "payment reversal", "rückzahlung",
+  "rebate payment or cash back with a payment", "chained payment or refund",
   // T0500, T0501 and T1000, purchases with PayPal's card and paid bills
   "general paypal debit card transaction", "virtual paypal debit card transaction", "billpay transaction",
   // T1102, T1113–T1115 and T1120, refunds and reversals of payments

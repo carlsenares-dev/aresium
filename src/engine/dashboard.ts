@@ -3,6 +3,7 @@ import type { Dashboard as EuroDashboard, DashboardSource as EuroSource, SourceT
   Txn as EuroTxn } from "./counting.js";
 
 import { accountsError, reconciliationError, type AccountsProjection } from "./accounts.js";
+import type { PaypalCard } from "./paypal-card.js";
 import type { PaypalPair } from "./paypal-pairs.js";
 import type { SuspendedPayback } from "./phone-ledger.js";
 
@@ -15,6 +16,8 @@ interface PhoneDashboard {
   categoryChangedPaymentIds?: string[];
   /** The bank's lines and the rows of PayPal's file that are the same money, by the bank's day. */
   pairs?: PaypalPair[];
+  /** Possible deductions per paying account, independent of the current answer. */
+  paypalCard?: PaypalCard[];
   suspendedPaybacks?: SuspendedPayback[];
   accounts?: AccountsProjection;
 }
@@ -72,6 +75,7 @@ export function buildDashboard(source: DashboardSource): Dashboard {
     }),
     ...(accounts ? {
       accounts, categoryChangedPaymentIds: source.categoryChangedPaymentIds,
+      ...(source.paypalCard ? { paypalCard: source.paypalCard } : {}),
       pairs: source.pairs, suspendedPaybacks: source.suspendedPaybacks,
       overview: { ...dashboard.overview, barMonthKeys: source.barMonthKeys },
     } : {}),

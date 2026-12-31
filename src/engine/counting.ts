@@ -1,4 +1,6 @@
 // Build a dashboard from the supplied source and dates.
+import type { CardPurchase } from "./paypal-card.js";
+
 export type MonthKey = string;
 export interface Month {
   key: MonthKey; label: string; short: string; year: number; month: number; days: number; partial: boolean;
@@ -79,7 +81,11 @@ export interface CashMovement {
 /** All cash the withdrawals still hold, in units of the home currency; the cents add up exactly. */
 export const unaccountedCash = (months: CashView["months"]): number =>
   Object.values(months).reduce((cents, month) => cents + Math.round(month.unaccounted * 100), 0) / 100;
-export interface SourceTxn extends ReceiptMarks, PaybackMarks {
+interface CardMarks {
+  /** Purchases taken off a bill, in positive hundredths. The signed remainder is in counted. */
+  cardPurchases?: CardPurchase[];
+}
+export interface SourceTxn extends ReceiptMarks, PaybackMarks, CardMarks {
   id: string; date: string; amount: number; categoryName: string; tags: string[]; place: string; city: string;
 }
 export interface BalanceUncertainDay {
@@ -95,7 +101,7 @@ export interface DashboardSource {
   paybacksIgnored?: PaybackIgnored[];
   balanceUncertainDays?: BalanceUncertainDay[];
 }
-export interface Txn extends ReceiptMarks, PaybackMarks {
+export interface Txn extends ReceiptMarks, PaybackMarks, CardMarks {
   id: string; date: string; day: number; month: MonthKey; amount: number;
   categoryName: string; tags: string[]; place: string; city: string;
   categoriesIn: string[]; incomeBuckets: string[];
@@ -191,6 +197,7 @@ export function buildDashboard(source: DashboardSource, integerCents = false): D
     if (covered) txn.coveredBy = [...t.coveredBy!];
     if (t.cashWithdrawal) txn.cashWithdrawal = true;
     if (t.counted !== undefined && t.counted !== t.amount) txn.counted = t.counted;
+    if (t.cardPurchases) txn.cardPurchases = t.cardPurchases.map((part) => ({ ...part }));
     if (t.paidBack !== undefined) txn.paidBack = t.paidBack;
     if (t.paidBackBy) txn.paidBackBy = t.paidBackBy.map((link) => ({ ...link }));
     if (t.paysBack) txn.paysBack = t.paysBack.map((link) => ({ ...link }));

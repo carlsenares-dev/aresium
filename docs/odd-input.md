@@ -235,6 +235,85 @@ Known limits that nothing names:
 - A line that lost a learned category to Own transfers when PayPal's file came is Uncategorised when that file is switched
   off.
 
+**PayPal purchases paid by card when the bank shows only the bill.**
+
+PayPal shows a purchase of 10 in October. In November the bank takes 500 for the card, including that 10.
+The files do not say which card paid. Until you choose an account, spending is 10 in October and 500 in November.
+
+Choose the account only if **it pays every card you use at PayPal and you import none of those cards' own files**.
+Now the purchase still counts as 10 at the same shop in October. The bill counts as 490 in its own category in
+November. The bank still booked 500 and every balance stays the same. Bills on other accounts stay as they were.
+The setting for money paid back works separately. The engine works it out again whenever you count.
+
+Choose No if you pay the cards from different accounts, even if one of those accounts is missing. Also choose No
+if you import the card's own file. In pounds and dollars the ordinary card pairs can then take care of the bill.
+In euros the bill and the card's credit still both count. If the paying account changes, a new choice applies to
+the whole history. Older purchases can still count twice where the new account had no bills. Spending can
+also be **too low**. Suppose you switched in July and never imported the old account. A £10 purchase in
+March can come off another card's £100 April bill on the new account. You see £100 in all instead of £110.
+
+**When money comes off a bill**
+
+- PayPal must show a completed deposit from a card in the home currency. Its type and reference must identify
+  the funding and one purchase. That purchase must count once, with a clear conversion if needed. Only completed
+  deposits count towards the cost. Together in each currency they must not exceed it.
+- Money coming back can already have made a later bill smaller. We leave the bills alone for that purchase if
+  any money in at PayPal names the purchase, its deposit or either side of the conversion. The deposit and
+  conversion themselves do not count as money back. If a credit names no transaction or one missing from
+  your files, we allow for a possible refund unless PayPal's type identifies a payment received, such as
+  “Mobile Payment” or “Handyzahlung”. An unexplained credit rules out a purchase in the same currency
+  if it is no larger than the purchase and arrives on its day or up to 180 days later. Even rows in a
+  PayPal file you left out count as evidence.
+- A stored repayment link or a match to a bank line can rule out a deduction. So can an unmatched card payment
+  to PayPal on any account from three days before the deposit through 45 days after it. One such line can cover
+  several purchases. Even with “PayPal Europe” as the payee, “PAYPAL *SHOP”, “girocard”, “Kartenumsatz”
+  or “SEPA-ELV-Lastschrift” can mean a card payment.
+- The bill must count as spending in the home currency. In euros the bank must use clear words such as
+  “Kreditkartenabrechnung” or “Ausgleich Kreditkarte”, or show a direct debit to a recognised card company.
+  A card number alone is too little. Fees, interest, cash, loans and refunds do not qualify. Cash entries and
+  repayments can also rule out a bill.
+- The bill must fall 14 to 62 days after the deposit in euros, 21 to 62 days after it otherwise. Included files
+  must cover the days from deposit to bill. Up to seven blank days between files are fine.
+- We check for gaps on the paying account from the earlier of the purchase and deposit days through 100 days
+  after the deposit. A file left out, a missing booking or a longer gap between files anywhere in this time
+  stops the deduction, even after an earlier bill. Missing balances alone do not matter. We treat deleted
+  bookings as back when one included file covers the whole deleted stretch from its first day to its last.
+- Over those same days, **any debit you put in a category outside the totals** stops the deduction, whatever its
+  words and currency. This includes choices the app learned from you. It could be the very bill that holds the
+  purchase, and no word rules that out. The one exception is PayPal's own collection, such as “PayPal Europe” or
+  “PAYPAL INST XFER”, on a day outside your PayPal file. Choosing a category that counts, such as Groceries, stops nothing.
+- A debit the app itself keeps outside the totals only stops the deduction if its words suggest a card bill.
+  For example, “Ausgleich Visa” or a bill mentioning interest can stop a deduction even though neither can
+  receive one. This also covers “PAYPAL CREDIT CARD PAYMENT”. A bank line paired with PayPal rules out the
+  deposits it could have paid and leaves other purchases alone. A bill that somebody paid back in part never gets
+  smaller, but it still counts, so it stops nothing.
+- The earliest deposits come off the earliest eligible bills first. A purchase can take 4 off one bill and
+  6 off another. A bill stops at zero. Anything that finds no room still counts as before.
+
+**Why the question may not appear**
+
+If you move a transfer, a savings plan or a top-up on the paying account to Own transfers or to savings by hand,
+it might be a card bill as far as we can tell. We leave the bills alone for purchases in the affected period. If no
+purchases qualify, there is no question to answer. Transfers the app recognises by itself don't matter.
+
+**Where the result can be off**
+
+- No file gives the statement closing day. A purchase can come off a neighbouring bill or another card's bill
+  on the same account. That can shift spending between months or even years. Until the purchase's own bill arrives,
+  the total can be low by that purchase.
+- Unrecognised bills count in full. Minimum payments and instalments can leave too little room before the last
+  eligible day. An unexplained credit may have nothing to do with the purchase. In all these cases spending can
+  stay too high.
+- An unpaired direct debit to PayPal for exactly the amount of a purchase can rule it out, even when the
+  debit paid for something else. That purchase can then count twice.
+- On accounts in pounds and dollars, “CREDIT CARD PURCHASE” or “payment … card ending in 1234” can make
+  a purchase look like a bill. The purchase can then count too little.
+- A bill in unfamiliar words may be outside the totals because of its currency or because the app's
+  savings list put it there. Another bill on the account can then count too little. This can also happen
+  with an excluded bill paid more than 100 days after the deposit, or when PayPal's own card bill looks
+  like an ordinary direct debit (“PAYPAL PAYMENT … DDR”). The same goes for an unfamiliar bill that the app took
+  for a transfer because another of your accounts received the same amount in the same days.
+
 **Receipts.** At a USD home, assumed or inferred USD suggests month first if the slip gives no other currency.
 For this check, a currency symbol counts on its own. A code needs an adjacent price or currency label.
 An ambiguous date still needs checking. A different cash amount in the same currency without a change line makes

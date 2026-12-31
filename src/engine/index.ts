@@ -36,6 +36,7 @@ export type { DashboardSourceInput, SourcePayment, SourceCategory, SourceReceipt
 export type { PaymentLink, PaybackMarks, PaybackIgnored } from "./counting.js";
 export { ownTransfers, OWN_TRANSFERS, paypalTopUps } from "./sorting/transfers.js";
 export type { TransferPayment, OwnTransfer } from "./sorting/transfers.js";
+export type { CardPurchase, PaypalCard } from "./paypal-card.js";
 export type { PaypalPair } from "./paypal-pairs.js";
 
 type EngineTxn = Omit<NormalizedTxn, "bookingDate" | "valueDate"> & {
