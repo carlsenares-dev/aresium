@@ -98,6 +98,8 @@ export type DashboardSourceInput = {
   receipts?: readonly SourceReceipt[];
   /** False: linked paybacks stay linked but come off no total; both payments count as booked. Default true. */
   subtractPaybacks?: boolean;
+  /** All cards used at PayPal are paid from this account and none of their statements are imported. */
+  cardPurchasesPaidFrom?: string;
   phoneLedger?: PhoneLedger;
   /**
    * The currency the dashboard counts in, one of HOME_CURRENCIES (default EUR). Payments, receipts, links and typed
@@ -127,7 +129,9 @@ function checked(transactions: readonly SourcePayment[]): SourcePayment[] {
 // (./paypal.ts; a folded purchase is a EUR row, so it counts only under a EUR home).
 const counted = (ordered: SourcePayment[]) => foldPaypalConversions(ordered.filter((p) => !isPaypalBankFunding(p)));
 // What the phone ledger's payments need besides the ledger.
-const phoneOptions = (input: DashboardSourceInput, home: string) => ({ home, receipts: input.receipts ?? [] });
+const phoneOptions = (input: DashboardSourceInput, home: string) => ({
+  home, receipts: input.receipts ?? [], allPayments: input.transactions, cardPurchasesPaidFrom: input.cardPurchasesPaidFrom,
+});
 // The code of a payment that is not in the home currency; undefined for one that counts.
 const foreignCurrency = (p: SourcePayment, home: string) => isHome(p.currency, home) ? undefined : currencyCode(p.currency);
 
@@ -166,6 +170,9 @@ export function buildDashboardSource(input: DashboardSourceInput): DashboardSour
       omittedPayers: ledger.transferContext.filter((p) => excluded.has(p.id) && p.paysBack?.length),
     } : undefined);
   const storedPayments = new Set(stored);
+  // A bill with a repayment link never takes part. Each payment has at most one adjustment.
+  const cards = phone?.cards;
+  const marks = (p: SourcePayment) => storedPayments.has(p) ? cards?.marks.get(p.id) ?? paybacks.marks.get(p.id) : undefined;
   // Count receipts and cash entries when supplied.
   const fromReceipts = input.receipts
     ? countReceipts(stored.filter((p) => foreignCurrency(p, home) === undefined), input.receipts,
@@ -188,7 +195,7 @@ export function buildDashboardSource(input: DashboardSourceInput): DashboardSour
     if (category === null) hasUncategorised = true;
     if (foreignCurrency(p, home) !== undefined) continue;
     const name = category ?? UNCATEGORISED.name;
-    const amount = (storedPayments.has(p) ? paybacks.marks.get(p.id)?.counted : undefined) ?? p.amount;
+    const amount = marks(p)?.counted ?? p.amount;
     // A zero-cent net must stay zero, independent of stored row order.
     net.set(name, (net.get(name) ?? 0) + Math.round(amount * 100));
   }
@@ -217,7 +224,7 @@ export function buildDashboardSource(input: DashboardSourceInput): DashboardSour
     ...(p.coveredBy ? { coveredBy: [...p.coveredBy] } : {}),
     ...(fromReceipts?.withdrawals.has(p) ? { cashWithdrawal: true } : {}),
     // Apply only to stored payments, even if a receipt happens to have the same id.
-    ...(storedPayments.has(p) ? paybacks.marks.get(p.id) : undefined),
+    ...marks(p),
   }));
 
   // --- month list spanning the data range; the current month is partial ---
@@ -271,6 +278,7 @@ export function buildDashboardSource(input: DashboardSourceInput): DashboardSour
     categories, months, transactions, ...balances,
     ...(home !== DEFAULT_HOME_CURRENCY ? { homeCurrency: home } : {}),
     ...(home !== DEFAULT_HOME_CURRENCY && phone?.splitPurchaseIds.length ? { splitPaypalPurchaseIds: phone.splitPurchaseIds } : {}),
+    ...(cards?.paypalCard.length ? { paypalCard: cards.paypalCard } : {}),
     ...(phone ? { barMonthKeys, categoryChangedPaymentIds: phone.categoryChangedPaymentIds, pairs: phone.pairs,
       suspendedPaybacks: paybacks.suspended } : {}),
     databaseCategoryNames: input.categories.map((c) => c.name),

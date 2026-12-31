@@ -77,6 +77,16 @@ export function isPaypalDepositType(raw: unknown): boolean {
 export const isPaypalCardFunding = (t: { description: string; raw?: unknown }): boolean =>
   named(t, ENGLISH_CARD_FUNDING) || typeCell(t.raw) === GERMAN_CARD_FUNDING;
 
+/** An explicit status is required where no separate bank line proves that money moved. */
+export const completedStatus = (raw: unknown) => COMPLETED_STATUS.has(plain(field(raw, ["Status"])));
+
+/** With no separate bank line as proof, require both cells in the activity export. */
+export function completedCardDeposit(raw: unknown): boolean {
+  const type = plain(field(raw, TYPE_KEYS));
+  return (type === GERMAN_CARD_FUNDING || ENGLISH_CARD_FUNDING.has(type))
+    && completedStatus(raw);
+}
+
 /** PayPal's words for a finished row. */
 export const COMPLETED_STATUS: ReadonlySet<string> = new Set(["completed", "abgeschlossen"]);
 const PENDING_STATUS = new Set(["pending", "ausstehend", "offen", "wird bearbeitet", "in bearbeitung"]);
@@ -119,10 +129,28 @@ const REFUNDS = new Set([
   "reversal", "payment reversal", "mass payment reversal", "reversal of debit card transaction", "non-reference credit payment",
   "rückzahlung", "rückerstattung", "rückbuchung", "stornierung",
 ]);
-export function isPaypalRefund(row: { raw?: unknown; description?: string }): boolean {
+type RefundRow = { raw?: unknown; description?: string | null };
+export function isPaypalRefund(row: RefundRow): boolean {
   const type = field(row.raw, TYPE_KEYS) ?? field(row.raw, ["Beschreibung", "Description"]) ?? row.description;
   return REFUNDS.has(plain(type));
 }
+
+// Payment types in the activity and statement files and PayPal's T00 group.
+// https://developer.paypal.com/docs/reports/reference/tcodes/
+// The group also includes returns and ambiguous types such as "Chained payment or refund".
+export const PAYPAL_PAYMENTS = [
+  "express checkout payment", "general payment", "mass payment", "mobile payment", "preapproved payment bill user payment",
+  "subscription payment", "website payment", "donation payment", "preapproved payment from a user for a recurring bill",
+  "ebay auction payment", "credit card payment", "standard web checkout payment", "postage payment",
+  "gift certificate payment (purchase)", "third-party auction payment", "virtual terminal payment", "third-party payout",
+  "pos payment", "generic instrument funded payment", "business payment", "allgemeine zahlung", "paypal express-zahlung",
+] as const;
+const received = new Set([
+  ...PAYPAL_PAYMENTS, "handyzahlung", "website-zahlung", "ebay-auktionszahlung", "spendenzahlung", "zahlung im einzugsverfahren mit zahlungsrechnung",
+]);
+
+/** Only the whole type cell explains a credit without a known reference. */
+export const receivedPaypalPayment = (raw: unknown) => received.has(typeCell(raw));
 
 /**
  * The currency a conversion set is folded into: the euro row. A constant, not the home currency, so matching (and the

@@ -59,6 +59,8 @@ export function reconcileMonths(
     if (row.receiptId !== undefined) month.receiptAndCashEntriesCents -= contribution;
     else if (row.coveredBy !== undefined) month.coveredCashCents -= contribution;
     else if (transfer) addTransfer(storedById.get(row.id)!, transfer, false);
+    else if (row.cardPurchases) month.paypalCardAdjustmentCents = (month.paypalCardAdjustmentCents ?? 0)
+      + homeCents(row.amount) - contribution;
     else if (row.counted !== undefined) month.paybackAdjustmentCents += homeCents(row.amount) - contribution;
   }
   for (const row of funding) if (isHome(row.currency, home)) addTransfer(row, "ownTransfers", true);

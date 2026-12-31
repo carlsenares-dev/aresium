@@ -19,6 +19,8 @@ export type Reconciliation = {
   savingsAndInvestingCents: number;
   ownTransfersCents: number;
   paybackAdjustmentCents: number;
+  /** Booked minus counted on bills reduced by purchases already counted at PayPal. */
+  paypalCardAdjustmentCents?: number;
   receiptAndCashEntriesCents: number;
   coveredCashCents: number;
   paypalFoldingTimingCents: number;
@@ -289,7 +291,7 @@ export function reconciliationError(accounts: AccountsProjection, months: Record
     const { income, expense } = months[key] ?? { income: 0, expense: 0 };
     const result = homeCents(income) - homeCents(expense);
     if (result !== row.resultCents || row.bookedChangeCents !== result + row.savingsAndInvestingCents
-      + row.ownTransfersCents + row.paybackAdjustmentCents + row.receiptAndCashEntriesCents
+      + row.ownTransfersCents + row.paybackAdjustmentCents + (row.paypalCardAdjustmentCents ?? 0) + row.receiptAndCashEntriesCents
       + row.coveredCashCents + row.paypalFoldingTimingCents) return { code: "reconciliationMismatch", monthKey: key };
   }
 }

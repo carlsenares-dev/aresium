@@ -1,5 +1,6 @@
 import { chosenByHand, isDecided } from "./category-source.js";
-import { isPaypalBankFunding, foldPhonePaypal } from "./paypal.js";
+import { completedCardDeposit, isPaypalBankFunding, foldPhonePaypal } from "./paypal.js";
+import { paypalCardBills } from "./paypal-card.js";
 import { pairPaypal, type PaypalFileRow, type PaypalPair } from "./paypal-pairs.js";
 import { bookingDay, homeCents, type PhoneLedger } from "./phone-ledger.js";
 import { isHome } from "./readers/compat/util.js";
@@ -8,7 +9,11 @@ import { tradeRepublicCategory, tradeRepublicRow } from "./sorting/trade-republi
 import type { SourceCategory, SourcePayment, SourceReceipt } from "./source.js";
 
 /** What decides, besides the payments, how they count. `receipts`: with the cash entries, which can name their source. */
-type Counting = { home: string; receipts: readonly SourceReceipt[] };
+type Counting = {
+  cardPurchasesPaidFrom?: string; home: string; receipts: readonly SourceReceipt[];
+  /** A repayment can come from an excluded row. */
+  allPayments: readonly SourcePayment[];
+};
 
 // Trade Republic's own rows name what they are; interest it pays is never money from PayPal.
 function namesItself(raw: unknown, amount: number): boolean {
@@ -23,7 +28,7 @@ function namesItself(raw: unknown, amount: number): boolean {
  */
 export function phonePayments(
   originals: readonly SourcePayment[], categories: readonly SourceCategory[], today: string, ledger: PhoneLedger,
-  { home, receipts }: Counting,
+  { home, receipts, allPayments, cardPurchasesPaidFrom }: Counting,
 ) {
   const admitted = originals.filter((p) => bookingDay(p) <= today);
   const context = new Map<string, PhoneLedger["transferContext"][number]>(ledger.transferContext.map((p) => [p.id, p]));
@@ -77,18 +82,28 @@ export function phonePayments(
     ? [[p.id, p.category] as const] : []));
   const countable = new Set(effective.filter(counts).map((p) => p.id));
   const files = admittedFiles(admitted, context);
-  const { pairs, matched } = own === undefined || !files.paypal.length ? { pairs: [], matched: new Map<string, boolean>() } : pairPaypal({
+  const hasCard = files.paypal.some((r) => r.amount > 0 && completedCardDeposit(r.raw));
+  const paired = !files.paypal.length || (own === undefined && !hasCard) ? undefined : pairPaypal({
     ...files, covered: coveredLines, home,
     counted: folded.filter((p) => p.amount < 0 && context.get(p.id)!.source === "paypal" && counts(p)),
     apart: standsApart(originals, fundingIds, categories, receipts),
     idle: (id) => !countable.has(id), chosen: (id) => chosen.get(id),
   });
+  const { pairs, matched } = own !== undefined && paired ? paired : { pairs: [], matched: new Map<string, boolean>() };
   const moved = new Set(pairs.flatMap((pair) => [pair.bank, ...(pair.withdrawal === undefined ? [] : [pair.withdrawal])]));
   const ownMove = (p: SourcePayment) => moved.has(p.id) && own !== undefined && p.category !== own ? { ...p, category: own } : p;
   const counted = effective.map(ownMove);
   const debits = new Set(pairs.flatMap((pair) => pair.purchase === undefined ? [] : [pair.bank]));
+  const rows = folded.map(ownMove);
+  const cards = hasCard && paired ? paypalCardBills({
+    ...files, home, ledger, receipts, paired, allPayments, stored: evidence, cash: categories.find((c) => c.id === "cash")?.name,
+    // By any source but the app's own rules, so an unknown one counts as the person's.
+    movedByPerson: new Set(admitted.filter((p) => p.category != null && transfers.has(p.category)
+      && p.categorySource !== "starter" && p.categorySource !== "structural").map((p) => p.id)),
+    counting: new Map(rows.filter(counts).map((p) => [p.id, p])),
+  }, cardPurchasesPaidFrom) : undefined;
   return {
-    admitted, funding, rows: folded.map(ownMove), ...conversions, pairs, paypalMatched: matched,
+    admitted, funding, rows, cards, ...conversions, pairs, paypalMatched: matched,
     categoryChangedPaymentIds: admitted.flatMap((p, i) => counted[i].category === p.category ? [] : [p.id]),
     // Only money out: the bank paying PayPal for a purchase.
     effectiveTopUps: new Set(counted.filter((p) => p.amount < 0 && p.category === own
