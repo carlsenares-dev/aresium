@@ -7,7 +7,7 @@ import { parseDate } from "../readers/values.js";
 import { displayName, numberProblem } from "../readers/finish.js";
 import { shopWords } from "../sorting/shop-words.js";
 import { findShop, type ShopFound } from "../sorting/starter-rules.js";
-import { amountsIn, barePrice, currencyField, currencyFieldToken, currencyTokens, unitCodes, priceText, wholeAmountsIn, SHARED_SIGNS, type Price } from "./prices.js";
+import { amountsIn, barePrice, closedDecimals, currencyField, currencyFieldToken, currencyTokens, unitCodes, priceText, wholeAmountsIn, SHARED_SIGNS, type Price } from "./prices.js";
 import { readRegisterCode } from "./register-code.js";
 import { receiptRows, type Observation } from "./rows.js";
 import {
@@ -160,6 +160,12 @@ function datesIn(text: string, monthFirst: boolean): DateHit[] {
   }
   return found;
 }
+
+// Text recognition can leave spaces behind the dots of a widely set date ("28. 11.2025"). Only for a row that holds nothing
+// but the day and a time, as anything else could make it a voucher's last day or the shop's name. Always to be checked.
+const SPACED_DATE = /^\s*(\d{1,2})\. ?(\d{1,2})\. ?(\d{4})((?:\s+\d{1,2}:\d{2}(?::\d{2})?)?)\s*$/;
+const spacedDates = (text: string): DateHit[] => SPACED_DATE.test(text)
+  ? datesIn(text.replace(SPACED_DATE, "$1.$2.$3$4"), false).map((hit) => ({ ...hit, ambiguous: true })) : [];
 
 const pad = (n: number) => String(n).padStart(2, "0");
 function timesIn(text: string): string[] {
@@ -391,8 +397,29 @@ function totalBeforeComponent(candidate: Candidate | undefined): Price | undefin
   if (between.some(({ kind }) => NEVER_TOTAL.includes(kind))) return first;
 }
 
-function priceByLastTotalWord(line: Line): Price | undefined {
+// A row that ends in its amounts, with no words between or after them.
+const onlyAmounts = (line: Line) => line.amounts.every((price, i) => {
+  const next = line.amounts[i + 1];
+  return !/\p{L}/u.test(line.text.slice(lastFieldEnd(price), next && Math.min(next.start, ...next.units.map((unit) => unit.start))));
+});
+
+// Net and tax make the gross, whatever the order of a tax table's columns: the one of three amounts, with no words
+// between them, that the other two add up to.
+function grossOf(line: Line): Price | undefined {
+  if (line.amounts.length !== 3 || line.amounts.some(({ amount }) => amount < 0) || !onlyAmounts(line)) return undefined;
+  const sum = line.amounts.reduce((all, { amount }) => all + cents(amount), 0);
+  return line.amounts.find(({ amount }) => amount > 0 && 2 * cents(amount) === sum);
+}
+
+// A tax table's total row that lost its gross: net and tax add up to a total that another row names at least as clearly.
+const isNetAndTax = ({ line, strength }: Candidate, totals: Candidate[]) => line.amounts.length === 2 && onlyAmounts(line)
+  && totals.some((other) => other.line !== line && other.strength >= strength
+    && cents(other.price.amount) === cents(line.amounts[0].amount) + cents(line.amounts[1].amount));
+
+function priceByLastTotalWord(line: Line, taxTable: boolean): Price | undefined {
   if (line.amounts.length < 2) return undefined;
+  const gross = taxTable ? grossOf(line) : undefined;
+  if (gross) return gross;
   const lastTotal = Math.max(0, ...line.hits.filter(({ kind }) => TOTAL_KINDS.includes(kind)).map(({ end }) => end));
   if (!lastTotal) return undefined;
   const wordEnd = printedWords(line.text)?.[lastTotal - 1]?.end;
@@ -464,7 +491,14 @@ type CurrencySource = NonNullable<ReceiptReading["currencySource"]>;
 type ReceiptTotal = { amount: number | null; sure: boolean; line: Line | null; first: Line | null };
 type ReceiptDecision = ReceiptTotal & { currency: string | null; source: CurrencySource; monthFirst: boolean };
 
-function decideReceiptTotal(lines: Line[], assumed: string, code: ReturnType<typeof registerCode>): ReceiptDecision {
+/**
+ * `again`: the second look at a receipt whose total wasn't clear. Only then may a tax table's columns speak; before, they
+ * could outvote a total that is read well.
+ */
+function decideReceiptTotal(
+  lines: Line[], assumed: string, code: ReturnType<typeof registerCode>, again = false,
+): ReceiptDecision {
+  const taxTable = again && lines.some((line) => has(line, "tax"));
   const split = splitFields(lines);
   const rates = lines.some((line) => line.rate);
   const fields = lines.flatMap((line, i) => split.has(i - 1) || line.rate ? [] : [split.get(i) ?? withWholePrice(line)]);
@@ -496,11 +530,12 @@ function decideReceiptTotal(lines: Line[], assumed: string, code: ReturnType<typ
   });
   const paymentRows = new Set(payments.map(({ line }) => line));
 
-  const merchantCandidates = fields.flatMap((line) => {
+  const totals = fields.flatMap((line) => {
     if (paymentRows.has(line)) return [];
     const candidate = totalCandidate(line);
     return candidate ? [candidate] : [];
   });
+  const merchantCandidates = taxTable ? totals.filter((candidate) => !isNetAndTax(candidate, totals)) : totals;
   const candidates = merchantCandidates.length ? merchantCandidates : payments.flatMap(({ line }) => {
     if (rates || !TRANSACTION_AMOUNT.test(line.text)) return [];
     const candidate = totalCandidate(line);
@@ -651,7 +686,7 @@ function decideReceiptTotal(lines: Line[], assumed: string, code: ReturnType<typ
   if (conflictingPayment) source = "ambiguous";
   const totalRows = selected ? [selected.line] : fields.filter((line) => !paymentRows.has(line));
   for (const line of totalRows) {
-    const proposal = priceByLastTotalWord(line);
+    const proposal = priceByLastTotalWord(line, taxTable);
     if (!proposal) continue;
     const check = amountWithSeparateDigits(line, proposal);
     return { amount: check ? check.amount : proposal.amount, currency, source, sure: false, line, first, monthFirst };
@@ -783,14 +818,33 @@ export function readReceipt(input: ReceiptInput): ReceiptReading {
   if (assumed === undefined) return readWithoutOptions(input);
 
   const rows = receiptRows(input?.observations ?? []);
-  const lines = rows.map((text, i) => readLine(text, i, false, true));
   const code = registerCode(input);
-  const total = decideReceiptTotal(lines, assumed, code);
+  let lines = rows.map((text, i) => readLine(text, i, false, true));
+  let total = decideReceiptTotal(lines, assumed, code);
+  if (!total.sure) {
+    const second = secondLook(rows, assumed, total);
+    if (second) ({ lines, total } = second);
+  }
   if (total.monthFirst) {
     for (const line of lines) line.dates = datesIn(line.text, true);
   }
+  if (!lines.some((line) => line.dates.length)) {
+    for (const line of lines) if (!line.amounts.length) line.dates = spacedDates(line.text);
+  }
   const languageCurrency = total.source === "assumed" ? "EUR" : total.currency;
   return presentReceipt(rows, lines, total, total.currency, languageCurrency, code, total.source);
+}
+
+/**
+ * A receipt whose total wasn't clear, read again with spaced decimals closed and its tax table understood. That is a better
+ * guess, never a sure one: the person checks it. Nothing when the second look finds nothing new.
+ */
+function secondLook(rows: string[], assumed: string, before: ReceiptDecision): { lines: Line[]; total: ReceiptDecision } | undefined {
+  const closed = rows.map(closedDecimals);
+  const lines = closed.map((text, i) => readLine(text, i, false, true));
+  const total = decideReceiptTotal(lines, assumed, undefined, true);
+  if (total.amount === null || total.amount === before.amount && closed.every((text, i) => text === rows[i])) return undefined;
+  return { lines, total: { ...total, sure: false } };
 }
 
 function readWithoutOptions(input: ReceiptInput): ReceiptReading {

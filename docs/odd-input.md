@@ -320,6 +320,13 @@ An ambiguous date still needs checking. A different cash amount in the same curr
 the printed total uncertain. A register code takes precedence. A zero or negative code total leaves the amount
 empty and keeps the code's date.
 
+When the total isn't clear, the rows get a second look. It closes the space behind a decimal mark ("17, 48" reads 17.48)
+when the currency stands beside the number; anything else can be a house number, a quantity, a time or a day. In a tax
+table's total row it takes the gross, not the net. What the second look finds is a better guess, never a sure total, and a
+total that was clear at the first look never changes. A date with spaces behind its dots is read from a row without words
+when the receipt has no other date, and is never sure. A photo turned by more than about two degrees can mix neighbouring
+rows. The total can then be missing, uncertain or wrong, so it is always shown for a check before saving.
+
 **The number format, with reader options,** is settled only by the cells the imported amounts are read from, in the rows that
 become payments. Balances, fees, times, notes, other amounts and rows that are left out have no say, nor has the currency of
 anything else.

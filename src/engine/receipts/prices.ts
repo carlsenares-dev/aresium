@@ -87,6 +87,20 @@ function bindUnits(text: string, prices: Price[]): void {
   }
 }
 
+/**
+ * Text recognition can leave a space behind the decimal mark of widely set print ("17, 48"). House numbers, quantities,
+ * litres, times and days look the same, so only a number with its currency beside it is closed.
+ */
+const SPACED_DECIMAL = /(?<![\p{L}\p{N}.,']|\d[.,] )(\d{1,3}(?:[.,']\d{3})+|\d+)([.,]) (\d{2})(?!\p{N}|\s?[.,:/]\s?\d)/gu;
+export function closedDecimals(text: string): string {
+  const units = currencyTokens(text);
+  return text.replace(SPACED_DECIMAL, (found: string, whole: string, mark: string, fraction: string, at: number) => {
+    const end = at + found.length;
+    return units.some((unit) => unit.end <= at ? !text.slice(unit.end, at).trim()
+      : unit.start >= end && !text.slice(end, unit.start).trim()) ? `${whole}${mark}${fraction}` : found;
+  });
+}
+
 export const priceText = (raw: string) => zeroes(raw).replace(/’/g, "'").replace(/(\d)\s*[xX*]\s*(\d)/g, "$1 x $2");
 
 export function amountsIn(text: string, withCurrency = false): Price[] {
